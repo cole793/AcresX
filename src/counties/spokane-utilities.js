@@ -37,7 +37,13 @@
 // - SCOUT PermittingLookup/MapServer/0 (NAME, MUNITYP), the jurisdiction layer the zoning adapter
 //   uses (src/counties/spokane-cities.js SPOKANE_JURISDICTIONS). Inside a city or town other than
 //   Spokane and Cheney (which publish their own maps above) both services are "likely".
+//   Backup (asked only when that layer fails; incident 2026-12-01, gismo.spokanecounty.org bot
+//   challenge): Census TIGERweb Incorporated Places (src/services/census-places.js), read the same
+//   way (BASENAME as the name, LSADC 25/43 as City/Town).
+// - Spokane County Water Districts (DistrictLookup/6) has no statewide twin; the WA DOH service
+//   areas above cover public water systems statewide, so water still answers when it fails.
 import { WA_DOH_WATER_SOURCE } from '../states/washington/public-water.js';
+import { CENSUS_PLACES_LAYER, placeType } from '../services/census-places.js';
 import { SPOKANE_JURISDICTIONS, spokaneCityInfo } from './spokane-cities.js';
 import { cityLimitsFindings, districtFindings, text } from '../shared/utility-findings.js';
 
@@ -54,6 +60,14 @@ export const SPOKANE_COUNTY_SEWER_AS_OF = '2021-10-12';
 // Cities whose own utility maps decide each service (no "likely" from city limits alone).
 const MAPPED = { SPOKANE: ['water', 'sewer'], CHENEY: ['water', 'sewer'] };
 
+// Jurisdiction rows ({ NAME, MUNITYP }) -> city-limits findings (the county layer or its backup).
+const cityLimitRows = rows => rows.flatMap(a => {
+  const city = spokaneCityInfo(a.NAME, a.MUNITYP);
+  if (!city || city.federal) return [];
+  const mapped = MAPPED[city.key] || [];
+  return cityLimitsFindings(city.name, ['water', 'sewer'].filter(s => !mapped.includes(s)));
+});
+
 export const SPOKANE_UTILITIES = {
   state: 'WA', county: 'Spokane',
   sources: [
@@ -69,12 +83,12 @@ export const SPOKANE_UTILITIES = {
     {
       id: 'spokane-jurisdiction', name: 'Spokane County jurisdictions (city limits)', agency: 'Spokane County GIS',
       url: SPOKANE_JURISDICTIONS, services: ['water', 'sewer'], kind: 'area', outFields: 'NAME,MUNITYP', cityLimits: true,
-      read: rows => rows.flatMap(a => {
-        const city = spokaneCityInfo(a.NAME, a.MUNITYP);
-        if (!city || city.federal) return [];
-        const mapped = MAPPED[city.key] || [];
-        return cityLimitsFindings(city.name, ['water', 'sewer'].filter(s => !mapped.includes(s)));
-      })
+      read: cityLimitRows,
+      backup: {
+        name: 'Census TIGERweb incorporated places (city limits backup)', agency: 'U.S. Census Bureau TIGERweb',
+        url: CENSUS_PLACES_LAYER, where: "STATE='53'", outFields: 'BASENAME,LSADC', query: { timeoutMs: 8000, retries: 0 },
+        read: rows => cityLimitRows(rows.map(a => ({ NAME: a.BASENAME, MUNITYP: placeType(a.LSADC) })))
+      }
     },
     {
       id: 'spokane-city-water-mains', name: 'City of Spokane water mains', agency: 'City of Spokane GIS',

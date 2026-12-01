@@ -1,0 +1,161 @@
+{
+ "recorded": "2026-12-01",
+ "note": "Live read-only point queries (returnGeometry=false) with the outFields the backups request; features only.",
+ "atlas": {
+  "48121.9001": {
+   "point": [
+    -117.1807,
+    47.942115
+   ],
+   "features": [
+    {
+     "attributes": {
+      "Jurisdiction": "Unincorporated Spokane County",
+      "COUNTYFP": "063",
+      "ZoneID": "F",
+      "ZoneName": "Forest Land",
+      "WAZAZoneGeneral": "NRL",
+      "WAZASpatialNormalizationDate": "2024-09-26"
+     }
+    }
+   ]
+  },
+  "57344.0125": {
+   "point": [
+    -117.095592,
+    47.787985
+   ],
+   "features": [
+    {
+     "attributes": {
+      "Jurisdiction": "Unincorporated Spokane County",
+      "COUNTYFP": "063",
+      "ZoneID": "RCV",
+      "ZoneName": "Rural Conservation",
+      "WAZAZoneGeneral": "RUR",
+      "WAZASpatialNormalizationDate": "2024-09-26"
+     }
+    }
+   ]
+  },
+  "35234.0602": {
+   "point": [
+    -117.33192,
+    47.642933
+   ],
+   "features": []
+  },
+  "43341.0110": {
+   "point": [
+    -117.217838,
+    47.448633
+   ],
+   "features": [
+    {
+     "attributes": {
+      "Jurisdiction": "Unincorporated Spokane County",
+      "COUNTYFP": "063",
+      "ZoneID": "LTA",
+      "ZoneName": "Large Tract Agricultural",
+      "WAZAZoneGeneral": "NRL",
+      "WAZASpatialNormalizationDate": "2024-09-26"
+     }
+    }
+   ]
+  }
+ },
+ "tiger": {
+  "48121.9001": {
+   "point": [
+    -117.1807,
+    47.942115
+   ],
+   "features": []
+  },
+  "57344.0125": {
+   "point": [
+    -117.095592,
+    47.787985
+   ],
+   "features": []
+  },
+  "35234.0602": {
+   "point": [
+    -117.33192,
+    47.642933
+   ],
+   "features": [
+    {
+     "attributes": {
+      "BASENAME": "Spokane Valley",
+      "NAME": "Spokane Valley city",
+      "LSADC": "25",
+      "STATE": "53",
+      "GEOID": "5367167"
+     }
+    }
+   ]
+  },
+  "43341.0110": {
+   "point": [
+    -117.217838,
+    47.448633
+   ],
+   "features": []
+  }
+ },
+ "parcels": {
+  "48121.9001": {
+   "features": [
+    {
+     "attributes": {
+      "ORIG_PARCEL_ID": "48121.9001",
+      "FIPS_NR": "063",
+      "LANDUSE_CD": 88,
+      "VALUE_LAND": 475950,
+      "VALUE_BLDG": 0
+     }
+    }
+   ]
+  },
+  "57344.0125": {
+   "features": [
+    {
+     "attributes": {
+      "ORIG_PARCEL_ID": "57344.0125",
+      "FIPS_NR": "063",
+      "LANDUSE_CD": 91,
+      "VALUE_LAND": 390000,
+      "VALUE_BLDG": 0
+     }
+    }
+   ]
+  },
+  "35234.0602": {
+   "features": [
+    {
+     "attributes": {
+      "ORIG_PARCEL_ID": "35234.0602",
+      "FIPS_NR": "063",
+      "LANDUSE_CD": 11,
+      "VALUE_LAND": 110000,
+      "VALUE_BLDG": 450300
+     }
+    }
+   ]
+  },
+  "43341.0110": {
+   "features": [
+    {
+     "attributes": {
+      "ORIG_PARCEL_ID": "43341.0110",
+      "FIPS_NR": "063",
+      "LANDUSE_CD": 11,
+      "VALUE_LAND": 99930,
+      "VALUE_BLDG": 283000
+     }
+    }
+   ]
+  }
+ }
+}

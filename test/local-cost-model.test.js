@@ -397,6 +397,14 @@ test('permits: Kootenai County 2026 formula, City of Spokane 2025 table, Spokane
   // UGA with public sewer: planning $246.81, no septic review: 1,171.37 + 139.23 + 192.53 + 246.81 = 1,749.94.
   const u = estimate({ county: 'Spokane', jurisdiction: 'Spokane County', uga: true, sewer: SERVED('Spokane County Utilities') }).components.permits;
   assert.deepEqual([u.low, u.high], [1750, 1750]);
+  // UGA layer failed (src/counties/spokane.js sends intersects:false with status 'unavailable'):
+  // not "outside"; the line spans both planning fees, 2,135.60 - 411.36 + 246.81 = 1,971.05 to 2,135.60.
+  const unknown = facts({ county: 'Spokane', jurisdiction: 'Spokane County' });
+  unknown.zoningPermits.urbanGrowthArea = { intersects: false, status: 'unavailable', error: 'Spokane County GIS temporarily unavailable — verify with the county' };
+  const uk = page(unknown).est().components.permits;
+  assert.deepEqual([uk.low, uk.high], [1971, 2136]);
+  assert.match(uk.basis, /UGA not checked \(county GIS unavailable\)/);
+  assert.doesNotMatch(uk.basis, /Outside the mapped Urban Growth Area/);
   // Shoreline / wetland-buffer overlays: information only.
   const o = estimate({ county: 'Spokane', jurisdiction: 'Spokane County', overlays: [{ type: 'shoreline' }, { type: 'wetland_buffer' }] }).components.permits;
   assert.equal(o.low, r.low);

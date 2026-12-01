@@ -1660,7 +1660,11 @@
         "zoningMatch": {
           "method": "parcel area (sampled)",
           "jurisdictionShare": 1,
-          "otherJurisdictions": []
+          "otherJurisdictions": [],
+          "unavailableLayers": [
+            "permits",
+            "countyZoning"
+          ]
         },
         "overlays": [],
         "overlaysUnavailable": [],
@@ -1803,7 +1807,10 @@
         "zoningMatch": {
           "method": "parcel location",
           "jurisdictionShare": 1,
-          "otherJurisdictions": []
+          "otherJurisdictions": [],
+          "unavailableLayers": [
+            "countyZoning"
+          ]
         },
         "overlays": [],
         "overlaysUnavailable": [],
