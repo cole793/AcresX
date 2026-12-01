@@ -19,6 +19,8 @@
 //   --no-cache              no in-memory Cache API (every handler fetches; production reuses answers)
 //   --summary FILE          write the run's measurements as JSON
 //   --verbose               print the handlers' per-request log lines and warnings
+//   --allow-paused          also send requests to the hosts in config.mjs PAUSED_HOSTS (normally
+//                           none are sent to them; see the host guard in runtime.mjs)
 //
 // Live runs from a cloud session need NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt
 // (handoff/testing.md). Never run from tests: tests call runIndex() with a stubbed fetch.
@@ -42,7 +44,7 @@ import { parcelSamples } from './overlay.mjs';
 import { scoreParcel, failedParcel, sourceHash, headlineAcres } from './score-parcel.mjs';
 import { scoreOf, scoreColumns, rehydrateInputs } from './columns.mjs';
 import { loadScoreCore } from './browser-scripts.mjs';
-import { INCLUDE_MIN_ACRES, DEFAULT_CONCURRENCY, MAX_AGE_DAYS } from './config.mjs';
+import { INCLUDE_MIN_ACRES, DEFAULT_CONCURRENCY, MAX_AGE_DAYS, PAUSED_HOSTS } from './config.mjs';
 import * as spokane from './counties/spokane.mjs';
 
 export const COUNTIES = Object.freeze({ spokane });
@@ -69,6 +71,7 @@ export function parseArgs(argv) {
     else if (a === '--no-cache') out.cache = false;
     else if (a === '--summary') out.summary = next();
     else if (a === '--verbose') out.verbose = true;
+    else if (a === '--allow-paused') out.allowPaused = true;
     else throw new Error(`Unknown option ${a}`);
   }
   if (!COUNTIES[out.county]) throw new Error(`County ${out.county} is not supported yet (Spokane only).`);
@@ -94,7 +97,7 @@ export function plan(existing, inputsRow, { sourceHash: hash, inputsVersion, sco
 export async function runIndex(options) {
   const county = COUNTIES[options.county];
   const log = options.log || (line => console.error(line));
-  const runtime = installRuntime({ fetchImpl: options.fetchImpl || globalThis.fetch, cache: options.cache !== false });
+  const runtime = installRuntime({ fetchImpl: options.fetchImpl || globalThis.fetch, cache: options.cache !== false, pausedHosts: options.pausedHosts || [] });
   const db = options.db && typeof options.db === 'object' ? options.db : openIndexDb(options.db);
   const ownsDb = !(options.db && typeof options.db === 'object');
   const clock = options.now || (() => new Date().toISOString());
@@ -242,6 +245,9 @@ export async function runIndex(options) {
     log(`run failed: ${error?.stack || error}`);
   } finally {
     process.removeListener('SIGINT', onSignal);
+    stats.hosts = runtime.guard.report();
+    for (const [host, h] of Object.entries(stats.hosts.stopped)) notes.push(`${host} answered with a ${h.status} challenge; no further requests sent to it this run`);
+    for (const [host, n] of Object.entries(stats.hosts.refused)) if (!stats.hosts.stopped[host]) notes.push(`${n} requests to ${host} not sent (${stats.hosts.paused.includes(host) ? 'paused host' : 'request budget'})`);
     const finished = clock();
     db.finishRun({ runId, status, finishedAt: finished, pulled: stats.pulled, included: stats.included, scored: stats.scored + stats.rescored, partial: stats.partial, removed: stats.removed, excluded: stats.excluded, layerFailures: stats.layerFailures, notes: notes.join('; ') || null });
     if (status !== 'failed') db.setMeta(`county:${options.county}`, { runId, status, finishedAt: finished, included: stats.included, scored: stats.scored }, finished);
@@ -271,12 +277,13 @@ export function summarize(stats) {
 
 async function main() {
   const options = parseArgs(process.argv.slice(2));
+  if (!options.allowPaused) options.pausedHosts = [...PAUSED_HOSTS];
   const quiet = quietHandlerLogs({ verbose: options.verbose });
   let result;
   try { result = await runIndex(options); } finally { quiet.restore(); }
   result.upstream = { hosts: quiet.hosts, handlerWarnings: quiet.warnings };
   if (options.summary) { mkdirSync(dirname(options.summary), { recursive: true }); writeFileSync(options.summary, JSON.stringify(result, null, 2)); }
-  console.log(JSON.stringify({ runId: result.runId, status: result.status, notes: result.notes, ...result.summary, writes: result.stats.writes, cache: result.stats.cache, bulkRequests: result.stats.bulkRequests, inputsMismatch: result.stats.inputsMismatch }, null, 2));
+  console.log(JSON.stringify({ runId: result.runId, status: result.status, notes: result.notes, ...result.summary, writes: result.stats.writes, cache: result.stats.cache, bulkRequests: result.stats.bulkRequests, inputsMismatch: result.stats.inputsMismatch, hosts: result.stats.hosts }, null, 2));
   if (result.status === 'failed') process.exitCode = 1;
 }
 

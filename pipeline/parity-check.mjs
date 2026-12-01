@@ -19,6 +19,7 @@ import { scoreOf, layerColumns, rehydrateInputs } from './columns.mjs';
 import { openIndexDb } from './db.mjs';
 import * as spokane from './counties/spokane.mjs';
 import { DEFAULT_BASE_URL } from '../scripts/validate-county.mjs';
+import { PAUSED_HOSTS } from './config.mjs';
 
 const COUNTIES = { spokane };
 // The deployed site (the same base URL the county validation uses).
@@ -69,9 +70,9 @@ export function remoteApi(base, fetchImpl = globalThis.fetch) {
   };
 }
 
-export async function parityCheck({ db, county = 'spokane', ids, n = 10, log = line => console.error(line), fetchImpl, cache = true, against = 'in-process', site = SITE } = {}) {
+export async function parityCheck({ db, county = 'spokane', ids, n = 10, log = line => console.error(line), fetchImpl, cache = true, against = 'in-process', site = SITE, pausedHosts = [] } = {}) {
   const C = COUNTIES[county];
-  const runtime = installRuntime({ fetchImpl: fetchImpl || globalThis.fetch, cache });
+  const runtime = installRuntime({ fetchImpl: fetchImpl || globalThis.fetch, cache, pausedHosts });
   const api = against === 'live' ? remoteApi(site) : makeApi();
   const picked = ids?.length ? ids : db.sample(county, n);
   const results = [];
@@ -107,6 +108,7 @@ export async function parityCheck({ db, county = 'spokane', ids, n = 10, log = l
   } finally { runtime.restore(); }
   const checked = results.filter(r => !r.error);
   return {
+    hosts: runtime.guard.report(),
     against, checked: checked.length, matched: checked.filter(r => r.match).length,
     scoreMatched: checked.filter(r => round1(r.storedScore) === round1(r.freshScore)).length,
     inputsConsistent: results.filter(r => r.inputsConsistent === true).length,
@@ -125,6 +127,7 @@ function parseArgs(argv) {
     else if (a === '--no-cache') out.cache = false;
     else if (a === '--against') out.against = next();
     else if (a === '--site') out.site = next();
+    else if (a === '--allow-paused') out.allowPaused = true;
     else throw new Error(`Unknown option ${a}`);
   }
   if (!COUNTIES[out.county]) throw new Error(`County ${out.county} is not supported yet (Spokane only).`);
@@ -134,6 +137,7 @@ function parseArgs(argv) {
 
 async function main() {
   const options = parseArgs(process.argv.slice(2));
+  if (!options.allowPaused) options.pausedHosts = [...PAUSED_HOSTS];
   const db = openIndexDb(options.db);
   const quiet = quietHandlerLogs();
   let report;

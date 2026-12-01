@@ -26,6 +26,16 @@ export const PAGE_RETRIES = 3;
 export const PAGE_RETRY_BACKOFF_MS = [2000, 6000, 15000];
 // HTTP 429 / 503 from any host: wait (Retry-After when given, else this) before the next try.
 export const RATE_LIMIT_BACKOFF_MS = 5000;
+// Host guard (pipeline/runtime.mjs hostGuard). A hard request budget per host for one run: once
+// used up, further requests to that host are not sent and the layer degrades. The county server
+// gets less than the rest: with the local data store a full Spokane run needs a few hundred
+// requests there (bulk pages), and without it about 23 per parcel.
+export const HOST_BUDGET_DEFAULT = 20000;
+export const HOST_BUDGETS = Object.freeze({ 'gismo.spokanecounty.org': 3000 });
+// Hosts the command lines send nothing to until this list changes (--allow-paused overrides it for
+// one run). gismo.spokanecounty.org: Cloudflare challenge to the job and to the production Worker
+// since 2026-12-01; paused by the coordinator, do not try to get past the challenge.
+export const PAUSED_HOSTS = Object.freeze(['gismo.spokanecounty.org']);
 // Pause between bulk pages (validation/counties/*.json use the same 300 ms).
 export const PAGE_DELAY_MS = 300;
 
