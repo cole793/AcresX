@@ -359,6 +359,23 @@ test('overview: an estimate is labeled as one; a blocked site shows Not availabl
   assert.match(document.getElementById('overviewPropertyTaxBasis').innerHTML, /did not answer automated lookups\. Open the tax bill on the county site\. <a href="https:\/\/cp\.spokanecounty\.org/);
 });
 
+// Statewide backup (src/counties/spokane-backups.js): gismo.spokanecounty.org refused the Worker,
+// so the record comes from the WA statewide parcel layer; the page and the report name that source.
+test('overview and report: a Spokane statewide backup answer is labelled as the statewide copy, not the county assessor', async () => {
+  const { mapStatewideSpokaneRecord, WA_PARCELS_ASSESSOR_SOURCE } = await import('../src/counties/spokane-backups.js');
+  const record = mapStatewideSpokaneRecord({ ORIG_PARCEL_ID: '57344.0125', FIPS_NR: '063', LANDUSE_CD: 91, VALUE_LAND: 390000, VALUE_BLDG: 0 }, { scoutUrl: SCOUT('57344.0125') });
+  const data = { available: true, state: 'WA', county: 'Spokane', parcelId: '57344.0125', source: WA_PARCELS_ASSESSOR_SOURCE, countySource: WA_PARCELS_ASSESSOR_SOURCE, backupUsed: true, records: [], countyRecords: [record] };
+  const { A, fact, document, report } = page();
+  A.renderAssessment(A.normalize(data));
+  assert.equal(fact('overviewAssessorValue'), '$390,000');
+  assert.equal(fact('overviewAssessorClass'), '91 – Undeveloped land');
+  const source = document.getElementById('propertyAssessmentSource').innerHTML;
+  assert.match(source, /^<strong>Assessment source:<\/strong> Washington statewide parcels .*\(backup: county assessor unavailable\)/);
+  assert.doesNotMatch(source, /Assessment source:<\/strong> Spokane County Assessor/);
+  assert.match(source, /Spokane County GIS temporarily unavailable — verify with the county/);
+  assert.match(report({ parcel, propertyAssessment: data }), /Washington statewide parcels/);
+});
+
 test('overview: links to hosts other than the county tax sites are dropped', () => {
   const { T, document } = page();
   T.render({ ...billedTax, link: { label: 'View tax bill', url: 'https://evil.example/x' } });

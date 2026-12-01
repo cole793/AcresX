@@ -3,6 +3,7 @@ import { withoutPersonalFields } from '../shared/personal-fields.js';
 import { ringsFromGeometry, samplePoints, coverageNote } from '../shared/polygon-coverage.js';
 import { layerShares, queryJurisdictionShares, decideJurisdiction, queryCityZoningShares, queryCityOverlays, withCityOverlays, cityZoning, jurisdictionNote, SPOKANE_JURISDICTIONS } from './spokane-cities.js';
 import { queryOverlays, overlayResponse } from './spokane-overlays.js';
+import { queryJurisdictionBackupShares, queryAtlasCountyZoningShares, atlasCountyZoning, JURISDICTION_BACKUP, gismoErrorText, isHostBlocked, GISMO_UNAVAILABLE } from './spokane-backups.js';
 
 // The layer answers for one parcel (jurisdiction, county or city zoning, comp plan, UGA, permits)
 // are cached for a day (Cache API), only when every layer asked answered; the response is rebuilt
@@ -14,6 +15,11 @@ import { queryOverlays, overlayResponse } from './spokane-overlays.js';
 // v4: overlay layers (spokane-overlays.js), one settled answer per layer. v5: city zoning stored
 // as { layerUrl, shares } (the layer that answered, after a moved-layer recovery) plus the city's
 // own overlay layers (cityOverlays; Cheney's PUD Overlay).
+// Statewide backups (src/counties/spokane-backups.js, incident 2026-12-01): when the jurisdiction
+// layer fails, city limits come from Census TIGERweb (jurisdictionBackup); when county zoning fails,
+// the WA State Zoning Atlas is asked (countyZoningBackup). An answer holding either has a failed
+// primary layer, so it is never cached; v5 entries (all layers answered) lack both keys and read as
+// "no backup", so the version is unchanged.
 export const SPOKANE_CACHE_PREFIX = 'https://acresx.internal/cache/spokane-intelligence/v5/';
 const CACHE_TTL_SECONDS = 24 * 60 * 60;
 
@@ -139,7 +145,9 @@ function countyZoning(zoningR, samples, decision, matchMethod) {
     const message = zoningR.reason?.message || 'unavailable';
     return {
       status: 'unavailable', code: null, name: '', label: 'Spokane County zoning lookup unavailable',
-      note: `The Spokane County SCOUT zoning map did not answer (${message}), so this parcel's county zone is not known. Check SCOUT or Spokane County Building & Planning.${jurisdiction}`,
+      note: isHostBlocked(zoningR.reason)
+        ? `${GISMO_UNAVAILABLE}: the Spokane County SCOUT zoning map did not answer, so this parcel's county zone is not known. Check SCOUT or Spokane County Building & Planning.${jurisdiction}`
+        : `The Spokane County SCOUT zoning map did not answer (${message}), so this parcel's county zone is not known. Check SCOUT or Spokane County Building & Planning.${jurisdiction}`,
       url: SPOKANE_GIS.scoutUrl, sourceUrl: `${SPOKANE_GIS.zoningBase}/3`, error: message
     };
   }
@@ -172,7 +180,7 @@ function jurisdictionUnavailable(reason) {
   return {
     status: 'unavailable', code: null, name: '',
     label: 'Zoning lookup unavailable – jurisdiction unknown',
-    note: `The Spokane County jurisdiction layer did not answer (${message}), so AcresX cannot tell whether city or Spokane County zoning applies to this parcel. Check with Spokane County Building & Planning or the city.`,
+    note: `The Spokane County jurisdiction layer did not answer (${isHostBlocked(reason) ? GISMO_UNAVAILABLE : message}), so AcresX cannot tell whether city or Spokane County zoning applies to this parcel. Check with Spokane County Building & Planning or the city.`,
     url: SPOKANE_GIS.scoutUrl, sourceUrl: SPOKANE_JURISDICTIONS, error: message
   };
 }
@@ -202,12 +210,20 @@ export async function getSpokaneCountyIntelligence(body, profile) {
       settle(queryOfficialLayer(SPOKANE_GIS.permitsLayer, { lat, lon, geometry, outFields: '*', limit: 100, label: 'spokane-permits' })),
       queryOverlays(where, samples, settle)
     ]);
-    const city = jurisdiction.status === 'fulfilled' ? decideJurisdiction(jurisdiction.value).city : null;
+    // Statewide backups, only for a failed primary (asked together, after it): city limits from
+    // Census TIGERweb, county zoning from the WA State Zoning Atlas.
+    const failed = r => r.status !== 'fulfilled' && r.reason?.kind !== 'cancelled';
+    const [jurisdictionBackup, countyZoningBackup] = await Promise.all([
+      failed(jurisdiction) ? settle(queryJurisdictionBackupShares(where, samples)) : null,
+      failed(countyZoningR) ? settle(queryAtlasCountyZoningShares(where, samples)) : null
+    ]);
+    const shares = jurisdiction.status === 'fulfilled' ? jurisdiction.value : jurisdictionBackup?.status === 'fulfilled' ? jurisdictionBackup.value : null;
+    const city = shares ? decideJurisdiction(shares).city : null;
     const [cityZoningR, cityOverlays] = await Promise.all([
       city?.zoning ? settle(queryCityZoningShares(city, where, samples)) : null,
       queryCityOverlays(city, where, samples, settle)
     ]);
-    return { jurisdiction, countyZoning: countyZoningR, cityZoning: cityZoningR, comp, uga, permits, overlays, cityOverlays };
+    return { jurisdiction, countyZoning: countyZoningR, cityZoning: cityZoningR, comp, uga, permits, overlays, cityOverlays, jurisdictionBackup, countyZoningBackup };
   };
   const layers = await cachedJson(
     SPOKANE_CACHE_PREFIX, { lat, lon, geometry }, CACHE_TTL_SECONDS, queryLayers,
@@ -217,15 +233,41 @@ export async function getSpokaneCountyIntelligence(body, profile) {
   );
   const { jurisdiction: jurisdictionR, countyZoning: zoningR, cityZoning: cityZoningR, comp: compR, uga: ugaR, permits: permitsR, overlays: overlaysR, cityOverlays: cityOverlaysR } = layers;
 
-  const decision = jurisdictionR.status === 'fulfilled' ? decideJurisdiction(jurisdictionR.value) : null;
+  const jurisdictionBackupR = layers.jurisdictionBackup || null;
+  const countyZoningBackupR = layers.countyZoningBackup || null;
+
+  // The county's jurisdiction layer first; Census TIGERweb city limits only when it failed.
+  const jurisdictionFromBackup = jurisdictionR.status !== 'fulfilled' && jurisdictionBackupR?.status === 'fulfilled';
+  const decision = jurisdictionR.status === 'fulfilled' ? decideJurisdiction(jurisdictionR.value)
+    : jurisdictionFromBackup ? decideJurisdiction(jurisdictionBackupR.value) : null;
   const city = decision?.city || null;
   const cAttrs = compR.status === 'fulfilled' ? compR.value[0]?.attributes || {} : {};
   const uAttrs = ugaR.status === 'fulfilled' ? ugaR.value[0]?.attributes || {} : {};
 
+  // County zoning: the SCOUT layer first; the WA Zoning Atlas only when it failed.
+  const atlasZoning = !city && decision && zoningR.status !== 'fulfilled' && countyZoningBackupR?.status === 'fulfilled'
+    ? atlasCountyZoning(countyZoningBackupR.value, samples, {
+      jurisdictionNote: jurisdictionNote(decision), primarySourceUrl: `${SPOKANE_GIS.zoningBase}/3`,
+      primaryError: zoningR.reason?.message || 'request failed', scoutUrl: SPOKANE_GIS.scoutUrl
+    })
+    : null;
+
   const jurisdictionName = !decision ? 'Jurisdiction unknown' : city ? city.name : profile.jurisdiction || 'Spokane County';
-  const zoning = !decision ? jurisdictionUnavailable(jurisdictionR.reason)
+  const baseZoning = !decision ? jurisdictionUnavailable(jurisdictionR.reason)
     : city ? cityZoning(city, cityZoningR, samples, decision)
-      : countyZoning(zoningR, samples, decision, matchMethod);
+      : atlasZoning || countyZoning(zoningR, samples, decision, matchMethod);
+  // City limits from the backup: said in the zoning note and marked on the block (additive keys).
+  const zoning = jurisdictionFromBackup
+    ? { ...baseZoning, note: `${baseZoning.note || ''}${JURISDICTION_BACKUP.note}`, jurisdictionSource: 'backup', jurisdictionSourceName: JURISDICTION_BACKUP.sourceName }
+    : baseZoning;
+
+  // Primary layers that did not answer, and the ones a statewide backup answered (additive; the
+  // router sends no-store when either is non-empty, so a degraded answer is never edge-cached).
+  const unavailableLayers = [
+    ['jurisdiction', jurisdictionR], ['comprehensivePlan', compR], ['urbanGrowthArea', ugaR], ['permits', permitsR],
+    ...(!city && decision ? [['countyZoning', zoningR]] : []), ...(city?.zoning && cityZoningR ? [['cityZoning', cityZoningR]] : [])
+  ].filter(([, r]) => r && r.status !== 'fulfilled').map(([name]) => name);
+  const backupLayers = [...(jurisdictionFromBackup ? ['jurisdiction'] : []), ...(atlasZoning ? ['countyZoning'] : [])];
 
   // County overlays, then the city's own (additive; never part of the score).
   const overlayFields = withCityOverlays(overlayResponse(overlaysR, city), city, cityOverlaysR);
@@ -256,31 +298,42 @@ export async function getSpokaneCountyIntelligence(body, profile) {
       name: attrValue(cAttrs, ['LANDUSEDESC']),
       developmentAgreement: attrValue(cAttrs, ['DevFileNum']),
       developmentAgreementUrl: attrValue(cAttrs, ['DevURL']),
-      sourceUrl: `${SPOKANE_GIS.zoningBase}/4`
+      sourceUrl: `${SPOKANE_GIS.zoningBase}/4`,
+      // Additive: a failed layer says so (no statewide backup holds the county comprehensive plan).
+      ...(compR.status !== 'fulfilled' ? { status: 'unavailable', error: gismoErrorText(compR.reason) } : {})
     },
     urbanGrowthArea: {
       intersects: Boolean(Object.keys(uAttrs).length),
       name: attrValue(uAttrs, ['NAME']),
       type: attrValue(uAttrs, ['TYPE']),
-      sourceUrl: `${SPOKANE_GIS.zoningBase}/2`
+      sourceUrl: `${SPOKANE_GIS.zoningBase}/2`,
+      // Additive: intersects stays false when the layer failed, so the page reads status first.
+      ...(ugaR.status !== 'fulfilled' ? { status: 'unavailable', error: gismoErrorText(ugaR.reason) } : {})
     },
     permitJurisdiction: {
       name: jurisdictionName,
       attributes: decision?.attributes || {},
-      sourceUrl: SPOKANE_JURISDICTIONS
+      sourceUrl: jurisdictionFromBackup ? JURISDICTION_BACKUP.sourceUrl : SPOKANE_JURISDICTIONS,
+      ...(jurisdictionFromBackup ? { source: 'backup', sourceName: JURISDICTION_BACKUP.sourceName, sourceAsOf: JURISDICTION_BACKUP.sourceAsOf, primarySourceUrl: SPOKANE_JURISDICTIONS } : {})
     },
     // How jurisdiction and zoning were read (additive): sampled across the parcel outline or at
     // one point, and how much of the parcel the deciding jurisdiction covers.
     zoningMatch: {
       method: matchMethod,
-      ...(decision ? { jurisdictionShare: decision.share, otherJurisdictions: decision.others } : { jurisdictionError: jurisdictionR.reason?.message || 'unavailable' })
+      ...(decision ? { jurisdictionShare: decision.share, otherJurisdictions: decision.others } : { jurisdictionError: jurisdictionR.reason?.message || 'unavailable' }),
+      ...(jurisdictionFromBackup ? { jurisdictionSource: 'backup', jurisdictionSourceName: JURISDICTION_BACKUP.sourceName, jurisdictionError: jurisdictionR.reason?.message || 'unavailable' } : {}),
+      // Only when something failed, so an answer where every layer answered is unchanged.
+      ...(unavailableLayers.length ? { unavailableLayers } : {}),
+      ...(backupLayers.length ? { backupLayers } : {})
     },
     // Critical areas, shoreline and airport overlays, plus city overlays such as Cheney's PUD
     // Overlay (additive; never part of the score).
     ...overlayFields,
     permitHistory,
     permitHistoryStatus: permitsR.status === 'fulfilled' ? (permitHistory.length ? 'found' : 'none') : 'unavailable',
-    permitHistoryError: permitsR.status === 'rejected' ? permitsR.reason?.message || 'Permit service unavailable' : '',
+    permitHistoryError: permitsR.status === 'rejected'
+      ? (isHostBlocked(permitsR.reason) ? `${GISMO_UNAVAILABLE} (SCOUT or Building & Planning lists permit history).` : permitsR.reason?.message || 'Permit service unavailable')
+      : '',
     agencies: profile,
     permits: permitList(profile, city)
   };

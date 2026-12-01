@@ -145,8 +145,10 @@ test('spokane assessment: no record is available:false with a note, not an error
 });
 
 test('spokane assessment: layer failure degrades this layer only (available:false, error, browser hint when eligible)', async () => {
+  // Every request fails here, the WA statewide parcel backup (src/counties/spokane-backups.js)
+  // included: it is asked once, last, after the county layers.
   const cases = [
-    // [handler, browser hint, requests]. A network error is not retried on the backup (same host).
+    // [handler, browser hint, county requests]. A network error is not retried on the backup (same host).
     [() => { throw new TypeError('fetch failed'); }, true, 1],
     [() => new Response('bad gateway', { status: 502 }), true, 2],
     [() => new Response('forbidden', { status: 403 }), true, 2],
@@ -162,8 +164,10 @@ test('spokane assessment: layer failure degrades this layer only (available:fals
     assert.equal(body.available, false);
     assert.deepEqual(body.countyRecords, []);
     assert.match(body.error, /^Spokane County Assessor/);
-    assert.equal(requested.length, requests);
+    assert.equal(requested.length, requests + 1);
     if (requests === 2) assert.equal(requested[1].origin + requested[1].pathname, BACKUP_QUERY);
+    assert.equal(requested[requests].hostname, 'services.arcgis.com');
+    assert.equal(body.backupUsed, undefined);
     if (hinted) assert.deepEqual(body.fallback, { mode: 'browser', kind: 'spokane-assessor', input: { parcelId: '13013.2211' } });
     else assert.equal(body.fallback, undefined);
   }

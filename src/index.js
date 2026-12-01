@@ -57,7 +57,8 @@ async function handleWellSearch(request) {
 }
 async function handleZoningPermits(request) {
   const body = await request.clone().json(); const county = String(body.county || '').replace(/\s+County$/i, '').trim(); const hasPoint = Number.isFinite(Number(body.lat)) && Number.isFinite(Number(body.lon)); if (!hasPoint) return null;
-  if (/^spokane$/i.test(county)) { const profile = getZoningProfile(county); return json(await getSpokaneCountyIntelligence(body, profile), 200, 'public, max-age=3600, s-maxage=86400'); }
+  // Spokane: an answer with a failed layer or a statewide backup (src/counties/spokane-backups.js) is no-store.
+  if (/^spokane$/i.test(county)) { const result = await getSpokaneCountyIntelligence(body, getZoningProfile(county)); const degraded = result.zoningMatch?.unavailableLayers?.length || result.zoningMatch?.backupLayers?.length || result.overlaysUnavailable?.length; return json(result, 200, degraded ? 'no-store' : 'public, max-age=3600, s-maxage=86400'); }
   if (/^yellowstone$/i.test(county)) return json(await getYellowstoneCountyIntelligence(body), 200, 'public, max-age=3600, s-maxage=86400');
   if (/^gallatin$/i.test(county)) return json(await getGallatinCountyIntelligence(body), 200, 'no-store');
   if (/^kootenai$/i.test(county)) return json(await getKootenaiCountyIntelligence(body), 200, 'no-store');

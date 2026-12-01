@@ -12,6 +12,11 @@
 //     sources: [{ id, name, url, services, ok, error? }],   // every layer asked, in order
 //     cityLimits?: { status: 'inside' | 'outside' | 'unknown', city?, source: { name, url } },
 //     note, checkedAt }
+//   A source may name a `backup` (fields that replace the source's url, name, agency, where,
+//   outFields, read, query): asked once only when the source itself fails. Its entry in `sources`
+//   then has ok: true plus backup: { name, url, primaryError } (additive), and the answer is not
+//   cached (isComplete). First use: Spokane city limits from Census TIGERweb when
+//   gismo.spokanecounty.org refuses the Worker (incident 2026-12-01).
 //   cityLimits (added 2026-11-15): the county's city-limits layer answer, also used by the cost
 //   model to pick the building-permit jurisdiction (public/local-cost-model.js); omitted when the
 //   county has no city-limits layer.
@@ -189,7 +194,7 @@ export const isCitySystem = source => source.citySystem ?? /^(city|town) of /i.t
 const placeKey = name => text(name).toLowerCase().replace(/\s*\(.*?\)\s*/g, ' ').replace(/^(city|town) of /, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
 async function runSource(source, ctx) {
-  const opts = { ...QUERY_TIMEOUTS, agency: source.agency, label: `utilities:${source.id}` };
+  const opts = { ...QUERY_TIMEOUTS, ...(source.query || {}), agency: source.agency, label: `utilities:${source.id}` };
   if (source.kind === 'mains') {
     const features = await arcgisQuery(source.url, { where: source.where || '1=1', outFields: source.outFields, ...mainsParams(ctx.target) }, opts);
     return mainsFinding(source, withoutPersonalFields(features), ctx.target);
@@ -197,6 +202,20 @@ async function runSource(source, ctx) {
   const features = await arcgisQuery(source.url, { where: source.where || '1=1', outFields: source.outFields, ...pointParams(ctx) }, opts);
   const attrs = withoutPersonalFields(features).map(f => f?.attributes || {});
   return (source.read(attrs, ctx) || []).map(f => ({ source: sourceRef(source), ...f, ...(f.status === 'served' ? { fromArea: true } : {}) }));
+}
+
+// The source, then (only when it fails and names one) its backup. { findings, backup? }; a failing
+// backup rethrows the source's own error, so the answer reads as before.
+async function runWithBackup(source, ctx) {
+  try {
+    return { findings: await runSource(source, ctx) };
+  } catch (error) {
+    if (!source.backup || error?.kind === 'cancelled') throw error;
+    const b = { ...source, ...source.backup, id: `${source.id}-backup`, backup: null };
+    let findings;
+    try { findings = await runSource(b, ctx); } catch { throw error; }
+    return { findings: findings.map(f => ({ ...f, source: sourceRef(b) })), backup: { name: b.name, url: b.url, primaryError: text(error?.message) || 'request failed' } };
+  }
 }
 
 // Coordinator refinement (2026-11-10): a service-area or district polygon is "served" only inside
@@ -273,14 +292,15 @@ export async function lookupPublicUtilities({ state, county, lat, lon, geometry 
     return { available: false, ...base, water: none('water'), sewer: none('sewer'), sources: [], note: SCREENING_NOTE, checkedAt: new Date(now).toISOString() };
   }
   const ctx = { lat, lon, target: targetOf(geometry, lon, lat), now };
-  const results = await Promise.allSettled(config.sources.map(source => runSource(source, ctx)));
+  const results = await Promise.allSettled(config.sources.map(source => runWithBackup(source, ctx)));
   const limits = config.sources.map((s, i) => (s.cityLimits ? results[i].status === 'fulfilled' : null)).filter(x => x != null);
-  const raw = results.flatMap(r => (r.status === 'fulfilled' ? r.value : []));
+  const raw = results.flatMap(r => (r.status === 'fulfilled' ? r.value.findings : []));
   const findings = cityLimitsRule(raw, { citiesChecked: limits.length ? limits.every(Boolean) : null });
   const cityLimits = cityLimitsSummary(raw, config.sources, results);
   const sources = config.sources.map((s, i) => ({
     id: s.id, name: s.name, url: s.url, services: s.services, ok: results[i].status === 'fulfilled',
-    ...(results[i].status === 'fulfilled' ? {} : { error: text(results[i].reason?.message) || 'request failed' })
+    ...(results[i].status === 'fulfilled' ? {} : { error: text(results[i].reason?.message) || 'request failed' }),
+    ...(results[i].status === 'fulfilled' && results[i].value.backup ? { backup: results[i].value.backup } : {})
   }));
   return withoutPersonalFields({
     available: true, ...base, county: config.county,
@@ -294,14 +314,15 @@ export async function lookupPublicUtilities({ state, county, lat, lon, geometry 
 // the county has none. A city marker from any layer is "inside"; otherwise "outside" when every
 // city-limits layer answered, else "unknown".
 export function cityLimitsSummary(rawFindings, sources, results) {
-  const layers = sources.map((s, i) => ({ s, ok: results[i].status === 'fulfilled' })).filter(x => x.s.cityLimits);
+  const layers = sources.map((s, i) => ({ s, ok: results[i].status === 'fulfilled', backup: results[i].status === 'fulfilled' ? results[i].value?.backup || null : null })).filter(x => x.s.cityLimits);
   if (!layers.length) return null;
   const city = rawFindings.find(f => f.inCity)?.inCity || '';
   const status = city ? 'inside' : layers.every(x => x.ok) ? 'outside' : 'unknown';
-  return { status, ...(city ? { city } : {}), source: sourceRef(layers[0].s) };
+  const backup = layers[0].backup;
+  return { status, ...(city ? { city } : {}), source: backup ? { name: backup.name, url: backup.url } : sourceRef(layers[0].s), ...(backup ? { backup: true } : {}) };
 }
 
-export const isComplete = answer => Boolean(answer?.available) && Array.isArray(answer.sources) && answer.sources.every(s => s.ok);
+export const isComplete = answer => Boolean(answer?.available) && Array.isArray(answer.sources) && answer.sources.every(s => s.ok && !s.backup);
 
 export async function handlePublicUtilities(request, env, ctx) {
   let body;
