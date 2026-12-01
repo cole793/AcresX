@@ -17,11 +17,10 @@ import { installRuntime, requestScope, newCounter, quietHandlerLogs } from './ru
 import { makeApi, assembleParcel, findParcel } from './assemble.mjs';
 import { scoreOf, layerColumns, rehydrateInputs } from './columns.mjs';
 import { openIndexDb } from './db.mjs';
-import * as spokane from './counties/spokane.mjs';
+import { COUNTIES } from './counties/index.mjs';
 import { DEFAULT_BASE_URL } from '../scripts/validate-county.mjs';
 import { PAUSED_HOSTS } from './config.mjs';
 
-const COUNTIES = { spokane };
 // The deployed site (the same base URL the county validation uses).
 export const SITE = DEFAULT_BASE_URL;
 export const COMPARED = Object.freeze(['zoning_code', 'zoning_status', 'flood_high', 'flood_share_pct', 'wetlands_category', 'slope_mean_pct', 'buildable_acres', 'septic_grade', 'well_depth_ft', 'public_water', 'public_sewer', 'power_provider', 'power_territory_confirmed']);
@@ -86,7 +85,7 @@ export async function parityCheck({ db, county = 'spokane', ids, n = 10, log = l
       const counter = newCounter();
       const t = Date.now();
       const fresh = await requestScope.run(counter, async () => {
-        const found = await findParcel(id, api);
+        const found = await findParcel(id, api, C.WHERE);
         if (!found.parcel) return { error: found.error || 'parcel not found' };
         const { last, sections } = await assembleParcel(found.parcel, { api, where: C.WHERE });
         const r = scoreOf(last, sections);
@@ -130,7 +129,7 @@ function parseArgs(argv) {
     else if (a === '--allow-paused') out.allowPaused = true;
     else throw new Error(`Unknown option ${a}`);
   }
-  if (!COUNTIES[out.county]) throw new Error(`County ${out.county} is not supported yet (Spokane only).`);
+  if (!COUNTIES[out.county]) throw new Error(`County ${out.county} is not supported yet.`);
   if (out.against && !['in-process', 'live'].includes(out.against)) throw new Error('--against is in-process or live');
   return out;
 }

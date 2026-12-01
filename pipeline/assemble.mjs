@@ -14,7 +14,7 @@ import worker from '../src/index.js';
 import {
   SECTIONS, SECTION_FINDERS, FOLLOWUP_MS, BUILDABLE_WAITS_FOR,
   zoningRulesIdentity, findZoningRules, powerIdentity, findPowerIntelligence,
-  buildableBody, findBuildableArea, costContextBody, findCostContext, findParcelSpokane
+  buildableBody, findBuildableArea, costContextBody, findCostContext, findParcelSpokane, findParcelState
 } from './report-inputs.mjs';
 import { LAYER_RETRIES, LAYER_RETRY_BACKOFF_MS } from './config.mjs';
 import { TERRAIN_FAILED } from './columns.mjs';
@@ -151,6 +151,10 @@ export async function assembleParcel(parcel, { api, where, retries = LAYER_RETRI
 }
 
 // The parcel as the report finds it (/api/parcel-search, in process). null + error on a miss.
-export async function findParcel(parcelId, api) {
-  try { return await findParcelSpokane(parcelId, api); } catch (error) { return { parcel: null, error: error?.message || String(error) }; }
+// where: the page's selects; Spokane (the default) keeps its own lookup.
+export async function findParcel(parcelId, api, where = { state: 'WA', county: 'Spokane' }) {
+  try {
+    if (String(where.state).toUpperCase() === 'WA') return await findParcelSpokane(parcelId, api);
+    return await findParcelState(parcelId, api, where);
+  } catch (error) { return { parcel: null, error: error?.message || String(error) }; }
 }

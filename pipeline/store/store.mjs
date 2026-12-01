@@ -16,14 +16,16 @@ import { esriToGeoJSON, bboxOf } from './geometry.mjs';
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS layers (
   id INTEGER PRIMARY KEY, key TEXT UNIQUE NOT NULL, url TEXT NOT NULL, variant TEXT NOT NULL,
-  fields TEXT NOT NULL, meta TEXT NOT NULL, extent TEXT, key_field TEXT,
+  fields TEXT NOT NULL, meta TEXT NOT NULL, extent TEXT, key_fields TEXT,
   fetched_at TEXT, feature_count INTEGER, ttl_days REAL, status TEXT NOT NULL,
   bytes INTEGER, ms INTEGER, requests INTEGER, error TEXT
 );
 CREATE TABLE IF NOT EXISTS features (
-  rid INTEGER PRIMARY KEY, layer_id INTEGER NOT NULL, oid INTEGER, key TEXT, attrs TEXT NOT NULL, geom TEXT
+  rid INTEGER PRIMARY KEY, layer_id INTEGER NOT NULL, oid INTEGER, attrs TEXT NOT NULL, geom TEXT
 );
-CREATE INDEX IF NOT EXISTS features_layer_key ON features (layer_id, key);
+-- Indexed attributes for where-only lookups (parcel id): value upper-cased.
+CREATE TABLE IF NOT EXISTS feature_keys (layer_id INTEGER NOT NULL, field TEXT NOT NULL, value TEXT NOT NULL, rid INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS feature_keys_lookup ON feature_keys (layer_id, field, value);
 CREATE INDEX IF NOT EXISTS features_layer_oid ON features (layer_id, oid);
 CREATE TABLE IF NOT EXISTS tiles (
   url TEXT PRIMARY KEY, status INTEGER NOT NULL, content_type TEXT, body BLOB, fetched_at TEXT NOT NULL
@@ -61,7 +63,7 @@ export function openStore(file) {
       byUrl.get(l.url).push(l);
     }
   };
-  const hydrate = row => ({ ...row, variant: JSON.parse(row.variant), fields: JSON.parse(row.fields), meta: JSON.parse(row.meta), extent: row.extent ? JSON.parse(row.extent) : null });
+  const hydrate = row => ({ ...row, variant: JSON.parse(row.variant), fields: JSON.parse(row.fields), meta: JSON.parse(row.meta), extent: row.extent ? JSON.parse(row.extent) : null, key_fields: row.key_fields ? JSON.parse(row.key_fields) : [] });
   refreshIndex();
 
   const rtName = id => `rt_${Number(id)}`;
@@ -78,22 +80,24 @@ export function openStore(file) {
       return Boolean(layer && layer.status === 'complete' && layer.fetched_at && ageDays(layer.fetched_at, now) <= layer.ttl_days);
     },
     // Replaces a layer's features in one transaction. features: Esri JSON features.
-    replaceLayer({ key, url, variant, fields, meta, extent, keyField = null, ttlDays, fetchedAt, features, bytes = null, ms = null, requests = null }) {
+    replaceLayer({ key, url, variant, fields, meta, extent, keyFields = [], ttlDays, fetchedAt, features, bytes = null, ms = null, requests = null }) {
       db.exec('BEGIN');
       try {
         const old = getLayer.get(key);
-        if (old) { stmt('DELETE FROM features WHERE layer_id = ?').run(old.id); db.exec(`DROP TABLE IF EXISTS ${rtName(old.id)}`); stmt('DELETE FROM layers WHERE id = ?').run(old.id); }
-        const info = stmt(`INSERT INTO layers (key, url, variant, fields, meta, extent, key_field, fetched_at, feature_count, ttl_days, status, bytes, ms, requests)
+        if (old) { stmt('DELETE FROM features WHERE layer_id = ?').run(old.id); stmt('DELETE FROM feature_keys WHERE layer_id = ?').run(old.id); db.exec(`DROP TABLE IF EXISTS ${rtName(old.id)}`); stmt('DELETE FROM layers WHERE id = ?').run(old.id); }
+        const info = stmt(`INSERT INTO layers (key, url, variant, fields, meta, extent, key_fields, fetched_at, feature_count, ttl_days, status, bytes, ms, requests)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'complete', ?, ?, ?)`).run(key, normalizeUrl(url), JSON.stringify(canonicalVariant(variant)), JSON.stringify(fields), JSON.stringify(meta),
-          extent ? JSON.stringify(extent) : null, keyField, fetchedAt, features.length, ttlDays, bytes, ms, requests);
+          extent ? JSON.stringify(extent) : null, JSON.stringify(keyFields), fetchedAt, features.length, ttlDays, bytes, ms, requests);
         const id = Number(info.lastInsertRowid);
         db.exec(`CREATE VIRTUAL TABLE ${rtName(id)} USING rtree(rid, minx, maxx, miny, maxy)`);
-        const ins = stmt('INSERT INTO features (layer_id, oid, key, attrs, geom) VALUES (?, ?, ?, ?, ?)');
+        const ins = stmt('INSERT INTO features (layer_id, oid, attrs, geom) VALUES (?, ?, ?, ?)');
+        const insKey = stmt('INSERT INTO feature_keys (layer_id, field, value, rid) VALUES (?, ?, ?, ?)');
         const rt = db.prepare(`INSERT INTO ${rtName(id)} (rid, minx, maxx, miny, maxy) VALUES (?, ?, ?, ?, ?)`);
         const oidField = meta.objectIdField;
         for (const f of features) {
           const attrs = f.attributes || {};
-          const r = ins.run(id, attrs[oidField] ?? null, keyField ? (attrs[keyField] == null ? null : String(attrs[keyField])) : null, JSON.stringify(attrs), f.geometry ? JSON.stringify(f.geometry) : null);
+          const r = ins.run(id, attrs[oidField] ?? null, JSON.stringify(attrs), f.geometry ? JSON.stringify(f.geometry) : null);
+          for (const k of keyFields) if (attrs[k] != null) insKey.run(id, k.toUpperCase(), String(attrs[k]).toUpperCase(), Number(r.lastInsertRowid));
           const gj = f.geometry ? esriToGeoJSON(f.geometry) : null;
           if (gj) { const [a, b, c, d] = bboxOf(gj); rt.run(Number(r.lastInsertRowid), a, c, b, d); }
         }
@@ -112,11 +116,12 @@ export function openStore(file) {
     candidates(layer, box) {
       return stmt(`SELECT f.rid, f.oid, f.attrs, f.geom FROM ${rtName(layer.id)} r JOIN features f ON f.rid = r.rid WHERE r.minx <= ? AND r.maxx >= ? AND r.miny <= ? AND r.maxy >= ?`).all(box[2], box[0], box[3], box[1]);
     },
-    byKeys(layer, keys) {
-      const out = [];
-      const s = stmt('SELECT rid, oid, attrs, geom FROM features WHERE layer_id = ? AND key = ?');
-      for (const k of new Set(keys.map(String))) out.push(...s.all(layer.id, k));
-      return out;
+    // Features whose indexed field equals any value (case-insensitive); pairs: [[field, value], ...].
+    byKeys(layer, pairs) {
+      const out = new Map();
+      const s = stmt('SELECT f.rid, f.oid, f.attrs, f.geom FROM feature_keys k JOIN features f ON f.rid = k.rid WHERE k.layer_id = ? AND k.field = ? AND k.value = ?');
+      for (const [field, value] of pairs) for (const row of s.all(layer.id, String(field).toUpperCase(), String(value).toUpperCase())) out.set(row.rid, row);
+      return [...out.values()];
     },
     all(layer) { return stmt('SELECT rid, oid, attrs, geom FROM features WHERE layer_id = ?').all(layer.id); },
     geojson(row) {

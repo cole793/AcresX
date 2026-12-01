@@ -96,7 +96,7 @@ export async function refreshStore(store, sources, { extentBbox, fetchImpl, now 
       for (let t = queue.shift(); t; t = queue.shift()) {
         try {
           const d = await downloadLayer(t.source, t.variant, { extentBbox, fetchImpl, delayMs, log });
-          store.replaceLayer({ key: t.key, url: t.source.url, variant: t.variant, fields: d.fields, meta: d.meta, extent: d.extent, keyField: t.source.keyField || null, ttlDays: t.source.ttlDays, fetchedAt: now(), features: d.features, bytes: d.bytes, ms: d.ms, requests: d.requests });
+          store.replaceLayer({ key: t.key, url: t.source.url, variant: t.variant, fields: d.fields, meta: d.meta, extent: d.extent, keyFields: t.source.keyFields || (t.source.keyField ? [t.source.keyField] : []), ttlDays: t.source.ttlDays, fetchedAt: now(), features: d.features, bytes: d.bytes, ms: d.ms, requests: d.requests });
           results.push({ id: t.source.id, key: t.key, action: 'downloaded', features: d.features.length, bytes: d.bytes, requests: d.requests, ms: d.ms });
         } catch (error) {
           store.markFailed({ key: t.key, url: t.source.url, variant: t.variant, error: error?.message || error, now: now() });

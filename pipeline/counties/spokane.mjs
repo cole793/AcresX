@@ -40,7 +40,7 @@ export const SOURCES = Object.freeze({
 // No owner_*, taxpayer_* or mailing field is ever requested (assert in test/index-pipeline.test.js).
 export const ATTRIBUTE_FIELDS = SPOKANE_ASSESSOR_FIELDS;
 export const OUTLINE_FIELDS = SPOKANE_PARCEL_FIELDS;
-export const PADUS_FEE_FIELDS = 'OBJECTID,Category,Own_Type,Mang_Type,Des_Tp,Unit_Nm,GIS_Acres';
+export { PADUS_FEE_FIELDS } from '../public-land.mjs';
 const OUTLINE_BATCH = 100;
 
 // ---- Local data store (pipeline/store/, docs/explore-index.md "Local data store"): the county's
@@ -50,7 +50,7 @@ const GIS = 'https://gismo.spokanecounty.org/arcgis/rest/services';
 const county = (id, url, variants = [{}], extra = {}) => ({ id, url, variants, extent: 'all', ttlDays: WEEKLY, ...extra });
 export const BULK_SOURCES = Object.freeze([
   // /api/parcel-search and the outline batches: by PID_NUM, full geometry, outSR 4326.
-  county('spokane-parcels', SPOKANE_PARCEL_LAYER, [{}], { keyField: 'PID_NUM', fields: SPOKANE_PARCEL_FIELDS.split(',') }),
+  county('spokane-parcels', SPOKANE_PARCEL_LAYER, [{}], { keyFields: ['PID_NUM'], fields: SPOKANE_PARCEL_FIELDS.split(',') }),
   // /api/zoning-permits: jurisdiction, zoning, comprehensive plan, UGA, permits, overlays.
   county('spokane-jurisdictions', SPOKANE_JURISDICTIONS, [DETAIL]),
   county('spokane-zoning', `${GIS}/SCOUT/ZoningLookup/MapServer/3`, [DETAIL]),
@@ -200,29 +200,5 @@ export function cityOf(parcel, cityLimits) {
   return { inCity: 1, cityName: city.name, share: decision.share, jurisdiction: city.name };
 }
 
-// ---- Public land (PAD-US Fee)
-
-export async function fetchPublicLand(countyBbox) {
-  const [xmin, ymin, xmax, ymax] = countyBbox;
-  const features = [];
-  for (let offset = 0; ; offset += 2000) {
-    const data = await queryJson(PADUS_EASEMENTS, {
-      where: "Category='Fee'", geometry: JSON.stringify({ xmin, ymin, xmax, ymax, spatialReference: { wkid: 4326 } }),
-      geometryType: 'esriGeometryEnvelope', inSR: '4326', spatialRel: 'esriSpatialRelIntersects', outFields: PADUS_FEE_FIELDS,
-      returnGeometry: 'true', outSR: '4326', geometryPrecision: '6', orderByFields: 'OBJECTID', resultOffset: offset, resultRecordCount: 2000
-    }, { label: 'padus-fee' });
-    const page = data?.features || [];
-    features.push(...page);
-    if (page.length < 2000 && !data?.exceededTransferLimit) break;
-    if (!page.length) break;
-  }
-  return { polygons: preparePolygons(features), features: features.length };
-}
-
-const isPublicOwner = a => PUBLIC_OWNER_TYPES.includes(str(a.Own_Type).toUpperCase());
-
-// { share, touches, coversMost }
-export function publicLandOf(parcel, publicLand) {
-  const cover = coverOf(parcel, publicLand.polygons, isPublicOwner);
-  return { share: cover.share, touches: cover.touches, coversMost: cover.share >= PUBLIC_LAND_MIN_SHARE };
-}
+// ---- Public land (PAD-US Fee): pipeline/public-land.mjs, shared by every county.
+export { fetchPublicLand, publicLandOf } from '../public-land.mjs';

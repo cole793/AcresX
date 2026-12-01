@@ -24,9 +24,7 @@ import { openStore } from './store/store.mjs';
 import { storeFetch, describeRequest, answerQuery, Fallthrough, newStoreStats } from './store/interceptor.mjs';
 import { withoutPersonalFields } from '../src/shared/personal-fields.js';
 import { STORE_DIR, PAUSED_HOSTS } from './config.mjs';
-import * as spokane from './counties/spokane.mjs';
-
-const COUNTIES = { spokane };
+import { COUNTIES } from './counties/index.mjs';
 
 // Feature lists compared after the same personal-field filter the handlers apply.
 export function compareAnswers(live, local) {

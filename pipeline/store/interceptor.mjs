@@ -39,20 +39,27 @@ export async function describeRequest(input, init = {}) {
   return { href, url: `${url.origin}${url.pathname}`, host: url.host, method, params };
 }
 
-// Keys a where clause restricts keyField to (top-level AND chain of = / IN), or null.
-function keysFromWhere(sql, keyField) {
-  if (!keyField) return null;
+// [[field, value], ...] pairs a where clause restricts the indexed fields to, or null when it
+// does not (then every row would have to be scanned). AND: either side's pairs; OR: both sides'.
+// = on a field or UPPER/LOWER(field) against a literal, and IN; matching ignores case (the full
+// clause is evaluated on the candidates afterwards).
+export function keysFromWhere(sql, keyFields = []) {
+  if (!keyFields.length) return null;
+  const keyed = new Set(keyFields.map(k => k.toUpperCase()));
   let ast;
   try { ast = parseWhere(sql); } catch { return null; }
-  const found = [];
+  const fieldOf = v => (v.k === 'field' ? v.name : v.k === 'fn' ? v.arg.name : null);
   const walk = n => {
-    if (n.k === 'and') { walk(n.a); walk(n.b); return; }
-    if (n.k === 'cmp' && n.op === '=' && n.l.k === 'field' && n.r.k === 'lit' && n.l.name.toUpperCase() === keyField.toUpperCase()) found.push([n.r.v]);
-    if (n.k === 'in' && !n.not && n.l.k === 'field' && n.l.name.toUpperCase() === keyField.toUpperCase()) found.push(n.list.filter(v => v != null));
+    if (n.k === 'and') return walk(n.a) || walk(n.b);
+    if (n.k === 'or') { const a = walk(n.a), b = walk(n.b); return a && b ? [...a, ...b] : null; }
+    if (n.k === 'cmp' && n.op === '=') {
+      const [f, lit] = n.r.k === 'lit' ? [fieldOf(n.l), n.r.v] : n.l.k === 'lit' ? [fieldOf(n.r), n.l.v] : [null, null];
+      if (f && lit != null && keyed.has(f.toUpperCase())) return [[f, lit]];
+    }
+    if (n.k === 'in' && !n.not && fieldOf(n.l) && keyed.has(fieldOf(n.l).toUpperCase())) return n.list.filter(v => v != null).map(v => [fieldOf(n.l), v]);
+    return null;
   };
-  walk(ast);
-  if (!found.length) return null;
-  return found.reduce((a, b) => a.filter(v => b.map(String).includes(String(v))));
+  return walk(ast);
 }
 
 const SCAN_LIMIT = 50000;
@@ -118,7 +125,7 @@ export function answerQuery(store, layers, params, { now = Date.now() } = {}) {
   let rows;
   if (query) rows = store.candidates(layer, box);
   else {
-    const keys = keysFromWhere(where, layer.key_field);
+    const keys = keysFromWhere(where, layer.key_fields);
     if (keys) rows = store.byKeys(layer, keys);
     else if (layer.feature_count > SCAN_LIMIT) throw new Fallthrough('scan_too_large');
     else rows = store.all(layer);

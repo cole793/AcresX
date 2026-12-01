@@ -13,9 +13,7 @@ import { openStore } from './store.mjs';
 import { refreshStore } from './bulk.mjs';
 import { sourcesFor } from './sources.mjs';
 import { STORE_DIR, PAUSED_HOSTS } from '../config.mjs';
-import * as spokane from '../counties/spokane.mjs';
-
-const COUNTIES = { spokane };
+import { COUNTIES } from '../counties/index.mjs';
 
 export function parseArgs(argv) {
   const out = { county: 'spokane', store: STORE_DIR, refresh: false };

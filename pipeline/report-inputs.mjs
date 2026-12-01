@@ -135,6 +135,25 @@ export async function findLandAnalysis(parcel, api) {
   } catch (e) { return { available: false, error: e.message, soil: { available: false }, terrain: { available: false } }; }
 }
 
+// ---- public/state-selector.js window.findWells, Idaho and Montana (WA uses findWellsWA above).
+// where: the page's state and county selects.
+export async function findWellsState(parcel, api, where) {
+  const [lon, lat] = turf.centroid(parcel).geometry.coordinates;
+  let data;
+  try {
+    const r = await api('/api/well-search', { state: where.state, county: where.county, lat, lon });
+    data = r.data;
+    if (!r.ok || !data?.available) throw new Error(data?.error || `Well service returned ${r.status}`);
+  } catch (e) {
+    const failed = []; failed.lookupFailed = true;
+    return failed;
+  }
+  const boundary = turf.polygonToLine(parcel);
+  const wells = Array.isArray(data.wells) ? data.wells : [];
+  wells.forEach(well => { try { well.properties = well.properties || {}; well.properties._distance = turf.pointToLineDistance(well, boundary, { units: 'miles' }); } catch { well.properties._distance = Number.POSITIVE_INFINITY; } });
+  return wells.sort((a, b) => Number(a.properties?._distance) - Number(b.properties?._distance)).slice(0, 5);
+}
+
 // ---- public/well-terrain.js (the wrapper around findWells; homesite() itself is loaded from the
 // browser file with node:vm, not copied)
 
@@ -198,7 +217,7 @@ export const SECTIONS = Object.freeze({
 // The find function per section (index.html, as wrapped by state-selector.js and well-terrain.js;
 // Washington uses index.html's wells lookup).
 export const SECTION_FINDERS = Object.freeze({
-  wells: (parcel, api) => findWellsWithTerrain(parcel, api),
+  wells: (parcel, api, where = {}) => findWellsWithTerrain(parcel, api, String(where.state || 'WA').toUpperCase() === 'WA' ? {} : { findWells: (p, a) => findWellsState(p, a, where) }),
   utility: (parcel, api, where) => findUtility(parcel, api, where),
   flood: (parcel, api) => findFlood(parcel, api),
   wetlands: (parcel, api) => findWetlands(parcel, api),
@@ -325,7 +344,16 @@ export async function findCostContext(body, api) {
   }
 }
 
-// ---- Parcel search (public/state-selector.js findParcel, Spokane: /api/parcel-search first)
+// ---- Parcel search (public/state-selector.js findParcel). Idaho and Montana: /api/parcel-search
+// with the page's state and county; the page throws when no parcel comes back.
+export async function findParcelState(parcelId, api, where) {
+  const r = await api('/api/parcel-search', { state: where.state, county: where.county, parcelId: String(parcelId || '').trim() });
+  const data = r.data;
+  if (r.ok && data?.parcel) return { parcel: data.parcel, answer: data };
+  return { parcel: null, answer: data, error: data?.error || `Parcel service returned ${r.status}` };
+}
+
+// Spokane: /api/parcel-search first
 export async function findParcelSpokane(parcelId, api) {
   const r = await api('/api/parcel-search', { state: 'WA', county: 'Spokane', parcelId: String(parcelId || '').trim() });
   const data = r.data;

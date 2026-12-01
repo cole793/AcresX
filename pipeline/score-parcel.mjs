@@ -59,7 +59,7 @@ export async function baseRow({ county, state, cand, parcel, now, runId }) {
 
 // cand: { pid, row, bulk (Feature), reason, inCity, cityName, acres, sourceHash, cityLayer, publicLayer }
 export async function scoreParcel(cand, { api, where, county, state, labels = {}, now, runId, inputsVersion, assembleOptions = {} }) {
-  const found = await findParcel(cand.pid, api);
+  const found = await findParcel(cand.pid, api, where);
   const parcel = found.parcel || cand.bulk;
   const parcelLayer = found.parcel
     ? { status: 'ok', source: labels.parcel || null }

@@ -4,6 +4,7 @@
 //   literals      'text' ('' escapes a quote), numbers, NULL
 //   comparisons   = <> != < <= > >=, [NOT] IN (...), IS [NOT] NULL, [NOT] LIKE 'pat' (% and _)
 //   logic         AND, OR, NOT, parentheses; 1=1 and similar constant tests
+//   functions     UPPER(field), LOWER(field)
 // Field names match case-insensitively (as ArcGIS does). String comparison is exact (case
 // sensitive): the handlers compare against codes spelled as the layers store them.
 // parseWhere() throws WhereUnsupported for anything else (functions, BETWEEN, dates, ...); the
@@ -62,7 +63,15 @@ export function parseWhere(sql) {
     if (tok.t === 'str' || tok.t === 'num') return { k: 'lit', v: tok.v };
     if (tok.t === 'kw' && tok.v === 'NULL') return { k: 'lit', v: null };
     if (tok.t === 'id') {
-      if (peek()?.t === '(') throw new WhereUnsupported(`function ${tok.v}`);
+      if (peek()?.t === '(') {
+        const fn = tok.v.toUpperCase();
+        if (fn !== 'UPPER' && fn !== 'LOWER') throw new WhereUnsupported(`function ${tok.v}`);
+        p++;
+        const arg = value();
+        if (arg.k !== 'field') throw new WhereUnsupported(`${fn} of a literal`);
+        expect(')');
+        return { k: 'fn', fn, arg };
+      }
       return { k: 'field', name: tok.v };
     }
     throw new WhereUnsupported(`unexpected ${tok.t} ${tok.v ?? ''}`);
@@ -115,7 +124,7 @@ export function parseWhere(sql) {
 export function whereFields(ast, out = new Set()) {
   if (!ast || typeof ast !== 'object') return out;
   if (ast.k === 'field') out.add(ast.name);
-  for (const key of ['a', 'b', 'l', 'r']) if (ast[key]) whereFields(ast[key], out);
+  for (const key of ['a', 'b', 'l', 'r', 'arg']) if (ast[key]) whereFields(ast[key], out);
   return out;
 }
 
@@ -141,7 +150,11 @@ const likeRegex = pattern => new RegExp(`^${pattern.replace(/[.*+?^${}()|[\]\\]/
 
 // true | false | null (unknown).
 function evaluate(ast, attrs, lookup) {
-  const val = v => (v.k === 'lit' ? v.v : fieldValue(attrs, v.name, lookup));
+  const val = v => {
+    if (v.k === 'lit') return v.v;
+    if (v.k === 'fn') { const x = fieldValue(attrs, v.arg.name, lookup); return x === null ? null : v.fn === 'UPPER' ? String(x).toUpperCase() : String(x).toLowerCase(); }
+    return fieldValue(attrs, v.name, lookup);
+  };
   switch (ast.k) {
     case 'lit-true': return true;
     case 'and': { const a = evaluate(ast.a, attrs, lookup), b = evaluate(ast.b, attrs, lookup); return a === false || b === false ? false : a === null || b === null ? null : true; }

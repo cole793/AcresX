@@ -14,7 +14,7 @@
 //               monthly, wells weekly)
 //   fields      stored fields; default every field except personal ones (PERSONAL_FIELD) and
 //               blobs, so `outFields=*` is answered with the same non-personal fields
-//   keyField    indexed attribute for where-only lookups (parcel id)
+//   keyFields   indexed attributes for where-only lookups (parcel id; = , IN, OR, UPPER())
 //
 // A county lists its own layers in pipeline/counties/<county>.mjs (BULK_SOURCES) and adds the
 // state and federal ones from here, so adding a county is its box, its layer list and this
@@ -44,6 +44,13 @@ export const STATE_SOURCES = Object.freeze({
     { id: 'wa-ecology-wells', url: 'https://services.arcgis.com/6lCKYNJLvwTXqrmp/ArcGIS/rest/services/WR/FeatureServer/9', variants: [{}], extent: 'county', marginKm: 15, ttlDays: WEEKLY },
     { id: 'wa-ecology-wria', url: 'https://services.arcgis.com/6lCKYNJLvwTXqrmp/arcgis/rest/services/ECY/FeatureServer/11', variants: [{}], extent: 'county', marginKm: 2, ttlDays: MONTHLY },
     { id: 'wa-doh-water-service-areas', url: 'https://services8.arcgis.com/rGGrs6HCnw87OFOT/arcgis/rest/services/Drinking_Water_Service_Areas/FeatureServer/0', variants: [{}], extent: 'county', marginKm: 2, ttlDays: MONTHLY },
+    { id: 'avista-distribution', url: AVISTA_DISTRIBUTION_LAYER, variants: [PRECISION_6], extent: 'county', marginKm: 2, ttlDays: WEEKLY }
+  ]),
+  ID: Object.freeze([
+    // /api/well-search and /api/well-depth-terrain: point + 2 miles and wider (src/states/idaho/wells.js).
+    // Named fields: the layer also has Owner and WellAddress, which are never requested.
+    { id: 'id-idwr-wells', url: 'https://gis.idwr.idaho.gov/hosting/rest/services/Groundwater/Wells/FeatureServer/0', variants: [{}], extent: 'county', marginKm: 15, ttlDays: WEEKLY,
+      fields: ['WellID', 'PermitID', 'MetalTagNumber', 'ConstructionDate', 'WellUse', 'CountyName', 'ProductionRate', 'StaticWaterLevel', 'CasingDepth', 'TotalDepth', 'WellDocs', 'Latitude', 'Longitude'] },
     { id: 'avista-distribution', url: AVISTA_DISTRIBUTION_LAYER, variants: [PRECISION_6], extent: 'county', marginKm: 2, ttlDays: WEEKLY }
   ])
 });

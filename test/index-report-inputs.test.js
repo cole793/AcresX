@@ -172,3 +172,31 @@ test('zoningRulesIdentity: the county gate of zoning-potential.js', () => {
   assert.equal(R.zoningRulesIdentity({ ...last, zoningPermits: { ...last.zoningPermits, jurisdiction: 'City of Spokane Valley', zoning: { code: 'R-3', jurisdictionType: 'city', rules: 'mapped' } } }).zoneCode, 'R-3');
   assert.equal(R.zoningRulesIdentity({ ...last, zoningPermits: { zoning: { status: 'unavailable' } } }), null);
 });
+
+test('Idaho/Montana wells and parcel search copies follow public/state-selector.js', async () => {
+  const src = read('state-selector.js');
+  // The lines the copies in pipeline/report-inputs.mjs follow (findWellsState, findParcelState).
+  for (const line of [
+    "body:JSON.stringify({state:stateEl.value, county:countyEl.value, lat, lon}), signal });",
+    "if (!response.ok || !data?.available) throw new Error(data?.error || `Well service returned ${response.status}`);",
+    "const wells = Array.isArray(data.wells) ? data.wells : [];",
+    "return wells.sort((a,b) => Number(a.properties?._distance)-Number(b.properties?._distance)).slice(0,5);",
+    "body:JSON.stringify({state:stateEl.value, county, parcelId:String(input || '').trim()}) });",
+    "if (!response.ok || !data?.parcel) throw new Error(data?.error || `Parcel service returned ${response.status}`);"
+  ]) assert.ok(src.includes(line), `public/state-selector.js changed: ${line}`);
+  const sent = [];
+  const api = async (path, body) => { sent.push({ path, body }); return { ok: true, status: 200, data: { available: true, wells: [
+    { type: 'Feature', geometry: { type: 'Point', coordinates: [-117.40, 47.50] }, properties: { CompletedDepth: 200 } },
+    { type: 'Feature', geometry: { type: 'Point', coordinates: [-117.44, 47.49] }, properties: { CompletedDepth: 100 } }
+  ] } }; };
+  const wells = await R.findWellsState(parcel, api, { state: 'ID', county: 'Kootenai' });
+  const [lon, lat] = turf.centroid(parcel).geometry.coordinates;
+  assert.deepEqual(sent, [{ path: '/api/well-search', body: { state: 'ID', county: 'Kootenai', lat, lon } }]);
+  assert.equal(wells.length, 2);
+  assert.ok(wells[0].properties._distance <= wells[1].properties._distance);
+  const failed = await R.findWellsState(parcel, async () => ({ ok: false, status: 502, data: { error: 'x' } }), { state: 'ID', county: 'Kootenai' });
+  assert.equal(failed.lookupFailed, true);
+  const found = await R.findParcelState('0L8210010030', async (path, body) => { sent.push({ path, body }); return { ok: true, status: 200, data: { parcel: { type: 'Feature' } } }; }, { state: 'ID', county: 'Kootenai' });
+  assert.deepEqual(sent.at(-1), { path: '/api/parcel-search', body: { state: 'ID', county: 'Kootenai', parcelId: '0L8210010030' } });
+  assert.ok(found.parcel);
+});

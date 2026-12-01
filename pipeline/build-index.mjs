@@ -6,7 +6,7 @@
 //   node pipeline/build-index.mjs --county spokane --limit 200 --db ./tmp/index.sqlite
 //
 // Options:
-//   --county spokane        the only county so far
+//   --county spokane|kootenai
 //   --db FILE               SQLite file (created with the schema if missing); default tmp/index.sqlite
 //   --limit N               stop after N included parcels have been handled (scored or skipped)
 //   --ids A,B,...           only these parcel ids (still through the inclusion rule)
@@ -55,9 +55,9 @@ import { openStore } from './store/store.mjs';
 import { storeFetch, newStoreStats } from './store/interceptor.mjs';
 import { refreshStore } from './store/bulk.mjs';
 import { sourcesFor } from './store/sources.mjs';
-import * as spokane from './counties/spokane.mjs';
+import { COUNTIES } from './counties/index.mjs';
 
-export const COUNTIES = Object.freeze({ spokane });
+export { COUNTIES };
 const OUTLINE_BATCH = 100;
 
 const idHash = id => createHash('sha1').update(String(id)).digest();
@@ -87,7 +87,7 @@ export function parseArgs(argv) {
     else if (a === '--refresh-store') out.refreshStore = true;
     else throw new Error(`Unknown option ${a}`);
   }
-  if (!COUNTIES[out.county]) throw new Error(`County ${out.county} is not supported yet (Spokane only).`);
+  if (!COUNTIES[out.county]) throw new Error(`County ${out.county} is not supported yet.`);
   if (!['full', 'incremental', 'rescore', 'pull_only'].includes(out.mode)) throw new Error(`Unknown mode ${out.mode}`);
   return out;
 }

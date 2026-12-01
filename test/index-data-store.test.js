@@ -35,7 +35,9 @@ test('where: comparisons, IN, IS NULL, LIKE and SQL NULL logic', () => {
   assert.equal(t("Note LIKE 'Ab%'", { Note: 'Abc' }), true);
   assert.equal(t("NOT (ZONE = 'X')", { ZONE: 'Y' }), true);
   assert.equal(t("Note = 'it''s'", { Note: "it's" }), true);
-  assert.throws(() => compileWhere("UPPER(ZONE) = 'X'", f), WhereUnsupported);
+  assert.equal(t("UPPER(ZONE) = 'R-5' OR UPPER(Type) = 'R-5'", { ZONE: 'r-5', Type: null }), true, 'UPPER as Kootenai parcel search sends it');
+  assert.equal(t("LOWER(ZONE) = 'r-5'", { ZONE: null }), false);
+  assert.throws(() => compileWhere("TRIM(ZONE) = 'X'", f), WhereUnsupported);
   assert.throws(() => compileWhere("Missing = 'X'", f), WhereUnsupported);
   assert.throws(() => parseWhere("ZONE BETWEEN 1 AND 2"), WhereUnsupported);
 });
@@ -186,7 +188,7 @@ test('queries the store cannot answer faithfully go live and are counted with a 
   const { store } = await filledStore();
   const cases = [
     [{ f: 'json', where: '1=1', returnDistinctValues: 'true', outFields: 'ZONE', returnGeometry: 'false' }, 'param_returnDistinctValues', ZONING_URL],
-    [{ f: 'json', where: "UPPER(ZONE) = 'X'", outFields: 'ZONE', returnGeometry: 'false' }, 'where', ZONING_URL],
+    [{ f: 'json', where: "TRIM(ZONE) = 'X'", outFields: 'ZONE', returnGeometry: 'false' }, 'where', ZONING_URL],
     [{ f: 'json', where: '1=1', geometry: envelope(0, 0, 4, 1), geometryType: 'esriGeometryEnvelope', inSR: '4326', outFields: 'ZONE', returnGeometry: 'false', resultRecordCount: '2' }, 'exceeds_limit', ZONING_URL],
     [{ f: 'json', where: '1=1', geometry: envelope(0, 0, 4, 3), geometryType: 'esriGeometryEnvelope', inSR: '4326', outFields: 'ZONE', returnGeometry: 'false' }, 'exceeds_limit', ZONING_URL], // over maxRecordCount 2
     [{ f: 'json', geometry: esriParcel(0.1, 0.1, 0.9, 0.9), geometryType: 'esriGeometryPolygon', inSR: '4326', outFields: 'ZONE', returnGeometry: 'true', outSR: '4326', maxAllowableOffset: '0.00001', geometryPrecision: '6' }, 'geometry_variant', ZONING_URL],
@@ -301,13 +303,20 @@ test('a Worker handler runs unchanged on the store: /api/arcgis wells answers th
 
 test('a where-only lookup by the key field (parcel search by id) uses the index', async () => {
   const store = openStore(':memory:');
-  await refreshStore(store, [{ id: 'zoning', url: ZONING_URL, variants: [{}], extent: 'all', ttlDays: 7, keyField: 'ZONE' }], { extentBbox: COUNTY, fetchImpl: stubService(), now: () => '2026-12-01T00:00:00Z', delayMs: 0 });
+  await refreshStore(store, [{ id: 'zoning', url: ZONING_URL, variants: [{}], extent: 'all', ttlDays: 7, keyFields: ['ZONE', 'NOTE'] }], { extentBbox: COUNTY, fetchImpl: stubService(), now: () => '2026-12-01T00:00:00Z', delayMs: 0 });
   const live = stubService({ expect: [2, 3] });
   const fetch = storeFetch(store, live, { now: () => Date.parse('2026-12-02T00:00:00Z') });
-  const params = { f: 'json', where: "ZONE IN ('R-10','X')", outFields: 'ZONE', returnGeometry: 'true', outSR: '4326' };
-  const local = await (await fetch(queryUrl(ZONING_URL, params))).json();
-  assert.equal(live.calls.length, 0);
-  assert.deepEqual(local.features, (await (await live(queryUrl(ZONING_URL, params))).json()).features);
+  for (const where of ["ZONE IN ('R-10','X')", "UPPER(ZONE)='R-10' OR UPPER(NOTE)='ZZZ' OR ZONE = 'X'"]) {
+    const params = { f: 'json', where, outFields: 'ZONE', returnGeometry: 'true', outSR: '4326' };
+    const before = live.calls.length;
+    const local = await (await fetch(queryUrl(ZONING_URL, params))).json();
+    assert.equal(live.calls.length, before, `${where}: answered locally`);
+    assert.deepEqual(local.features, (await (await live(queryUrl(ZONING_URL, params))).json()).features, where);
+  }
+  const { keysFromWhere } = await import('../pipeline/store/interceptor.mjs');
+  assert.deepEqual(keysFromWhere("PIN='A' OR PID='A'", ['PIN', 'PID']), [['PIN', 'A'], ['PID', 'A']]);
+  assert.equal(keysFromWhere("PIN='A' OR Acres > 1", ['PIN', 'PID']), null, 'an unindexed OR branch needs a scan');
+  assert.deepEqual(keysFromWhere("PIN IN ('A','B') AND Acres > 1", ['PIN']), [['PIN', 'A'], ['PIN', 'B']]);
 });
 
 test('store parity compares answers feature by feature after the personal-field filter', async () => {
