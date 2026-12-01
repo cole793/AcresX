@@ -127,3 +127,12 @@ test('Kootenai never asks for owner or mailing fields, and every store source na
     for (const b of bodies) { assert.equal(b.get('resultRecordCount'), '1000'); assert.doesNotMatch(b.get('outFields'), /\*|owner|mail|name_primary/i); }
   } finally { globalThis.fetch = original; }
 });
+
+test('the wells layer names its source by state (IDWR for Kootenai)', async () => {
+  const { layerStatuses } = await import('../pipeline/columns.mjs');
+  const wells = [{ type: 'Feature', properties: {} }];
+  const label = state => layerStatuses({ parcel: { properties: { _stateCode: state } }, wells }, { sections: { wells: 'done' } }).wells.source;
+  assert.equal(label('ID'), 'IDWR well database');
+  assert.equal(label('WA'), 'WA Ecology well reports');
+  assert.equal(label('MT'), 'MBMG GWIC wells');
+});

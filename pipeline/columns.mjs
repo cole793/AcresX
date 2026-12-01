@@ -30,6 +30,11 @@ const failure = (x, sectionState) => (timedOut(x, sectionState) ? 'timeout' : 'u
 export const TERRAIN_FAILED = Object.freeze(['timeout', 'failed', 'wells_unavailable', 'elevation_unavailable']);
 const shortError = x => text(String(x?.error || x?.note || '').replace(/https?:\/\/\S+/g, '<url>'), 160);
 
+// The well records' source by the parcel's state (the page's wells lookup: Ecology for WA,
+// /api/well-search's IDWR for ID and MBMG GWIC for MT).
+export const WELL_SOURCES = Object.freeze({ WA: 'WA Ecology well reports', ID: 'IDWR well database', MT: 'MBMG GWIC wells' });
+export const wellSource = parcel => WELL_SOURCES[String(parcel?.properties?._stateCode || 'WA').toUpperCase()] || null;
+
 export function layerStatuses(last, { sections = {}, followups = {}, parcelLayer, cityLayer, assessmentLayer } = {}) {
   const C = loadScoreCore();
   const out = {};
@@ -75,7 +80,7 @@ export function layerStatuses(last, { sections = {}, followups = {}, parcelLayer
   const wells = last.wells;
   if (wells?.lookupFailed) set('wells', failure(wells, sections.wells), { error: shortError(wells) });
   else if (Array.isArray(wells) && !wells.length) set('wells', 'none');
-  else set('wells', 'ok', { source: 'WA Ecology well reports' });
+  else set('wells', 'ok', { source: wellSource(last.parcel) });
   const t = wells?.terrain;
   if (wells?.lookupFailed || !t) set('well_terrain', 'not_checked');
   else if (t.available) set('well_terrain', 'ok', { sourceVersion: null });
