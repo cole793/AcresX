@@ -457,6 +457,48 @@ GeometryServer) stay at about 4 per parcel, about 240k for 60k parcels. Overpass
 Wall time per parcel was not measured. It is bounded by those live calls and the page's 12.5 s
 well-terrain wait, so the speed-up is unknown until gismo answers again.
 
+### Kootenai proof (2026-12-01, owner-approved test)
+
+`pipeline/counties/kootenai.mjs`, recorded from parcel 0L8210010030. Per parcel, live: 8 requests
+to map.kcgov.us, 3 to gis.cdaid.org, 2 to gis.postfalls.gov, IDWR wells, FEMA, NWI, HIFLD,
+Avista, plus the same 5 live federal services as Spokane.
+
+- **Store pull** (`pull.mjs --county kootenai`): 19 layers, 293 requests, 340 MB, 85 s. No
+  challenge or 403.
+  - County and city hosts: map.kcgov.us 129, gis.cdaid.org 20, gis.postfalls.gov 9.
+  - State and federal: services3 71, NWI 44, IDWR 14, FEMA 3, services2 3.
+  - Largest layers: NWI 183 MB, parcels 78 MB (94,997 features), Avista 36 MB.
+- **30 parcels, store vs `--live`**: 27 identical rows; 29 scores equal to 0.1.
+  - 057600000230 and 48N06W249000: live FEMA timed out and the handler used the Esri backup
+    (no flood share). The store answered from FEMA.
+  - 51N03W196175, well depth 440 vs 420 ft: repeated calls give 440 ft both live and on the store,
+    so it's live variance.
+- **Store rows vs the deployed Worker** (`parity-check --against live`): 25 checked, 15 identical,
+  20 scores equal. 5 parcel searches timed out on the Worker (map.kcgov.us, 8 s). Every other
+  difference is a layer that failed on the deployed side: FEMA share null (4, FEMA refuses
+  Cloudflare), wells unavailable (3), public utilities unavailable (2), zoning unavailable (1).
+  None is a disagreement between two measured answers.
+- **Fall-throughs found and fixed**: Coeur d'Alene water mains had no `Status` field (the where
+  clause reads it). The local distance moved from a sphere to the WGS84 ellipsoid (IDWR 6-mile
+  search: 813 of 813 wells match). One well 6 m inside a 4-mile radius is still returned locally
+  but not by the server, which seems to buffer with a polygon. IDWR searches with more than
+  2,000 hits go live (`exceeds_limit`, 0.2 per parcel).
+- **Per parcel**:
+
+  | | Requests | Wall time | Parcels per hour (concurrency 4) |
+  |---|---|---|---|
+  | With the store | median 5 (SDA 1, 3DEP 1.3, NLCD 1, Overpass 1, GeometryServer 0.2, IDWR 0.2); 0 to county hosts | median 4.3-6.3 s | 1,870-2,550 |
+  | Live (concurrency 2) | median 33, 13 to county hosts | median 6.4 s | 1,000 |
+
+- **Projection**: about 33,600 candidates reach the outline step (≥1 ac plus small vacant lots,
+  before city and public-land tests).
+  - About 15-18 h with the store, against about 33 h live.
+  - County hosts: about 260 requests per run (store pull 158, attribute pages about 95), against
+    about 440k live.
+  - IDWR: about 6.7k.
+  - Federal raster/SQL services: about 118k (3.5 per parcel), plus Overpass about 34k and terrain
+    tiles about 1k once.
+
 ## 8. Refactors needed for shared scoring (later PRs)
 
 The score is computed only in the browser today, by classic scripts that hang helpers on
