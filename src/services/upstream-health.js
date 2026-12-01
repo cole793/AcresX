@@ -9,6 +9,11 @@
 //   { checkedAt, results: [{ host, name, ok, status, ms, error }] }   (Cache-Control: no-store)
 // A target with slowMs that answers but takes longer than that stays ok: true, with
 // error "slow: answered in N s (over M s)".
+// A target that answers HTTP 403 (incident 2026-12-01: gismo.spokanecounty.org sent Cloudflare's
+// "Just a moment..." bot challenge to the Worker) is reported with blocked: true and error
+// "blocked: ...", and challenge: true when the answer was a bot-challenge page. Probes always ask
+// the host (ignoreBlock), even while src/shared/upstream.js is skipping it for lookups; a probe
+// that gets a challenge starts that skip too, and one that succeeds ends it.
 // Cheap enough to call by hand; the app does not call it. Answers are reused for 60 s (below).
 import { json } from '../shared/http.js';
 import { upstreamJson } from '../shared/upstream.js';
@@ -63,6 +68,10 @@ export const HEALTH_TARGETS = [
   arcgisInfo('USFS tree canopy', 'https://imagery.geoplatform.gov/iipp'),
   arcgisInfo('HIFLD electric retail territories', 'https://services3.arcgis.com/OYP7N6mAJJCyH6hd/arcgis'),
   arcgisInfo('Spokane County GIS', 'https://gismo.spokanecounty.org/arcgis'),
+  // Statewide backups for Spokane County GIS layers (src/counties/spokane-backups.js). The WA
+  // statewide parcel layer (assessor backup) is on services.arcgis.com, probed by the WA Ecology target.
+  arcgisInfo('WA State Zoning Atlas (Spokane zoning backup)', 'https://services6.arcgis.com/tboeqGwETr5ppr5Q/arcgis'),
+  arcgisInfo('Census TIGERweb (city limits backup)', 'https://tigerweb.geo.census.gov/arcgis'),
   // Spokane County city zoning (src/counties/spokane-cities.js). The City of Spokane, Cheney and
   // Liberty Lake layers are on services.arcgis.com, already probed by the WA Ecology target.
   arcgisInfo('City of Spokane Valley GIS', 'https://arcgis.spokanevalley.org/arcgis'),
@@ -94,16 +103,18 @@ async function probe(target, timeoutMs) {
   try {
     await upstreamJson(target.url, {
       method: target.method || 'GET', headers: target.headers, body: target.body, arcgis: Boolean(target.arcgis),
-      timeoutMs, retries: 0, label: `health:${target.name}`, agency: host, meta, validate: target.validate
+      timeoutMs, retries: 0, label: `health:${target.name}`, agency: host, meta, validate: target.validate, ignoreBlock: true
     });
     const ms = Date.now() - started;
     const slow = target.slowMs && ms > target.slowMs
       ? `slow: answered in ${Math.round(ms / 100) / 10} s (over ${target.slowMs / 1000} s)` : null;
     return { host, name: target.name, ok: true, status: meta.status ?? null, ms, error: slow };
   } catch (error) {
+    const blocked = error?.kind === 'http' && Number(error.status) === 403;
     return {
       host, name: target.name, ok: false, status: error?.status ?? null, ms: Date.now() - started,
-      error: error?.kind ? `${error.kind}: ${error.message}` : String(error?.message || error)
+      error: blocked ? `blocked: ${error.message}` : error?.kind ? `${error.kind}: ${error.message}` : String(error?.message || error),
+      ...(blocked ? { blocked: true, ...(error.blocked ? { challenge: true } : {}) } : {})
     };
   }
 }
