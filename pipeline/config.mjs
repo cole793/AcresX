@@ -4,6 +4,9 @@
 
 // Inclusion rule cutoff (docs/explore-index.md section 1). One value for every county.
 export const INCLUDE_MIN_ACRES = 1;
+// Vacant rural lots under this many acres are excluded (owner decision, 2026-12-01). Applies to
+// the rural_vacant_small reason only; every other reason already needs INCLUDE_MIN_ACRES.
+export const MIN_VACANT_ACRES = 0.25;
 
 // Parcels scored at once. Each parcel already runs its layers in parallel (as the browser does),
 // and src/shared/upstream.js caps every host at 4 requests in flight for the whole process.

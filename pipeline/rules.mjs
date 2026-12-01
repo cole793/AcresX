@@ -13,7 +13,7 @@ import { POWER_ANSWER_CACHE_PREFIX } from '../src/services/power-intelligence.js
 import { SPOKANE_CACHE_PREFIX } from '../src/counties/spokane.js';
 import { SPOKANE_PARCEL_CACHE_PREFIX } from '../src/counties/spokane-parcels.js';
 import { loadScoreCore, browserScriptVersions } from './browser-scripts.mjs';
-import { INCLUDE_MIN_ACRES } from './config.mjs';
+import { INCLUDE_MIN_ACRES, MIN_VACANT_ACRES } from './config.mjs';
 
 const fileHash = rel => createHash('sha256').update(readFileSync(new URL(`../${rel}`, import.meta.url))).digest('hex').slice(0, 12);
 const version = prefix => String(prefix).match(/\/(v\d+)\/?$/)?.[1] || prefix;
@@ -34,6 +34,7 @@ export function rulesFor(county = 'spokane') {
     pipeline_inputs_version: PIPELINE_INPUTS_VERSION,
     well_terrain_rules_version: WELL_TERRAIN_RULES_VERSION,
     include_min_acres: INCLUDE_MIN_ACRES,
+    min_vacant_acres: MIN_VACANT_ACRES,
     cache_versions: {
       well_terrain: version(WELL_TERRAIN_CACHE_PREFIX), public_utilities: version(PUBLIC_UTILITIES_CACHE_PREFIX),
       terrain: version(TERRAIN_CACHE_PREFIX), slope_raster: version(SLOPE_RASTER_CACHE_PREFIX),

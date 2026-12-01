@@ -3,13 +3,14 @@
 //
 //   rural_acreage       outside city limits, acres >= min, vacant (or improvement unknown)
 //   rural_improved      outside city limits, acres >= min, improved
-//   rural_vacant_small  outside city limits, vacant, acres < min
+//   rural_vacant_small  outside city limits, vacant, MIN_VACANT_ACRES <= acres < min
 //   city_acreage        inside city limits, acres >= min
 // Excluded (counted per reason, not stored): no_id, condo, commercial_industrial, right_of_way,
-// public_land, no_geometry, city_small, and the small parcels no reason includes:
+// public_land, no_geometry, city_small, vacant_under_min (vacant rural lots under MIN_VACANT_ACRES,
+// owner decision 2026-12-01), and the small parcels no reason includes:
 // small_improved, small_unknown_improvement (improvement value unknown: "included only by the
 // acreage test"), city_unknown_small (city-limits layer failed: acreage test only).
-import { INCLUDE_MIN_ACRES } from './config.mjs';
+import { INCLUDE_MIN_ACRES, MIN_VACANT_ACRES } from './config.mjs';
 
 export const INCLUSION_REASONS = Object.freeze(['rural_acreage', 'rural_improved', 'rural_vacant_small', 'city_acreage']);
 
@@ -36,7 +37,7 @@ export function smallWithoutOutline({ improved }) {
 // the parcel's code suggests public ownership (used only with a PAD-US touch).
 // inCity: 1 | 0 | null (city-limits layer failed). improved: 1 | 0 | null.
 // Returns { included: true, reason } or { included: false, reason }.
-export function decide({ id, codeReason, hasGeometry, acres, inCity, improved, publicLand, publicHint = false }, minAcres = INCLUDE_MIN_ACRES) {
+export function decide({ id, codeReason, hasGeometry, acres, inCity, improved, publicLand, publicHint = false }, minAcres = INCLUDE_MIN_ACRES, minVacantAcres = MIN_VACANT_ACRES) {
   const pre = preExclusion({ id, codeReason });
   if (pre) return { included: false, reason: pre.excluded };
   if (!hasGeometry) return { included: false, reason: 'no_geometry' };
@@ -45,6 +46,6 @@ export function decide({ id, codeReason, hasGeometry, acres, inCity, improved, p
   if (inCity === 1) return big ? { included: true, reason: 'city_acreage' } : { included: false, reason: 'city_small' };
   if (inCity == null && !big) return { included: false, reason: 'city_unknown_small' };
   if (big) return { included: true, reason: improved === 1 ? 'rural_improved' : 'rural_acreage' };
-  if (improved === 0) return { included: true, reason: 'rural_vacant_small' };
+  if (improved === 0) return Number.isFinite(acres) && acres >= minVacantAcres ? { included: true, reason: 'rural_vacant_small' } : { included: false, reason: 'vacant_under_min' };
   return { included: false, reason: improved === 1 ? 'small_improved' : 'small_unknown_improvement' };
 }

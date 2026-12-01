@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { decide, needsOutline, preExclusion, smallWithoutOutline, INCLUSION_REASONS } from '../pipeline/inclusion.mjs';
+import { MIN_VACANT_ACRES } from '../pipeline/config.mjs';
 import * as spokane from '../pipeline/counties/spokane.mjs';
 import { preparePolygons, parcelSamples, pointInIndexed, sharesByKey } from '../pipeline/overlay.mjs';
 import { pointInRings, coverageShares, ringsFromGeometry } from '../src/shared/polygon-coverage.js';
@@ -43,7 +44,7 @@ test('inclusion rule: the four inclusion reasons', () => {
   assert.deepEqual(decide({ ...base, acres: 10, inCity: 0, improved: 0 }), { included: true, reason: 'rural_acreage' });
   assert.deepEqual(decide({ ...base, acres: 10, inCity: 0, improved: 1 }), { included: true, reason: 'rural_improved' });
   assert.deepEqual(decide({ ...base, acres: 10, inCity: 0, improved: null }), { included: true, reason: 'rural_acreage' }, 'unknown improvement: acreage test only');
-  assert.deepEqual(decide({ ...base, acres: 0.2, inCity: 0, improved: 0 }), { included: true, reason: 'rural_vacant_small' });
+  assert.deepEqual(decide({ ...base, acres: 0.3, inCity: 0, improved: 0 }), { included: true, reason: 'rural_vacant_small' });
   assert.deepEqual(decide({ ...base, acres: 1, inCity: 1, improved: 1 }), { included: true, reason: 'city_acreage' }, 'exactly the cutoff counts');
   assert.deepEqual(decide({ ...base, acres: 5, inCity: 1, improved: 0 }), { included: true, reason: 'city_acreage' });
 });
@@ -511,4 +512,23 @@ test('the in-memory Cache API keeps cacheable answers only', async () => {
   await cache.put('https://x/3', new Response('c', { headers: { 'Cache-Control': 's-maxage=60' } }));
   await cache.put('https://x/4', new Response('d', { headers: { 'Cache-Control': 's-maxage=60' } }));
   assert.equal(await cache.match('https://x/1'), undefined, 'least recently used first out');
+});
+
+test('vacant rural lots under MIN_VACANT_ACRES (0.25 ac, owner 2026-12-01) are excluded', () => {
+  const base = { id: '1', codeReason: null, hasGeometry: true, publicLand: null };
+  assert.equal(MIN_VACANT_ACRES, 0.25);
+  assert.deepEqual(decide({ ...base, acres: 0.25, inCity: 0, improved: 0 }), { included: true, reason: 'rural_vacant_small' }, 'exactly the floor is in');
+  assert.deepEqual(decide({ ...base, acres: 0.249, inCity: 0, improved: 0 }), { included: false, reason: 'vacant_under_min' });
+  assert.deepEqual(decide({ ...base, acres: 0.05, inCity: 0, improved: 0 }), { included: false, reason: 'vacant_under_min' });
+  assert.deepEqual(decide({ ...base, acres: null, inCity: 0, improved: 0 }), { included: false, reason: 'vacant_under_min' }, 'unknown acres cannot pass the floor');
+  assert.equal(decide({ ...base, acres: 0.1, inCity: 0, improved: 0 }, 1, 0.05).reason, 'rural_vacant_small', 'the floor is a parameter');
+  // The floor touches only small vacant rural lots: big parcels, improved lots and city lots keep their reasons.
+  assert.equal(decide({ ...base, acres: 0.1, inCity: 0, improved: 1 }).reason, 'small_improved');
+  assert.equal(decide({ ...base, acres: 0.1, inCity: 1, improved: 0 }).reason, 'city_small');
+  assert.equal(decide({ ...base, acres: 2, inCity: 0, improved: 0 }).reason, 'rural_acreage');
+});
+
+test('the run records the vacant-lot floor in its rules', async () => {
+  const { rulesFor } = await import('../pipeline/rules.mjs');
+  assert.equal(rulesFor('spokane').min_vacant_acres, 0.25);
 });
