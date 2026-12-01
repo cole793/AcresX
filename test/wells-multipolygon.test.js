@@ -19,6 +19,7 @@ const turf = {
   centroid: f => {
     const geoms = f.type === 'FeatureCollection' ? f.features.map(x => x.geometry) : [f.geometry];
     const pts = geoms.flatMap(g => g.type === 'Polygon' ? g.coordinates[0] : g.coordinates.flat().flat()); return feat({ type: 'Point', coordinates: [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length] }); },
+  lineString: coordinates => feat({ type: 'LineString', coordinates }),
   polygon: coordinates => feat({ type: 'Polygon', coordinates }),
   // Like turf 7: a Polygon gives a Feature, a MultiPolygon gives a FeatureCollection.
   polygonToLine: f => {
@@ -29,8 +30,8 @@ const turf = {
   },
   pointToLineDistance: (pt, line) => {
     const g = line.geometry;
-    if (line.type !== 'Feature' || !['LineString', 'MultiLineString'].includes(g?.type)) throw new Error('line must be LineString or MultiLineString');
-    const lines = g.type === 'LineString' ? [g.coordinates] : g.coordinates;
+    if (line.type !== 'Feature' || !g?.type === 'LineString') throw new Error('line must be a LineString Feature');
+    const lines = [g.coordinates];
     let best = Infinity;
     for (const l of lines) for (let i = 0; i < l.length - 1; i++) best = Math.min(best, segDist(pt.geometry.coordinates, l[i], l[i + 1]));
     return best * MI;
@@ -45,6 +46,8 @@ const turf = {
 
 const polygonParcel = feat({ type: 'Polygon', coordinates: [ring(-117.40, 47.60, -117.39, 47.61)] });
 const multiParcel = feat({ type: 'MultiPolygon', coordinates: [[ring(-117.40, 47.60, -117.39, 47.61)], [ring(-117.38, 47.60, -117.37, 47.61)]] });
+const holeParcel = feat({ type: 'Polygon', coordinates: [ring(-117.40, 47.60, -117.39, 47.61), ring(-117.397, 47.603, -117.393, 47.607)] });
+const holeMulti = feat({ type: 'MultiPolygon', coordinates: [[ring(-117.40, 47.60, -117.39, 47.61), ring(-117.397, 47.603, -117.393, 47.607)], [ring(-117.38, 47.60, -117.37, 47.61)]] });
 const well = (id, lon, lat) => feat({ type: 'Point', coordinates: [lon, lat] }, { ID: id, CompletedDepth: 120 });
 const WELLS = [well('inside-b', -117.375, 47.605), well('gap', -117.385, 47.605), well('far', -117.30, 47.605), well('inside-a', -117.395, 47.605)];
 
@@ -99,4 +102,22 @@ test('state-selector.js findWells (non-WA) measures a MultiPolygon parcel', asyn
   assert.ok(wells.every(w => Number.isFinite(w.properties._distance)), 'every well has a finite distance');
   const gap = wells.find(w => w.properties.ID === 'gap');
   assert.ok(Math.abs(gap.properties._distance - 0.005 * MI) < 1e-6);
+});
+
+test('findWells on a Polygon with a hole, and a MultiPolygon part with a hole, measures every ring', async () => {
+  const hw = [well('in-hole', -117.395, 47.605), well('ring-body', -117.3985, 47.605), well('gap', -117.385, 47.605)];
+  const fetch = async () => ({ ok: true, status: 200, json: async () => ({ features: clone(hw) }) });
+  for (const parcel of [holeParcel, holeMulti]) {
+    const page = makeContext({ body: [], clock: makeClock(), extra: { turf }, fetch });
+    page.run(`${pickIndex(...names)}\nwindow.findWells = findWells;`, 'index-inline.js');
+    page.ctx.__p = parcel;
+    const wells = await page.run('findWells(__p)');
+    assert.notEqual(wells.lookupFailed, true, parcel.geometry.type);
+    const byId = summarize(wells);
+    assert.equal(byId['in-hole'][1], false, 'a point inside a hole is outside the parcel');
+    assert.ok(Math.abs(byId['in-hole'][0] - 0.002 * MI) < 1e-6, 'distance to the hole edge');
+    assert.equal(byId['ring-body'][1], true);
+    assert.ok(Math.abs(byId['ring-body'][0] - 0.0015 * MI) < 1e-6, 'distance to the outer edge');
+    if (parcel === holeMulti) assert.ok(Math.abs(byId.gap[0] - 0.005 * MI) < 1e-6);
+  }
 });
