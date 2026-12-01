@@ -160,6 +160,15 @@ test('flood, wetland and overlay details render', () => {
   assert.doesNotMatch(t, /No additional parcel-specific detail/);
 });
 
+test('a failed UGA layer prints "UGA not checked", never "Outside the urban growth area"', () => {
+  const data = fixture();
+  data.zoningPermits.urbanGrowthArea = { ...data.zoningPermits.urbanGrowthArea, intersects: false, status: 'unavailable', error: 'Spokane County GIS temporarily unavailable — verify with the county' };
+  const { pages } = generate(data);
+  const t = text(pages.join(''));
+  assert.match(t, /UGA not checked \(county GIS unavailable\)/);
+  assert.doesNotMatch(t, /Outside the urban growth area/);
+});
+
 test('flood share of the parcel prints when the answer carries one', () => {
   const data = fixture();
   data.flood.sharePct = 12.4;

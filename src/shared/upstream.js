@@ -41,6 +41,16 @@
 // `agency` defaults to the host. UpstreamError also has kind, status, code, host, label, attempt,
 // retryable and (for http errors) body: the parsed JSON or text of the error answer.
 //
+// Bot challenges (incident 2026-12-01: gismo.spokanecounty.org answered every Worker request with
+// HTTP 403 and a Cloudflare "Just a moment..." page). An HTTP 403 that looks like a bot challenge
+// (looksLikeBotChallenge: a `cf-mitigated: challenge` header, or a challenge page body) marks its
+// host blocked for BLOCK_SKIP_MS in this isolate. While it is marked, upstreamJson fails at once
+// without a request (UpstreamError kind 'http', status 403, blocked: true, not retryable) and
+// upstreamFetch resolves a synthetic 403 Response, so a report does not send a storm of doomed
+// requests. The error keeps kind 'http' / status 403, so src/shared/fallback.js still offers the
+// browser fallback. The first real answer after the skip ends decides again. `ignoreBlock: true`
+// (the health probe) always asks the host.
+//
 // src/shared/arcgis.js arcgisQuery(base, params, { agency, timeoutMs }) is a thin wrapper over
 // arcgisQuery here (same features[] result; it adds a 1,800-char GET limit and 12 s + 8 s
 // timeouts); errors from an ArcGIS {error} body have kind 'arcgis' and arcgisError: true.
@@ -76,6 +86,43 @@ export class UpstreamError extends Error {
     Object.assign(this, fields);
     if (fields.kind === 'arcgis') this.arcgisError = true;
   }
+}
+
+// ---- Bot-challenge skip (see the header).
+
+export const BLOCK_SKIP_MS = 60000;
+const blockedHosts = new Map(); // host -> { until, since }
+
+// True for an HTTP 403 that is a bot challenge rather than an ordinary "forbidden": Cloudflare's
+// `cf-mitigated: challenge` header, or a challenge page ("Just a moment...", /cdn-cgi/challenge-platform,
+// "Attention Required", "cf-chl"). Only the start of the body is read.
+export function looksLikeBotChallenge(status, headers, text = '') {
+  if (Number(status) !== 403) return false;
+  try { if (/challenge/i.test(String(headers?.get?.('cf-mitigated') || ''))) return true; } catch { /* no headers */ }
+  return /just a moment\.\.\.|challenge-platform|cf-chl|attention required!? \| cloudflare|enable javascript and cookies to continue/i.test(String(text).slice(0, 20000));
+}
+
+// { host, until, since } while `host` is in its skip window, else null.
+export function hostBlock(host, now = Date.now()) {
+  const entry = blockedHosts.get(host);
+  if (!entry) return null;
+  if (entry.until <= now) { blockedHosts.delete(host); return null; }
+  return { host, ...entry };
+}
+
+function markBlocked(host, now = Date.now()) {
+  const previous = blockedHosts.get(host);
+  blockedHosts.set(host, { until: now + BLOCK_SKIP_MS, since: previous?.since ?? now });
+}
+
+// Tests only: forget every blocked host.
+export function resetUpstreamBlocks() { blockedHosts.clear(); }
+
+function blockedError(agency, fields, block) {
+  const seconds = Math.max(1, Math.round((block.until - Date.now()) / 1000));
+  return new UpstreamError(`${agency} returned 403 (bot challenge; not asked again for ${seconds} s)`, {
+    ...fields, kind: 'http', status: 403, blocked: true, skipped: true, retryable: false
+  });
 }
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, Math.max(0, ms)));
@@ -282,6 +329,10 @@ function shouldRetry(error, retryOn) {
 function interpret(raw, { agency, arcgis, arcgisMessage, validate, fields }) {
   const text = decode(raw.buffer);
   if (raw.status < 200 || raw.status > 299) {
+    if (looksLikeBotChallenge(raw.status, raw.headers, text)) {
+      markBlocked(fields.host);
+      throw new UpstreamError(`${agency} returned 403 (bot challenge)`, { ...fields, kind: 'http', status: 403, blocked: true, retryable: false, body: 'bot challenge page' });
+    }
     throw new UpstreamError(`${agency} returned ${raw.status}`, { ...fields, kind: 'http', status: raw.status, retryable: raw.status >= 500, body: parseMaybeJson(text) });
   }
   let data;
@@ -315,7 +366,7 @@ function interpret(raw, { agency, arcgis, arcgisMessage, validate, fields }) {
 export async function upstreamJson(url, opts = {}) {
   const {
     timeoutMs = settings.timeoutMs, retries = settings.retries, retryTimeoutMs = timeoutMs, backoffMs = settings.backoffMs,
-    retryOn, signal, arcgis = false, arcgisMessage, validate, maxPerHost = settings.maxPerHost, queueTimeoutMs, maxBytes
+    retryOn, signal, arcgis = false, arcgisMessage, validate, maxPerHost = settings.maxPerHost, queueTimeoutMs, maxBytes, ignoreBlock = false
   } = opts;
   const request = buildUpstreamRequest(url, opts);
   const host = hostOf(request.url);
@@ -325,10 +376,17 @@ export async function upstreamJson(url, opts = {}) {
     const started = Date.now();
     const fields = { host, label, attempt };
     let status = null;
+    const block = ignoreBlock ? null : hostBlock(host);
+    if (block) {
+      const failure = blockedError(agency, fields, block);
+      logAttempt({ host, label, status: 403, started, ok: false, attempt, err: 'blocked: skipped (bot challenge)' });
+      throw failure;
+    }
     try {
       const raw = await attemptOnce(request.url, request.init, { host, label, agency, timeoutMs: attempt === 1 ? timeoutMs : retryTimeoutMs, queueTimeoutMs, signal, maxPerHost, attempt, maxBytes });
       status = raw.status;
       const data = interpret(raw, { agency, arcgis, arcgisMessage, validate, fields });
+      blockedHosts.delete(host); // the host answered (e.g. the health probe): no skip left
       logAttempt({ host, label, status, started, ok: true, attempt });
       if (opts.meta && typeof opts.meta === 'object') Object.assign(opts.meta, { status, attempts: attempt });
       return data;
@@ -362,14 +420,20 @@ export function arcgisJson(url, params = {}, opts = {}) {
 // (what callers of the old fetchWithTimeout check for); a network error rejects with the
 // original error.
 export async function upstreamFetch(input, opts = {}) {
-  const { timeoutMs = settings.timeoutMs, queueTimeoutMs, signal, maxPerHost = settings.maxPerHost, cf, label: labelOpt, agency: agencyOpt, maxBytes, ...init } = opts;
+  const { timeoutMs = settings.timeoutMs, queueTimeoutMs, signal, maxPerHost = settings.maxPerHost, cf, label: labelOpt, agency: agencyOpt, maxBytes, ignoreBlock = false, ...init } = opts;
   const url = String(input instanceof Request ? input.url : input);
   const host = hostOf(url);
   const label = labelOpt || pathLabel(url);
   const agency = agencyOpt || host;
   const started = Date.now();
+  // A host in its bot-challenge skip window: a synthetic 403, no request (see the header).
+  if (!ignoreBlock && hostBlock(host)) {
+    logAttempt({ host, label, status: 403, started, ok: false, attempt: 1, err: 'blocked: skipped (bot challenge)' });
+    return new Response(JSON.stringify({ error: `${agency} returned 403 (bot challenge)`, blocked: true }), { status: 403, headers: { 'Content-Type': 'application/json', 'X-AcresX-Blocked': '1' } });
+  }
   try {
     const raw = await attemptOnce(input instanceof Request ? input : url, init, { host, label, agency, timeoutMs, queueTimeoutMs, signal, maxPerHost, attempt: 1, maxBytes });
+    if (raw.status === 403 && looksLikeBotChallenge(raw.status, raw.headers, decode(raw.buffer.slice(0, 20000)))) markBlocked(host);
     logAttempt({ host, label, status: raw.status, started, ok: raw.status >= 200 && raw.status <= 299, attempt: 1, err: raw.status >= 200 && raw.status <= 299 ? null : `http: ${raw.status}` });
     const headers = new Headers(raw.headers);
     headers.delete('Content-Encoding');

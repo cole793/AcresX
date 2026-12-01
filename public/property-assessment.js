@@ -54,7 +54,8 @@
         year: r.taxYear || null,
         propertyClass: classText(r),
         label: 'Assessor value',
-        source: `${data.county || 'Kootenai'} County Assessor`
+        // A statewide backup answer (Spokane, src/counties/spokane-backups.js) names its source.
+        source: data.backupUsed ? escapeText(`${String(data.countySource || 'Washington statewide parcels')} (backup: county assessor unavailable)`) : `${data.county || 'Kootenai'} County Assessor`
       };
     }
 

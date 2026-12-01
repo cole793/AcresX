@@ -2,7 +2,9 @@ import { json } from '../shared/http.js';
 import { upstreamJson } from '../shared/upstream.js';
 import { getKootenaiAssessment, KC_ASSESSOR, KC_ASSESSOR_SOURCE } from '../counties/kootenai-assessor.js';
 import { getStevensAssessment, STEVENS_ASSESSOR, STEVENS_ASSESSOR_SOURCE } from '../counties/stevens-assessor.js';
-import { getSpokaneAssessment, SPOKANE_ASSESSOR, SPOKANE_ASSESSOR_SOURCE } from '../counties/spokane-assessor.js';
+import { getSpokaneAssessment, SPOKANE_ASSESSOR, SPOKANE_ASSESSOR_SOURCE, normalizeSpokaneParcelId, spokaneScoutUrl } from '../counties/spokane-assessor.js';
+import { queryStatewideSpokaneAssessment, WA_PARCELS_ASSESSOR_SOURCE } from '../counties/spokane-backups.js';
+import { WA_PARCEL_LAYER } from '../states/washington/address.js';
 import { FALLBACK_KINDS, fallbackHint } from '../shared/fallback.js';
 import { MONTANA_CADASTRAL_FIELDS } from '../states/montana/parcels.js';
 import { withoutPersonalFields } from '../shared/personal-fields.js';
@@ -74,12 +76,28 @@ export async function handlePropertyTaxTest(request) {
   // stay for older readers; countyRecords is the mapped record, same shape as Stevens and Kootenai.
   // Failure degrades to available:false for this layer only, with a browser hint when a browser
   // might get through.
+  // When the county layer fails (not when it has no record), the WA statewide parcel layer is asked
+  // for the land use code and market values (src/counties/spokane-backups.js, incident 2026-12-01).
+  // That answer is labelled as the statewide copy (source/countySource, backupUsed, primaryError)
+  // and keeps the browser hint, so a browser that can reach the county replaces it.
   if (state === 'WA' && /^spokane$/i.test(county)) {
     const result = await getSpokaneAssessment(parcelId);
     const base = { state, county: 'Spokane', parcelId, source: SPOKANE_ASSESSOR_SOURCE, countySource: SPOKANE_ASSESSOR_SOURCE, countySourceUrl: SPOKANE_ASSESSOR };
     if (result.status === 'found') return json({ available: true, ...base, records: [result.legacy], countyRecords: [result.record] }, 200, 'no-store');
     if (result.status === 'error') console.warn('Spokane assessor lookup failed', result.error);
     const fallback = result.status === 'error' && result.browserFallback ? { fallback: fallbackHint(FALLBACK_KINDS.spokaneAssessor, { parcelId }) } : {};
+    if (result.status === 'error') {
+      const pid = normalizeSpokaneParcelId(parcelId);
+      const backup = await queryStatewideSpokaneAssessment(pid, { scoutUrl: spokaneScoutUrl(undefined, pid) });
+      if (backup.status === 'found') {
+        return json({
+          available: true, ...base, source: WA_PARCELS_ASSESSOR_SOURCE, countySource: WA_PARCELS_ASSESSOR_SOURCE, countySourceUrl: WA_PARCEL_LAYER,
+          backupUsed: true, primarySource: SPOKANE_ASSESSOR_SOURCE, primarySourceUrl: SPOKANE_ASSESSOR, primaryError: result.error,
+          records: [], countyRecords: [backup.record], ...fallback
+        }, 200, 'no-store');
+      }
+      if (backup.status === 'error') console.warn('Spokane assessor statewide backup failed', backup.error);
+    }
     return json({ available: false, ...base, records: [], countyRecords: [], ...(result.status === 'error' ? { error: result.error } : { note: 'No Spokane County Assessor record matched this parcel number.' }), ...fallback }, 200, 'no-store');
   }
 

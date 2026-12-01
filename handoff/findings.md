@@ -2,6 +2,73 @@
 
 Verified facts, decisions and gotchas, each with its source. Newest first.
 
+## 2026-11-25: Free statewide data and expansion ranking (research agent, live queries)
+
+The detailed tables were lost in a container reset; this is the agent's verified summary.
+
+- **WA, all 39 counties doable.**
+  - Parcels: statewide Current_Parcels has 3,321,859 parcels; LANDUSE_CD is 88-100% filled per county. There is no acres field (derive it from Shape__Area, sq ft, wkid 2927). Grant County has almost no building values (1,724 of 59,368).
+  - Wells: Ecology, 1.2M records with depth, all counties.
+  - Zoning: Commerce's **Washington State Zoning Atlas** is one statewide zoning layer (470,130 zone polygons, 38 of 39 counties; Ferry missing). Its jurisdiction list links each county's own zoning service.
+  - City limits: statewide (WSDOT).
+- **MT, all 56 counties doable.**
+  - Parcels: DNRC Cadastral (PropType 96% filled, GISAcres, building value).
+  - Wells: GWIC, 297,448 records, depth about 97% filled.
+  - City limits: statewide.
+  - Zoning is the gap. Verified county layers: Flathead, Lewis and Clark, Ravalli, Silver Bow, Gallatin. Likely but unverified: Jefferson, Powell, Missoula. Most eastern and central counties show no layer and are probably unzoned outside towns (unconfirmed).
+- **ID, partial.**
+  - Parcels: the public statewide layer covers only 13 of 44 counties, with acres; land use is filled only in Gooding, Nez Perce and Teton.
+  - The IDWR parcel layer covers all 44, Kootenai included (94,488), but only has id, county and owner, and "cannot be shared outside IDWR", so it is not usable.
+  - Bonner has a good public county server (acres, class, values, zoning). No public service found for Benewah, Shoshone, Boundary or Latah.
+  - Wells: IDWR statewide, 209,731 records, depth about 70% filled.
+  - State law requires county zoning codes, but GIS zoning layers were verified in only about 9 counties.
+- **Ranked easiest counties** (ease out of 13; parcels >= 1 ac in parentheses):
+  1. Bonner ID 12 (27,234)
+  2. Pend Oreille WA 12 (11,170)
+  3. Whitman WA 12 (17,466)
+  4. Lincoln WA 11 (13,866)
+  5. Okanogan WA 11 (41,905)
+  6. Ferry WA 9 (7,578)
+  7. Park MT 11 (10,248)
+  8. Madison MT 11 (15,296)
+  9. Jefferson MT 11 (10,759)
+  10. Carbon MT 11 (10,597)
+  11. Stillwater MT 10 (7,728)
+  12. Big Horn MT 11 (12,476)
+  13. Flathead MT 11 (40,421)
+  14. Lewis and Clark MT 11 (19,927)
+  15. Grant WA 11 (25,051)
+- **Neighbours.**
+  - WY: doable. Parcels in all 23 counties with acres and values but no land use; wells from a 2022 copy of state permits (220,023, with depth). Start with Park and Sheridan (Sheridan has a zoning layer).
+  - ND: all 53 counties have parcels plus a tax-roll table (land use, acres, values); no public well service.
+  - UT: standard parcels for all 29 counties; no well service.
+  - OR: county by county. The state tax-lot layer covers 12 of 36 counties, not those next to WA/ID; excellent well API.
+  - NV, SD: no statewide parcels.
+- **50-state tiers.**
+  - A: WA, MT, TX, WI, OH, NY (parcel points only), VT.
+  - B: ND, UT, NC, FL, NJ, MD, CT, MN, AR, WY, IN, TN (parcels strong, wells weak or unconfirmed); CO, ID, OR, ME (wells strong, parcels partial); DE, HI, WV (parcels with few fields).
+  - C: the rest. AZ, KS, MI, MO, NE, NM and NV have good well APIs but no statewide parcels.
+- **Unknowns.**
+  - No legal review of commercial-use terms (no layer bans it outright).
+  - "Unzoned" is unconfirmed for most ID and MT counties.
+  - The Texas parcel service won't return counts.
+  - The MA, ME, MS and TN well services failed when checked.
+
+## 2026-11-24: Spokane index pipeline, live sample (branch claude/index-pipeline-spokane, 12c3b05)
+
+- 30 parcels from a cloud container, concurrency 4: median 8.0 s per parcel (p90 13.0 s), median
+  49 requests (about 23 to gismo.spokanecounty.org, 7 services.arcgis.com, 5.8 terrain tiles),
+  about 664 parcels per hour.
+- Spokane assessor bulk pull: 214,835 rows in 63 s. 64,215 candidates after code/size exclusions;
+  about 94% of them are included, so roughly 60,000 parcels. A full build at this rate is ~90 h
+  and ~1.4M requests to the county server.
+- Parity: 8/8 against the deployed Worker; well depth can wobble because `/api/well-depth-terrain`
+  times out on Ecology (4.5 s + 2 s) and the page falls back to the nearest-wells median.
+- `findWells` (public/index.html) fails on MultiPolygon parcels: `turf.polygonToLine` returns a
+  FeatureCollection. 3/30 sample parcels, all large.
+- Overpass answered within its 1.5 s cap on 0/30 parcels (line distance only, not the score).
+- Actions secrets can't be listed from a cloud session (the proxy blocks that GitHub API path).
+
 ## 2026-11-23: Parcel index sources
 
 Reader research for the parcel search index (`docs/explore-index.md`), live read-only queries

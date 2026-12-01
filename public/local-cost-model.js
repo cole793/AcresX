@@ -583,15 +583,24 @@
       const sf = home.livingSf + home.garageSf;
       const inspection = Math.max(b.inspectionMin, b.inspectionPerSf * sf);
       const building = b.processing + b.planReview + inspection + b.stateSurcharge;
-      const uga = Boolean(l?.zoningPermits?.urbanGrowthArea?.intersects);
-      const plan = uga ? rule.planningUga : rule.planningRural;
+      // The UGA layer failed (status 'unavailable', intersects false): not known, so the line spans
+      // both planning fees (low = the cheaper, high = the dearer) instead of assuming "outside".
+      const ugaR = l?.zoningPermits?.urbanGrowthArea;
+      const ugaUnknown = ugaR?.status === 'unavailable';
+      const uga = !ugaUnknown && Boolean(ugaR?.intersects);
+      const [planLow, planHigh] = [rule.planningUga, rule.planningRural].sort((a, b) => a.value - b.value);
+      const plan = ugaUnknown ? planLow : uga ? rule.planningUga : rule.planningRural;
       const septicFees = privateSeptic ? [rule.septicReview, rule.septicReviewProcessing] : [];
       const items = [rule.plumbing, rule.mechanical, plan, ...septicFees];
       const total = building + items.reduce((a, x) => a + x.value, 0);
+      const totalHigh = ugaUnknown ? total - planLow.value + planHigh.value : total;
       const types = new Set((Array.isArray(l?.zoningPermits?.overlays) ? l.zoningPermits.overlays : []).map(o => String(o?.type || '')));
       const info = [types.has('shoreline') ? `${rule.info.shoreline.label} ${usd(rule.info.shoreline.value)} (${rule.info.shoreline.note})` : '', types.has('wetland_buffer') ? `${rule.info.buffer.label} ${usd(rule.info.buffer.value)}` : ''].filter(Boolean);
-      out = { low: total, high: total, conf: 'Moderate',
-        text: `Spokane County fees (cost-based, not valuation-based): building permit ${usd(building.toFixed(2))} (processing ${usd(b.processing)} + plan review ${usd(b.planReview)} + inspection ${usd(inspection.toFixed(2))} [$${b.inspectionPerSf}/sf, ${usd(b.inspectionMin)} minimum, garage counted] + state surcharge ${usd(b.stateSurcharge)}); ${items.map(x => `${x.label} ${usd(x.value)}`).join('; ')}; total ${usd(total.toFixed(2))}. ${uga ? 'Inside' : 'Outside'} the mapped Urban Growth Area. A manufactured home instead: ${rule.manufactured.label} = ${usd(rule.manufactured.value)}. ${rule.note}${info.length ? ` Mapped overlay, information only (not added): ${info.join('; ')}.` : ''}`,
+      const ugaText = ugaUnknown
+        ? `UGA not checked (county GIS unavailable), so the planning fee is ${planLow.label} ${usd(planLow.value)} to ${planHigh.label} ${usd(planHigh.value)}; total ${usd(total.toFixed(2))}-${usd(totalHigh.toFixed(2))}.`
+        : `total ${usd(total.toFixed(2))}. ${uga ? 'Inside' : 'Outside'} the mapped Urban Growth Area.`;
+      out = { low: total, high: totalHigh, conf: 'Moderate',
+        text: `Spokane County fees (cost-based, not valuation-based): building permit ${usd(building.toFixed(2))} (processing ${usd(b.processing)} + plan review ${usd(b.planReview)} + inspection ${usd(inspection.toFixed(2))} [$${b.inspectionPerSf}/sf, ${usd(b.inspectionMin)} minimum, garage counted] + state surcharge ${usd(b.stateSurcharge)}); ${items.filter(x => !ugaUnknown || x !== plan).map(x => `${x.label} ${usd(x.value)}`).join('; ')}; ${ugaText} A manufactured home instead: ${rule.manufactured.label} = ${usd(rule.manufactured.value)}. ${rule.note}${info.length ? ` Mapped overlay, information only (not added): ${info.join('; ')}.` : ''}`,
         src: [ref(b), ref(plan)] };
     } else {
       out = { low: P.permitGeneric.low, high: P.permitGeneric.high, conf: 'Low',

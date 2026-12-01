@@ -538,7 +538,9 @@
     const o = f.zp.overlays;
     const down = Array.isArray(f.zp.overlaysUnavailable) && f.zp.overlaysUnavailable.length ? `<p class="muted">Overlay layers that did not answer: ${esc(f.zp.overlaysUnavailable.map(x => x.type || x.name).join(', '))}.</p>` : '';
     const uga = f.zp.urbanGrowthArea;
-    const ugaLine = uga && typeof uga.intersects === 'boolean' ? `<li><strong>${uga.intersects ? `Inside the urban growth area${uga.name ? ` (${esc(uga.name)})` : ''}` : 'Outside the urban growth area'}</strong></li>` : '';
+    // A failed UGA layer (status 'unavailable') still sends intersects:false: never "outside".
+    const ugaLine = uga && uga.status === 'unavailable' ? '<li><strong>UGA not checked (county GIS unavailable)</strong></li>'
+      : uga && typeof uga.intersects === 'boolean' ? `<li><strong>${uga.intersects ? `Inside the urban growth area${uga.name ? ` (${esc(uga.name)})` : ''}` : 'Outside the urban growth area'}</strong></li>` : '';
     if (!Array.isArray(o)) return `<p class="muted">Overlay layers are not checked for this county yet.</p>`;
     if (!o.length) return `<ul class="overlays">${ugaLine}<li><strong>No mapped overlays found</strong> <span>on the overlay layers AcresX checks.</span></li></ul>${down}`;
     return `<ul class="overlays">${o.map(x => {

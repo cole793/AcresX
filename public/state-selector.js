@@ -137,9 +137,8 @@
         const failed = []; failed.lookupFailed = true;
         return failed;
       }
-      const boundary = turf.polygonToLine(parcel);
       const wells = Array.isArray(data.wells) ? data.wells : [];
-      wells.forEach(well => { try { well.properties = well.properties || {}; well.properties._distance = turf.pointToLineDistance(well, boundary, {units:'miles'}); } catch { well.properties._distance = Number.POSITIVE_INFINITY; } });
+      wells.forEach(well => { try { well.properties = well.properties || {}; well.properties._distance = parcelDistanceMiles(well, parcel); } catch { well.properties._distance = Number.POSITIVE_INFINITY; } });
       return wells.sort((a,b) => Number(a.properties?._distance)-Number(b.properties?._distance)).slice(0,5);
     };
   }

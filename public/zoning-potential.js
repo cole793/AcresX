@@ -46,6 +46,8 @@
       // Gallatin County codes repeat across zoning districts (src/zoning/gallatin-rules.js).
       district: /^gallatin\b/i.test(String(county)) ? (z.district || zp.source?.attributes?.DISTRICT_N || '') : '',
       uga: Boolean(zp.urbanGrowthArea?.intersects),
+      // The UGA layer failed (src/counties/spokane.js status 'unavailable'): not "outside".
+      ugaUnknown: zp.urbanGrowthArea?.status === 'unavailable',
       developmentAgreement: z.developmentAgreement || zp.comprehensivePlan?.developmentAgreement || ''
     };
   }
@@ -129,7 +131,7 @@
         ? [power.jurisdiction || 'Kootenai County', power.sourceChapter || 'County zoning code']
         : county === 'gallatin'
           ? (power.code === 'UNZONED' ? ['Gallatin County: no zoning district'] : [/zoning district/i.test(power.district || '') ? power.district : `${power.district || 'Gallatin County'} zoning district`, `Code ${power.sourceChapter}`])
-          : [power.uga ? 'Inside mapped UGA' : 'Outside / no mapped UGA', power.developmentAgreement ? `Development agreement: ${power.developmentAgreement}` : 'No development agreement flagged', `Code ${power.sourceChapter}`];
+          : [power.uga ? 'Inside mapped UGA' : currentZoningIdentity()?.ugaUnknown ? 'UGA not checked (county GIS unavailable)' : 'Outside / no mapped UGA', power.developmentAgreement ? `Development agreement: ${power.developmentAgreement}` : 'No development agreement flagged', `Code ${power.sourceChapter}`];
     const sourceLabel = city ? (power.codeLabel || `${power.jurisdiction} zoning code`) : county === 'stevens' ? 'Stevens County Title 3 zoning regulations' : county === 'yellowstone'
       ? `${power.jurisdiction || 'Yellowstone County'} zoning regulations`
       : county === 'kootenai'
