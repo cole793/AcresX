@@ -49,7 +49,18 @@ feedback until expansion and AI search are underway. Plan:
 |---|---|---|---|
 | `claude/index-pipeline-spokane` | 12c3b05 | not opened | Phase 1 step 2A: `pipeline/` batch job scoring Spokane into local SQLite. Verifier PASS (1424/1424 twice, dry-run 848.77 KiB, fresh 5-parcel live parity 5/5). Live sample 30 parcels: median 8.0 s and ~49 requests per parcel (~23 to gismo.spokanecounty.org), ~664 parcels/h at concurrency 4; ~60k Spokane parcels qualify, so ~90 h and ~1.4M county requests for a full build. **Do not run a full load yet** (see decisions below). |
 
-### Explore: owner decisions still open (asked 2026-11-24, not answered)
+### Explore: owner decisions (answered 2026-12-01)
+
+- Build the local data store first: YES (builder on `claude/index-data-store`, based on
+  `claude/index-pipeline-spokane`).
+- Vacant rural lot floor: 0.25 acre (`MIN_VACANT_ACRES`).
+- Fix the MultiPolygon wells bug: YES (builder on `claude/wells-multipolygon`).
+- Expansion order after the data store: neighbouring counties first (Bonner ID, Pend Oreille WA,
+  Whitman WA, then Park and Madison MT), from the 2026-11-25 ranking in `findings.md`.
+- Token savings (Sonnet builder for routine work, fresh session per milestone): not answered;
+  the lead uses Sonnet for small fixes.
+
+### Explore: earlier open questions (asked 2026-11-24, now answered above)
 
 1. Build a **local data store** first (weekly bulk download of county-wide layers: zoning,
    permits, city limits, flood, wetlands, soils, well logs, OSM power, roads, shared terrain
