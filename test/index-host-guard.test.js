@@ -91,3 +91,28 @@ test('gismo.spokanecounty.org is paused and budgeted by default; --allow-paused 
   assert.equal(parseArgs([]).allowPaused, undefined);
   assert.equal(parseArgs(['--allow-paused']).allowPaused, true);
 });
+
+test('any 403 from a county or city host stops it, JSON included; federal hosts keep the challenge rule', async () => {
+  const json403 = () => new Response('{"error":{"code":403,"message":"Forbidden"}}', { status: 403, headers: { 'Content-Type': 'application/json' } });
+  const inner = stub({ 'map.kcgov.us': json403, 'hazards.fema.gov': json403 });
+  const fetch = politeFetch(inner, { backoff: () => 0 });
+  await fetch('https://map.kcgov.us/arcgis/rest/services/NewServices/Data_Layers/MapServer/21/query?f=json');
+  await assert.rejects(fetch('https://map.kcgov.us/arcgis/rest/services/NewServices/Data_Layers/MapServer/10/query?f=json'), err => err instanceof HostRefused && /stopped after 403/.test(err.message));
+  await fetch('https://hazards.fema.gov/a');
+  await fetch('https://hazards.fema.gov/b');
+  assert.equal(inner.calls.filter(u => u.includes('map.kcgov.us')).length, 1);
+  assert.equal(inner.calls.filter(u => u.includes('hazards.fema.gov')).length, 2);
+  const report = fetch.guard.report();
+  assert.deepEqual(Object.keys(report.stopped), ['map.kcgov.us']);
+  assert.equal(report.stopped['map.kcgov.us'].rule, 'county_403');
+});
+
+test('every county store source on its own server is a local-government host', async () => {
+  const { LOCAL_GOVERNMENT_HOSTS } = await import('../pipeline/config.mjs');
+  const { COUNTIES } = await import('../pipeline/counties/index.mjs');
+  for (const county of Object.values(COUNTIES)) for (const s of county.BULK_SOURCES) {
+    const host = new URL(s.url).host.toLowerCase();
+    if (/\.arcgis\.com$/.test(host)) continue; // shared Esri hosting: challenge rule
+    assert.ok(LOCAL_GOVERNMENT_HOSTS.includes(host), `${s.id}: ${host}`);
+  }
+});

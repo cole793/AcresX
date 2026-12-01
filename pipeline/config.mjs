@@ -35,6 +35,13 @@ export const RATE_LIMIT_BACKOFF_MS = 5000;
 // requests there (bulk pages), and without it about 23 per parcel.
 export const HOST_BUDGET_DEFAULT = 20000;
 export const HOST_BUDGETS = Object.freeze({ 'gismo.spokanecounty.org': 3000, 'map.kcgov.us': 3000 });
+// County and city GIS servers: any HTTP 403 from one (JSON or HTML) stops it for the run. Federal
+// and shared hosts (FEMA, USGS, USDA, *.arcgis.com, ...) stop only on a challenge page. Every
+// county store source's own server is listed (test/index-host-guard.test.js checks).
+export const LOCAL_GOVERNMENT_HOSTS = Object.freeze([
+  'gismo.spokanecounty.org', 'cp.spokanecounty.org', 'arcgis.spokanevalley.org',
+  'map.kcgov.us', 'gis.cdaid.org', 'gis.postfalls.gov'
+]);
 // Hosts the command lines send nothing to until this list changes (--allow-paused overrides it for
 // one run). gismo.spokanecounty.org: Cloudflare challenge to the job and to the production Worker
 // since 2026-12-01; paused by the coordinator, do not try to get past the challenge.

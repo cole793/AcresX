@@ -6,7 +6,7 @@
 //     the flood, wetlands and slope answers of the same parcel as it does in production. In Node
 //     `caches` is otherwise undefined and every handler fetches again (src/shared/edge-cache.js).
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { USER_AGENT, RATE_LIMIT_BACKOFF_MS, MEMORY_CACHE_ENTRIES, HOST_BUDGET_DEFAULT, HOST_BUDGETS } from './config.mjs';
+import { USER_AGENT, RATE_LIMIT_BACKOFF_MS, MEMORY_CACHE_ENTRIES, HOST_BUDGET_DEFAULT, HOST_BUDGETS, LOCAL_GOVERNMENT_HOSTS } from './config.mjs';
 
 export const requestScope = new AsyncLocalStorage();
 
@@ -46,7 +46,9 @@ function retryAfterMs(response) {
 // the job and the production Worker with a Cloudflare "Just a moment" challenge):
 //   - a hard request budget per host for the run (HOST_BUDGETS, else HOST_BUDGET_DEFAULT);
 //   - the first challenge page (HTTP 403/429/503 with `cf-mitigated: challenge`, or an HTML 403)
-//     from a host stops every further request to that host for the run;
+//     from a host stops every further request to that host for the run; from a county or city
+//     host (LOCAL_GOVERNMENT_HOSTS) any HTTP 403 does, JSON 403s included (coordinator,
+//     2026-12-01); federal and shared hosts keep the challenge-only rule;
 //   - paused hosts (pipeline/config.mjs PAUSED_HOSTS, applied by the command lines) get no request.
 // A refused request throws HostRefused before anything is sent, so the handler degrades that one
 // layer exactly as it does on a network error. guard.report() lists what was stopped and why.
@@ -54,7 +56,8 @@ export class HostRefused extends Error {
   constructor(host, reason) { super(`${host}: request not sent (${reason})`); this.name = 'HostRefused'; this.host = host; this.reason = reason; }
 }
 
-export function hostGuard({ budgets = HOST_BUDGETS, defaultBudget = HOST_BUDGET_DEFAULT, paused = [] } = {}) {
+export function hostGuard({ budgets = HOST_BUDGETS, defaultBudget = HOST_BUDGET_DEFAULT, paused = [], localHosts = LOCAL_GOVERNMENT_HOSTS } = {}) {
+  const local = new Set(localHosts.map(h => String(h).toLowerCase()));
   const used = {}, stopped = {}, refused = {};
   const pausedSet = new Set(paused.map(h => String(h).toLowerCase()));
   const budgetOf = host => (Object.prototype.hasOwnProperty.call(budgets, host) ? budgets[host] : defaultBudget);
@@ -78,8 +81,9 @@ export function hostGuard({ budgets = HOST_BUDGETS, defaultBudget = HOST_BUDGET_
       const html = /text\/html/i.test(response.headers.get('Content-Type') || '');
       let challengeText = false;
       if (!mitigated && html) { try { challengeText = /just a moment|challenge-platform|cf-chl/i.test(await response.clone().text()); } catch { /* unreadable */ } }
-      if (!(mitigated || challengeText || (response.status === 403 && html))) return false;
-      if (!stopped[h]) stopped[h] = { status: response.status, at: new Date().toISOString(), url: String(url || '').split('?')[0], mitigated };
+      const localForbidden = response.status === 403 && local.has(h);
+      if (!(mitigated || challengeText || (response.status === 403 && html) || localForbidden)) return false;
+      if (!stopped[h]) stopped[h] = { status: response.status, at: new Date().toISOString(), url: String(url || '').split('?')[0], mitigated, rule: mitigated || challengeText ? 'challenge' : localForbidden && !html ? 'county_403' : 'html_403' };
       return true;
     },
     report() { return { used: { ...used }, stopped: { ...stopped }, refused: { ...refused }, paused: [...pausedSet] }; }
