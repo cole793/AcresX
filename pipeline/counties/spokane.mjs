@@ -19,6 +19,9 @@ import { esriPolygonToGeoJSON } from '../../src/counties/kootenai-parcels.js';
 import { queryJson, pageAll, countRows, sqlString } from '../arcgis.mjs';
 import { preparePolygons, sharesByKey, coverOf } from '../overlay.mjs';
 import { PUBLIC_OWNER_TYPES, PUBLIC_LAND_MIN_SHARE } from '../config.mjs';
+import { SPOKANE_WATER_DISTRICTS, SPOKANE_CITY_WATER_MAINS, SPOKANE_CITY_SEWER_MAINS, SPOKANE_COUNTY_SEWER_MAINS } from '../../src/counties/spokane-utilities.js';
+import { SPOKANE_OVERLAY_LAYERS } from '../../src/counties/spokane-overlays.js';
+import { DETAIL, PRECISION_6, WEEKLY } from '../store/sources.mjs';
 
 export const COUNTY_KEY = 'spokane';
 export const STATE = 'WA';
@@ -39,6 +42,40 @@ export const ATTRIBUTE_FIELDS = SPOKANE_ASSESSOR_FIELDS;
 export const OUTLINE_FIELDS = SPOKANE_PARCEL_FIELDS;
 export const PADUS_FEE_FIELDS = 'OBJECTID,Category,Own_Type,Mang_Type,Des_Tp,Unit_Nm,GIS_Acres';
 const OUTLINE_BATCH = 100;
+
+// ---- Local data store (pipeline/store/, docs/explore-index.md "Local data store"): the county's
+// and cities' layers the Worker handlers query per parcel, downloaded whole (extent 'all').
+// The state and federal layers come from pipeline/store/sources.mjs.
+const GIS = 'https://gismo.spokanecounty.org/arcgis/rest/services';
+const county = (id, url, variants = [{}], extra = {}) => ({ id, url, variants, extent: 'all', ttlDays: WEEKLY, ...extra });
+export const BULK_SOURCES = Object.freeze([
+  // /api/parcel-search and the outline batches: by PID_NUM, full geometry, outSR 4326.
+  county('spokane-parcels', SPOKANE_PARCEL_LAYER, [{}], { keyField: 'PID_NUM', fields: SPOKANE_PARCEL_FIELDS.split(',') }),
+  // /api/zoning-permits: jurisdiction, zoning, comprehensive plan, UGA, permits, overlays.
+  county('spokane-jurisdictions', SPOKANE_JURISDICTIONS, [DETAIL]),
+  county('spokane-zoning', `${GIS}/SCOUT/ZoningLookup/MapServer/3`, [DETAIL]),
+  county('spokane-uga', `${GIS}/SCOUT/ZoningLookup/MapServer/2`),
+  county('spokane-comp-plan', `${GIS}/SCOUT/ZoningLookup/MapServer/4`),
+  county('spokane-permits', `${GIS}/BPPublic/BPPublic/MapServer/5`),
+  ...SPOKANE_OVERLAY_LAYERS.map(l => county(`spokane-overlay-${l.label}`, l.url, [DETAIL])),
+  // /api/public-utilities
+  county('spokane-water-districts', SPOKANE_WATER_DISTRICTS),
+  county('spokane-city-water-mains', SPOKANE_CITY_WATER_MAINS, [PRECISION_6]),
+  county('spokane-city-sewer-mains', SPOKANE_CITY_SEWER_MAINS, [PRECISION_6]),
+  county('spokane-county-sewer-mains', SPOKANE_COUNTY_SEWER_MAINS, [PRECISION_6]),
+  county('cheney-water-mains', 'https://services.arcgis.com/yP5WvH3YqutU0LDh/arcgis/rest/services/Cheney_WA_All_Utilities_2026/FeatureServer/52', [PRECISION_6]),
+  county('cheney-sewer-mains', 'https://services.arcgis.com/yP5WvH3YqutU0LDh/arcgis/rest/services/Cheney_WA_All_Utilities_2026/FeatureServer/36', [PRECISION_6]),
+  // /api/cost-context (road access, 330 ft around the homesite point)
+  county('spokane-road-centerlines', `${GIS}/OpenData/Transportation/MapServer/0`, [PRECISION_6]),
+  county('spokane-road-segments', `${GIS}/OpenData/Transportation/MapServer/1`, [PRECISION_6]),
+  // City zoning (parcels inside a city; src/counties/spokane-cities.js CITIES)
+  county('spokane-city-zoning', 'https://services.arcgis.com/3PDwyTturHqnGCu0/arcgis/rest/services/Zoning/FeatureServer/5', [DETAIL]),
+  county('spokane-valley-zoning', 'https://arcgis.spokanevalley.org/arcgis/rest/services/ViewerV3/LandUse/MapServer/1', [DETAIL]),
+  county('cheney-zoning', 'https://services.arcgis.com/yP5WvH3YqutU0LDh/arcgis/rest/services/Cheney__WA___Zoning_Map___2025_WFL1/FeatureServer/4', [DETAIL]),
+  county('cheney-pud-overlay', 'https://services.arcgis.com/yP5WvH3YqutU0LDh/arcgis/rest/services/Cheney__WA___Zoning_Map___2025_WFL1/FeatureServer/3', [DETAIL]),
+  county('airway-heights-zoning', 'https://services6.arcgis.com/yrsL3gWPR8ZySnTr/arcgis/rest/services/Current_Zoning_Districts/FeatureServer/0', [DETAIL]),
+  county('liberty-lake-zoning', 'https://services.arcgis.com/sAiTgWHcD4FbRdCu/arcgis/rest/services/Liberty_Lake_Zoning/FeatureServer/0', [DETAIL])
+]);
 
 // ---- Exclusion codes (docs/explore-index.md section 1). WA DOR land use codes, WAC 458-53-030(5).
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => String(a + i));

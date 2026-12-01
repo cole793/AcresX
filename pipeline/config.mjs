@@ -39,6 +39,10 @@ export const HOST_BUDGETS = Object.freeze({ 'gismo.spokanecounty.org': 3000 });
 // one run). gismo.spokanecounty.org: Cloudflare challenge to the job and to the production Worker
 // since 2026-12-01; paused by the coordinator, do not try to get past the challenge.
 export const PAUSED_HOSTS = Object.freeze(['gismo.spokanecounty.org']);
+// Local data store (pipeline/store/): one SQLite file per county in this gitignored folder, and
+// at most this many layer downloads in flight per host.
+export const STORE_DIR = 'data-cache';
+export const BULK_CONCURRENCY_PER_HOST = 2;
 // Pause between bulk pages (validation/counties/*.json use the same 300 ms).
 export const PAGE_DELAY_MS = 300;
 

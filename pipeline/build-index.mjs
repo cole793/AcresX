@@ -19,6 +19,11 @@
 //   --no-cache              no in-memory Cache API (every handler fetches; production reuses answers)
 //   --summary FILE          write the run's measurements as JSON
 //   --verbose               print the handlers' per-request log lines and warnings
+//   --store DIR             the local data store folder (default data-cache/): county and federal
+//                           layers are downloaded once (or reused while fresh) and the handlers'
+//                           layer queries are answered from it (pipeline/store/)
+//   --live                  no data store: every handler request goes to the network
+//   --refresh-store         download every store layer again, even when fresh
 //   --allow-paused          also send requests to the hosts in config.mjs PAUSED_HOSTS (normally
 //                           none are sent to them; see the host guard in runtime.mjs)
 //
@@ -44,7 +49,12 @@ import { parcelSamples } from './overlay.mjs';
 import { scoreParcel, failedParcel, sourceHash, headlineAcres } from './score-parcel.mjs';
 import { scoreOf, scoreColumns, rehydrateInputs } from './columns.mjs';
 import { loadScoreCore } from './browser-scripts.mjs';
-import { INCLUDE_MIN_ACRES, DEFAULT_CONCURRENCY, MAX_AGE_DAYS, PAUSED_HOSTS } from './config.mjs';
+import { INCLUDE_MIN_ACRES, MIN_VACANT_ACRES, DEFAULT_CONCURRENCY, MAX_AGE_DAYS, PAUSED_HOSTS, STORE_DIR } from './config.mjs';
+import { join } from 'node:path';
+import { openStore } from './store/store.mjs';
+import { storeFetch, newStoreStats } from './store/interceptor.mjs';
+import { refreshStore } from './store/bulk.mjs';
+import { sourcesFor } from './store/sources.mjs';
 import * as spokane from './counties/spokane.mjs';
 
 export const COUNTIES = Object.freeze({ spokane });
@@ -72,6 +82,9 @@ export function parseArgs(argv) {
     else if (a === '--summary') out.summary = next();
     else if (a === '--verbose') out.verbose = true;
     else if (a === '--allow-paused') out.allowPaused = true;
+    else if (a === '--live') out.live = true;
+    else if (a === '--store') out.store = next();
+    else if (a === '--refresh-store') out.refreshStore = true;
     else throw new Error(`Unknown option ${a}`);
   }
   if (!COUNTIES[out.county]) throw new Error(`County ${out.county} is not supported yet (Spokane only).`);
@@ -97,7 +110,14 @@ export function plan(existing, inputsRow, { sourceHash: hash, inputsVersion, sco
 export async function runIndex(options) {
   const county = COUNTIES[options.county];
   const log = options.log || (line => console.error(line));
-  const runtime = installRuntime({ fetchImpl: options.fetchImpl || globalThis.fetch, cache: options.cache !== false, pausedHosts: options.pausedHosts || [] });
+  // The local data store (options.store: a folder, or an open store in tests); --live: none.
+  const ownsStore = options.store && !options.live && typeof options.store !== 'object';
+  const store = options.store && !options.live ? (ownsStore ? openStore(join(options.store, `${options.county}.sqlite`)) : options.store) : null;
+  const storeStats = newStoreStats();
+  const runtime = installRuntime({
+    fetchImpl: options.fetchImpl || globalThis.fetch, cache: options.cache !== false, pausedHosts: options.pausedHosts || [],
+    intercept: store ? live => storeFetch(store, live, { stats: storeStats }) : undefined
+  });
   const db = options.db && typeof options.db === 'object' ? options.db : openIndexDb(options.db);
   const ownsDb = !(options.db && typeof options.db === 'object');
   const clock = options.now || (() => new Date().toISOString());
@@ -108,10 +128,10 @@ export async function runIndex(options) {
   const scoreVersion = String(C.SCORE_RULES_VERSION);
   const shardLabel = options.shard ? `${options.shard.index}/${options.shard.count}` : null;
   const runId = `${started.replace(/\.\d+Z$/, 'Z')}-${options.county}${shardLabel ? `-${options.shard.index}of${options.shard.count}` : ''}`;
-  db.startRun({ runId, county: options.county, shard: shardLabel, mode: options.mode, startedAt: started, gitSha: options.gitSha || gitSha(), scoreVersion, rulesJson: JSON.stringify({ ...rules, rules_key: rulesKey(rules), inputs_version: inputsVersion }), minAcres: INCLUDE_MIN_ACRES });
+  db.startRun({ runId, county: options.county, shard: shardLabel, mode: options.mode, startedAt: started, gitSha: options.gitSha || gitSha(), scoreVersion, rulesJson: JSON.stringify({ ...rules, rules_key: rulesKey(rules), inputs_version: inputsVersion, data_store: store ? 'local' : 'live' }), minAcres: INCLUDE_MIN_ACRES });
 
   const includedIds = new Set();
-  const stats = { pulled: 0, included: 0, scored: 0, rescored: 0, skipped: 0, partial: 0, failed: 0, removed: 0, excluded: {}, layerFailures: {}, layerStatus: {}, plans: {}, perParcel: [], inputsMismatch: 0, includedByReason: {} };
+  const stats = { store: null, pulled: 0, included: 0, scored: 0, rescored: 0, skipped: 0, partial: 0, failed: 0, removed: 0, excluded: {}, layerFailures: {}, layerStatus: {}, plans: {}, perParcel: [], inputsMismatch: 0, includedByReason: {} };
   const deadline = options.maxMinutes ? Date.now() + options.maxMinutes * 60000 : Infinity;
   let stopReason = null;
   const onSignal = () => { stopReason = 'signal'; log('Stopping after the parcels in flight…'); };
@@ -121,6 +141,16 @@ export async function runIndex(options) {
   const t0 = Date.now();
   let status = 'succeeded', notes = [], pullIncomplete = false, cityLimitsOk = false;
   try {
+    // (0) The local data store: download what is missing or stale (never in rescore mode, which
+    // reads stored inputs only).
+    if (store && options.mode !== 'rescore') {
+      const tStore = Date.now();
+      const layers = await refreshStore(store, sourcesFor(county), { extentBbox: county.COUNTY_BBOX, fetchImpl: runtime.live, force: options.refreshStore, pausedHosts: options.pausedHosts || [], log });
+      const sum = k => layers.reduce((a, l) => a + (l[k] || 0), 0);
+      stats.store = { ms: Date.now() - tStore, downloaded: layers.filter(l => l.action === 'downloaded').length, fresh: layers.filter(l => l.action === 'fresh').length, failed: layers.filter(l => l.action === 'failed').map(l => `${l.id}: ${l.error}`), paused: layers.filter(l => l.action === 'paused').map(l => l.id), bytes: sum('bytes'), requests: sum('requests'), layers };
+      log(`data store: ${stats.store.downloaded} downloaded, ${stats.store.fresh} fresh, ${stats.store.failed.length} failed, ${stats.store.paused.length} paused (${Math.round(stats.store.ms / 1000)} s, ${(stats.store.bytes / 1e6).toFixed(1)} MB)`);
+      if (stats.store.failed.length) notes.push(`data store: ${stats.store.failed.length} layers failed to download (their queries go live)`);
+    }
     // (1) Attributes.
     let rows;
     if (options.ids?.length) rows = (await county.pullAttributesById?.(options.ids)) ?? (await county.pullAttributes()).filter(r => options.ids.includes(r.pid));
@@ -220,7 +250,7 @@ export async function runIndex(options) {
           bump(stats.layerStatus, `${layer}:${l.status}`);
           if (l.status === 'unavailable' || l.status === 'timeout') bump(stats.layerFailures, layer);
         }
-        stats.perParcel.push({ pid: cand.pid, ms, requests: counter.requests, rateLimited: counter.rateLimited, byHost: counter.byHost, reason: cand.reason, score: out.row.score, rating: out.row.score_rating, missing: out.row.layers_missing, attempts: out.attempts });
+        stats.perParcel.push({ pid: cand.pid, ms, requests: counter.requests, local: counter.local, fallthrough: counter.fallthrough, fallthroughReasons: counter.fallthroughReasons, rateLimited: counter.rateLimited, byHost: counter.byHost, reason: cand.reason, score: out.row.score, rating: out.row.score_rating, missing: out.row.layers_missing, attempts: out.attempts });
         log(`${cand.pid} ${cand.reason} ${out.row.acres?.toFixed?.(2)} ac -> ${out.row.score == null ? 'not scored' : out.row.score.toFixed(1)} ${out.row.score_rating} (${ms} ms, ${counter.requests} requests${out.row.layers_missing ? `, missing ${out.row.layers_missing}` : ''})`);
       }
     };
@@ -246,6 +276,7 @@ export async function runIndex(options) {
   } finally {
     process.removeListener('SIGINT', onSignal);
     stats.hosts = runtime.guard.report();
+    if (store) { stats.store = { ...(stats.store || {}), interceptor: storeStats, tiles: store.tileStats() }; }
     for (const [host, h] of Object.entries(stats.hosts.stopped)) notes.push(`${host} answered with a ${h.status} challenge; no further requests sent to it this run`);
     for (const [host, n] of Object.entries(stats.hosts.refused)) if (!stats.hosts.stopped[host]) notes.push(`${n} requests to ${host} not sent (${stats.hosts.paused.includes(host) ? 'paused host' : 'request budget'})`);
     const finished = clock();
@@ -258,18 +289,21 @@ export async function runIndex(options) {
     stats.writes = { ...db.writes };
     runtime.restore();
     if (ownsDb) db.close();
+    if (ownsStore) store.close();
   }
   return { runId, status, notes, stats, summary: summarize(stats) };
 }
 
 export function summarize(stats) {
-  const ms = stats.perParcel.map(p => p.ms), req = stats.perParcel.map(p => p.requests);
+  const ms = stats.perParcel.map(p => p.ms), req = stats.perParcel.map(p => p.requests), loc = stats.perParcel.map(p => p.local || 0);
   const n = stats.perParcel.length;
   const rate = Object.fromEntries(Object.entries(stats.layerFailures).map(([k, v]) => [k, `${v}/${n}`]));
   return {
     parcels: n, wallSeconds: Math.round((stats.wallMs || 0) / 1000),
     perParcelMs: { median: quantile(ms, 0.5), p90: quantile(ms, 0.9), max: n ? Math.max(...ms) : null, mean: n ? Math.round(ms.reduce((a, b) => a + b, 0) / n) : null },
     requestsPerParcel: { median: quantile(req, 0.5), p90: quantile(req, 0.9), max: n ? Math.max(...req) : null, mean: n ? Math.round(req.reduce((a, b) => a + b, 0) / n * 10) / 10 : null },
+    localAnswersPerParcel: { median: quantile(loc, 0.5), mean: n ? Math.round(loc.reduce((a, b) => a + b, 0) / n * 10) / 10 : null },
+    liveByHostPerParcel: n ? Object.fromEntries(Object.entries(stats.perParcel.reduce((o, p) => { for (const [h, c] of Object.entries(p.byHost || {})) o[h] = (o[h] || 0) + c; return o; }, {})).map(([h, c]) => [h, Math.round(c / n * 10) / 10])) : {},
     throughputPerHour: n && stats.wallMs ? Math.round(n / (stats.wallMs / 3600000)) : null,
     layerFailureRates: rate, included: stats.includedByReason, excluded: stats.excluded, plans: stats.plans
   };
@@ -278,12 +312,13 @@ export function summarize(stats) {
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   if (!options.allowPaused) options.pausedHosts = [...PAUSED_HOSTS];
+  if (!options.live && !options.store) options.store = STORE_DIR;
   const quiet = quietHandlerLogs({ verbose: options.verbose });
   let result;
   try { result = await runIndex(options); } finally { quiet.restore(); }
   result.upstream = { hosts: quiet.hosts, handlerWarnings: quiet.warnings };
   if (options.summary) { mkdirSync(dirname(options.summary), { recursive: true }); writeFileSync(options.summary, JSON.stringify(result, null, 2)); }
-  console.log(JSON.stringify({ runId: result.runId, status: result.status, notes: result.notes, ...result.summary, writes: result.stats.writes, cache: result.stats.cache, bulkRequests: result.stats.bulkRequests, inputsMismatch: result.stats.inputsMismatch, hosts: result.stats.hosts }, null, 2));
+  console.log(JSON.stringify({ runId: result.runId, status: result.status, notes: result.notes, ...result.summary, writes: result.stats.writes, cache: result.stats.cache, bulkRequests: result.stats.bulkRequests, inputsMismatch: result.stats.inputsMismatch, hosts: result.stats.hosts, store: result.stats.store && { ...result.stats.store, layers: undefined } }, null, 2));
   if (result.status === 'failed') process.exitCode = 1;
 }
 

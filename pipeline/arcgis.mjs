@@ -10,7 +10,9 @@ const retry = { retries: PAGE_RETRIES, backoffMs: PAGE_RETRY_BACKOFF_MS };
 // Tests only: shorter retries.
 export function setPageRetry({ retries, backoffMs }) { retry.retries = retries; retry.backoffMs = backoffMs; }
 
-export async function queryJson(layerUrl, params, { retries = retry.retries, backoffMs = retry.backoffMs, timeoutMs = 60000, label = 'query' } = {}) {
+// fetchImpl: defaults to globalThis.fetch (the job's runtime); the data store's bulk pulls pass the
+// live fetch so they are never answered from the store they are filling.
+export async function queryJson(layerUrl, params, { retries = retry.retries, backoffMs = retry.backoffMs, timeoutMs = 60000, label = 'query', fetchImpl, onBytes } = {}) {
   const body = new URLSearchParams({ f: 'json', ...Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)])) });
   let lastError;
   for (let attempt = 0; attempt <= retries; attempt++) {
@@ -18,8 +20,9 @@ export async function queryJson(layerUrl, params, { retries = retry.retries, bac
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const response = await fetch(`${layerUrl}/query`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body, signal: controller.signal });
+      const response = await (fetchImpl || globalThis.fetch)(`${layerUrl}/query`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body, signal: controller.signal });
       const text = await response.text();
+      onBytes?.(text.length);
       if (!response.ok) throw new Error(`${label}: HTTP ${response.status}`);
       let data;
       try { data = JSON.parse(text); } catch { throw new Error(`${label}: invalid JSON`); }
@@ -27,6 +30,8 @@ export async function queryJson(layerUrl, params, { retries = retry.retries, bac
       return data;
     } catch (error) {
       lastError = error?.name === 'AbortError' ? new Error(`${label}: timed out after ${Math.round(timeoutMs / 1000)} s`) : error;
+      // A refused host (runtime host guard) or a 403 is not asked again.
+      if (error?.name === 'HostRefused' || /: HTTP 403$/.test(String(error?.message))) { clearTimeout(timer); throw lastError; }
     } finally { clearTimeout(timer); }
   }
   throw lastError;

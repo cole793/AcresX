@@ -176,17 +176,19 @@ export function quietHandlerLogs({ verbose = false } = {}) {
 
 // Installs the wrapper and the cache on globalThis; returns { counter, cache, restore }.
 // pausedHosts / budgets: the host guard's settings (the command lines pass PAUSED_HOSTS).
-export function installRuntime({ fetchImpl = globalThis.fetch, cache = true, pausedHosts = [], budgets, defaultBudget } = {}) {
+// intercept(liveFetch): returns the fetch the handlers see, in front of the live one (the local
+// data store, pipeline/store/interceptor.mjs); requests it answers are never counted as requests.
+export function installRuntime({ fetchImpl = globalThis.fetch, cache = true, pausedHosts = [], budgets, defaultBudget, intercept } = {}) {
   const previousFetch = globalThis.fetch;
   const hadCaches = Object.prototype.hasOwnProperty.call(globalThis, 'caches');
   const previousCaches = globalThis.caches;
   const guard = hostGuard({ paused: pausedHosts, ...(budgets ? { budgets } : {}), ...(defaultBudget ? { defaultBudget } : {}) });
   const fetch = politeFetch(fetchImpl, { guard });
-  globalThis.fetch = fetch;
+  globalThis.fetch = intercept ? intercept(fetch) : fetch;
   const memory = cache ? new MemoryCache() : null;
   if (memory) globalThis.caches = { default: memory, open: async () => memory };
   return {
-    counter: fetch.counter, cache: memory, guard, live: fetch,
+    counter: fetch.counter, cache: memory, guard, live: fetch, handlerFetch: globalThis.fetch,
     restore() {
       globalThis.fetch = previousFetch;
       if (hadCaches) globalThis.caches = previousCaches; else delete globalThis.caches;

@@ -6,3 +6,4 @@ package-lock.json
 .claude/settings.local.json
 validation-results/
 tmp/
+data-cache/
