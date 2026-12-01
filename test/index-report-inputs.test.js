@@ -37,7 +37,7 @@ function pageContext() {
   };
   const document = { getElementById: id => (id === 'state' ? { value: 'WA' } : id === 'county' ? { value: 'Spokane' } : null) };
   const context = vm.createContext({ turf, fetch, document, console: { warn() {}, log() {} }, JSON, Math, Number, String, Set, Array, Error, Response, Object, Promise, isFinite });
-  const names = ['PARCEL_URL', 'WELL_URL', 'WHOLESALE_POWER', 'arcQuery', 'retailProviders', 'rankedProviders', 'findWells', 'findUtility', 'hazardQuery', 'zoningPoint', 'findZoningPermits', 'findFlood', 'findWetlands', 'findLandAnalysis'];
+  const names = ['PARCEL_URL', 'WELL_URL', 'WHOLESALE_POWER', 'arcQuery', 'parcelPolygons', 'parcelDistanceMiles', 'parcelContainsPoint', 'retailProviders', 'rankedProviders', 'findWells', 'findUtility', 'hazardQuery', 'zoningPoint', 'findZoningPermits', 'findFlood', 'findWetlands', 'findLandAnalysis'];
   vm.runInContext(names.map(extract).join('\n') + `\n;globalThis.__page={${names.join(',')}};`, context);
   return { page: context.__page, sent };
 }
@@ -96,7 +96,7 @@ test('a failed lookup leaves what the page leaves (lookupFailed lists, unavailab
   assert.equal((await R.findLandAnalysis(parcel, down)).soil.available, false);
 });
 
-test('MultiPolygon parcels: the page\'s wells lookup fails on them, and so does the copy (known page bug, kept for parity)', async () => {
+test('MultiPolygon and holed parcels: wells and distances match public/index.html (PR #117 helpers)', async () => {
   const { page } = pageContext();
   const { api } = copyApi();
   const [poly] = parcel.geometry.type === 'Polygon' ? [parcel.geometry.coordinates] : parcel.geometry.coordinates;
@@ -104,8 +104,15 @@ test('MultiPolygon parcels: the page\'s wells lookup fails on them, and so does 
   const multi = { ...parcel, geometry: { type: 'MultiPolygon', coordinates: [poly, shifted] } };
   const fromPage = await page.findWells(plain(multi));
   const fromCopy = await R.findWellsWA(plain(multi), api);
-  assert.equal(fromPage.lookupFailed, true);
-  assert.equal(fromCopy.lookupFailed, true);
+  assert.notEqual(fromCopy.lookupFailed, true, 'MultiPolygon parcels now get wells');
+  assert.deepEqual(plain(fromCopy), plain(fromPage));
+  const [cx, cy] = turf.centroid(parcel).geometry.coordinates;
+  const hole = [[cx - 0.0002, cy - 0.0002], [cx + 0.0002, cy - 0.0002], [cx + 0.0002, cy + 0.0002], [cx - 0.0002, cy + 0.0002], [cx - 0.0002, cy - 0.0002]];
+  const holed = { ...parcel, geometry: { type: 'Polygon', coordinates: [poly[0], hole] } };
+  for (const shape of [parcel, multi, holed]) for (const pt of [turf.point([cx, cy]), turf.point([cx + 0.03, cy + 0.01])]) {
+    assert.equal(R.parcelDistanceMiles(pt, shape), page.parcelDistanceMiles(pt, shape));
+    assert.equal(R.parcelContainsPoint(pt, shape), page.parcelContainsPoint(pt, shape));
+  }
 });
 
 // The DOM-wired builders: the lines the copy follows, verbatim.
@@ -181,6 +188,7 @@ test('Idaho/Montana wells and parcel search copies follow public/state-selector.
     "if (!response.ok || !data?.available) throw new Error(data?.error || `Well service returned ${response.status}`);",
     "const wells = Array.isArray(data.wells) ? data.wells : [];",
     "return wells.sort((a,b) => Number(a.properties?._distance)-Number(b.properties?._distance)).slice(0,5);",
+    "well.properties._distance = parcelDistanceMiles(well, parcel); } catch { well.properties._distance = Number.POSITIVE_INFINITY; } });",
     "body:JSON.stringify({state:stateEl.value, county, parcelId:String(input || '').trim()}) });",
     "if (!response.ok || !data?.parcel) throw new Error(data?.error || `Parcel service returned ${response.status}`);"
   ]) assert.ok(src.includes(line), `public/state-selector.js changed: ${line}`);

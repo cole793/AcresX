@@ -48,7 +48,27 @@ async function arcQuery(api, service, params) {
   return j;
 }
 
-// index.html findWells (line 112), Washington: Ecology well logs in a widening envelope.
+// index.html parcelPolygons / parcelDistanceMiles / parcelContainsPoint (lines 112-114): distance
+// and containment for Polygon, MultiPolygon and polygons with holes (PR #117).
+export function parcelPolygons(parcel) {
+  const out = [], add = g => { if (!g) return; if (g.type === 'Polygon') out.push(turf.polygon(g.coordinates)); else if (g.type === 'MultiPolygon') g.coordinates.forEach(c => out.push(turf.polygon(c))); };
+  if (parcel?.type === 'FeatureCollection') (parcel.features || []).forEach(f => add(f?.geometry)); else add(parcel?.geometry || parcel);
+  return out;
+}
+export function parcelDistanceMiles(point, parcel) {
+  const g = parcel?.geometry || parcel;
+  if (parcel?.type !== 'FeatureCollection' && g?.type === 'Polygon' && g.coordinates?.length === 1) return turf.pointToLineDistance(point, turf.polygonToLine(parcel), { units: 'miles' });
+  const rings = parcelPolygons(parcel).flatMap(p => p.geometry.coordinates);
+  if (!rings.length) throw new Error('Parcel has no polygon geometry');
+  return Math.min(...rings.map(r => turf.pointToLineDistance(point, turf.lineString(r), { units: 'miles' })));
+}
+export function parcelContainsPoint(point, parcel) {
+  const g = parcel?.geometry || parcel;
+  if (parcel?.type !== 'FeatureCollection' && g?.type !== 'MultiPolygon') return turf.booleanPointInPolygon(point, parcel);
+  return parcelPolygons(parcel).some(p => turf.booleanPointInPolygon(point, p));
+}
+
+// index.html findWells (line 115), Washington: Ecology well logs in a widening envelope.
 export async function findWellsWA(parcel, api) {
   try {
     const [lon, lat] = turf.centroid(parcel).geometry.coordinates;
@@ -60,10 +80,9 @@ export async function findWellsWA(parcel, api) {
       features = (d.features || []).filter(f => f?.geometry?.type === 'Point' && Number.isFinite(Number(f.geometry.coordinates?.[0])) && Number.isFinite(Number(f.geometry.coordinates?.[1])) && Number.isFinite(Number(f.properties?.CompletedDepth)) && Number(f.properties.CompletedDepth) > 0);
       miles *= 2;
     }
-    const boundary = turf.polygonToLine(parcel);
     features.forEach(f => {
-      f.properties._distance = turf.pointToLineDistance(f, boundary, { units: 'miles' });
-      f.properties._insideParcelBoundary = turf.booleanPointInPolygon(f, parcel);
+      f.properties._distance = parcelDistanceMiles(f, parcel);
+      f.properties._insideParcelBoundary = parcelContainsPoint(f, parcel);
       f.properties._wellOwnershipStatus = f.properties._insideParcelBoundary ? 'Mapped well point intersects parcel; ownership and active status unverified' : 'Nearby well; not evidence of a well on this parcel';
     });
     return features.sort((a, b) => a.properties._distance - b.properties._distance).slice(0, 5);
@@ -148,9 +167,8 @@ export async function findWellsState(parcel, api, where) {
     const failed = []; failed.lookupFailed = true;
     return failed;
   }
-  const boundary = turf.polygonToLine(parcel);
   const wells = Array.isArray(data.wells) ? data.wells : [];
-  wells.forEach(well => { try { well.properties = well.properties || {}; well.properties._distance = turf.pointToLineDistance(well, boundary, { units: 'miles' }); } catch { well.properties._distance = Number.POSITIVE_INFINITY; } });
+  wells.forEach(well => { try { well.properties = well.properties || {}; well.properties._distance = parcelDistanceMiles(well, parcel); } catch { well.properties._distance = Number.POSITIVE_INFINITY; } });
   return wells.sort((a, b) => Number(a.properties?._distance) - Number(b.properties?._distance)).slice(0, 5);
 }
 
