@@ -110,8 +110,8 @@ export function intersects(feature, query) {
 }
 
 // ---- Distance (metres), for queries with `distance` + `units`: a feature is returned when it lies
-// within that distance of the query geometry. Planar per pair in a local equirectangular frame
-// around the measured point, which is within millimetres of geodesic at these distances.
+// within that distance of the query geometry. Planar per pair in a local frame around the measured
+// point scaled by the WGS84 ellipsoid's radii there (close to geodesic at these distances).
 
 function vertices(g) {
   switch (g.type) {
@@ -128,15 +128,23 @@ function segments(g) {
   for (const line of lines) for (let i = 0; i + 1 < line.length; i++) out.push([line[i], line[i + 1]]);
   return out;
 }
+// WGS84 radii of curvature at a latitude: east-west (N cos phi) and north-south (M) metres per
+// radian. Checked against IDWR's hosted wells layer (2026-12-01): a sphere put wells at 3.990 and
+// 5.991 miles inside 4- and 6-mile searches the server left out; the ellipsoid frame matches it.
+const A = 6378137, E2 = 0.00669437999014;
+function frame(lat) {
+  const s = Math.sin(lat * RAD), w = 1 - E2 * s * s;
+  return { kx: (A / Math.sqrt(w)) * Math.cos(lat * RAD) * RAD, ky: (A * (1 - E2) / (w * Math.sqrt(w))) * RAD };
+}
 function pointSegmentMetres(p, a, b) {
-  const k = Math.cos(p[1] * RAD);
-  const ax = (a[0] - p[0]) * k, ay = a[1] - p[1], bx = (b[0] - p[0]) * k, by = b[1] - p[1];
+  const { kx, ky } = frame(p[1]);
+  const ax = (a[0] - p[0]) * kx, ay = (a[1] - p[1]) * ky, bx = (b[0] - p[0]) * kx, by = (b[1] - p[1]) * ky;
   const dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy;
   const t = len ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len)) : 0;
   const x = ax + t * dx, y = ay + t * dy;
-  return Math.sqrt(x * x + y * y) * RAD * R;
+  return Math.sqrt(x * x + y * y);
 }
-const pointPointMetres = (p, q) => { const k = Math.cos(p[1] * RAD); const dx = (q[0] - p[0]) * k, dy = q[1] - p[1]; return Math.sqrt(dx * dx + dy * dy) * RAD * R; };
+const pointPointMetres = (p, q) => { const { kx, ky } = frame(p[1]); const dx = (q[0] - p[0]) * kx, dy = (q[1] - p[1]) * ky; return Math.sqrt(dx * dx + dy * dy); };
 
 function minVertexToGeometry(points, g) {
   const segs = segments(g);

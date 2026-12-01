@@ -51,7 +51,10 @@ test('geometry: query rings are classified by containment, distance is in metres
   assert.deepEqual(parseQueryGeometry('-117.4,47.5', 'esriGeometryPoint', '4326'), { type: 'Point', coordinates: [-117.4, 47.5] });
   assert.throws(() => parseQueryGeometry('{"x":1,"y":2}', 'esriGeometryPoint', '2926'));
   const d = distanceMetres({ type: 'Point', coordinates: [-117.5, 47.5] }, { type: 'LineString', coordinates: [[-117.49, 47.4], [-117.49, 47.6]] });
-  assert.ok(Math.abs(d - 0.01 * Math.cos(47.5 * Math.PI / 180) * 111195) < 1, String(d));
+  // 0.01 degree of longitude at 47.5 N on the WGS84 ellipsoid: 751.9 m (a sphere gives 751.2 m).
+  const phi = 47.5 * Math.PI / 180, e2 = 0.00669437999014;
+  const expected = 0.01 * Math.PI / 180 * 6378137 * Math.cos(phi) / Math.sqrt(1 - e2 * Math.sin(phi) ** 2);
+  assert.ok(Math.abs(d - expected) < 0.05, `${d} vs ${expected}`);
 });
 
 // ---- A stub ArcGIS service.

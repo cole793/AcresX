@@ -55,7 +55,7 @@ export const BULK_SOURCES = Object.freeze([
   // /api/public-utilities
   county('kootenai-tax-districts', KC_TAX_DISTRICTS, [{}], ['CITY', 'WATER', 'SEWER']),
   county('cda-water-districts', CDA_WATER_DISTRICTS, [{}], ['Water_Dist']),
-  county('cda-water-mains', CDA_WATER_MAINS, [PRECISION_6], ['Category']),
+  county('cda-water-mains', CDA_WATER_MAINS, [PRECISION_6], ['Category', 'Status']),
   county('cda-sewer-pipes', CDA_SEWER_PIPES, [PRECISION_6], ['PIPE_SIZE', 'Forcemain']),
   county('post-falls-water-purveyors', POST_FALLS_WATER_PURVEYORS, [{}], ['Name', 'Status']),
   county('post-falls-sewer-mains', POST_FALLS_SEWER_MAINS, [PRECISION_6], ['Diameter']),
