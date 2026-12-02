@@ -258,14 +258,12 @@ documented behaviour) and every answer is fresh.
     parameterized statements, for retries per batch.
   Either needs a Cloudflare API token with **D1 Edit** on the account, stored as a GitHub secret.
   The existing `CLOUDFLARE_D1_TOKEN` request (handoff "Waiting on the owner") would serve.
-- **Binding change (later PR, not now):** after the database exists, `wrangler.jsonc` gets a
-  second entry in `d1_databases`:
-  `{ "binding": "INDEX_DB", "database_name": "acresx-index", "database_id": "<id from wrangler d1 create>", "migrations_dir": "migrations-index" }`.
-  Adding it before the database exists would break `wrangler deploy`, so this PR does not touch
-  `wrangler.jsonc`. `migrations_dir` keeps the index migrations apart from `migrations/`
-  (the MLS database). Previews share the binding with production, so `/api/explore/*` must be
-  read-only and `EXPLORE_ENABLED` is `false` for previews (as `ACCOUNTS_ENABLED` is in
-  `preview.yml`).
+- **Binding (added 2026-12-02, section 7b):** `wrangler.jsonc` has a second `d1_databases`
+  entry, `{ "binding": "INDEX_DB", "database_name": "acresx-index", "database_id": "fc0bf7b8-82cd-469c-b2f0-172f74d4424b", "migrations_dir": "migrations-index" }`,
+  and the var `EXPLORE_ENABLED: "false"`. The Worker does not read `INDEX_DB` yet.
+  `migrations_dir` keeps the index migrations apart from `migrations/` (the MLS database).
+  Previews share the binding with production, so `/api/explore/*` must be read-only and
+  `EXPLORE_ENABLED` stays `false` for previews (as `ACCOUNTS_ENABLED` is in `preview.yml`).
 - **D1 limits** (quoted from developers.cloudflare.com, verified 2026-11-23): database size
   10 GB on Workers Paid, 500 MB on Free; 100 KB per SQL statement; 100 bound parameters per
   statement; 30 s per query; 1,000 queries per Worker invocation on Paid, 50 on Free (a batch
@@ -499,6 +497,62 @@ Avista, plus the same 5 live federal services as Spokane.
   - Federal raster/SQL services: about 118k (3.5 per parcel), plus Overpass about 34k and terrain
     tiles about 1k once.
 
+## 7b. D1 database and workflows (2026-12-02, branch `claude/index-db-setup`)
+
+The owner created `acresx-index` (id `fc0bf7b8-82cd-469c-b2f0-172f74d4424b`) and the GitHub secret
+`CLOUDFLARE_D1_TOKEN` (Account > D1 > Edit). Nothing below runs on its own: every workflow is
+`workflow_dispatch` only, and each first run needs the owner's yes.
+
+| Workflow | What it does | Token |
+|---|---|---|
+| `index-migrations.yml` (Apply index D1 migrations) | `wrangler d1 migrations apply acresx-index --remote` from main: applies `migrations-index/*.sql` not yet applied. Re-running is harmless. | `CLOUDFLARE_D1_TOKEN` |
+| `index-build.yml` (Build parcel index) | Inputs: county (default kootenai), limit, shard (`I/N`), push_to_d1 (default false). Job **build** (timeout 350 min): restores `data-cache/` (Actions cache keyed by county and ISO week) and `index-db/<county>.sqlite` (the previous run's local index), runs `build-index.mjs --store data-cache --max-minutes 330`, saves both caches even when the run stopped or failed, uploads a small run summary. Job **push** (only with push_to_d1, only on main, after a successful build): `push-d1.mjs --dry-run` (the plan, in the summary), then the push, then saves the SQLite again (it records what was pushed). | push job only: `CLOUDFLARE_D1_TOKEN` |
+| `d1-migrations.yml` (Apply D1 migrations, accounts) | Unchanged except the token: now `CLOUDFLARE_D1_TOKEN` (the deploy token failed with code 7403). | `CLOUDFLARE_D1_TOKEN` |
+
+Each workflow fails at its first step with a clear message when the secret is empty.
+
+**Resuming.** A build that reaches 330 minutes stops taking parcels, records the run as
+`stopped` and saves the SQLite; the next run skips parcels that are current (`plan()` in
+`build-index.mjs`) and carries on. GitHub evicts a cache unused for 7 days; a lost SQLite means a
+full rebuild and a full re-push, which D1 answers without rewriting rows it already holds (see
+below), so the cost is run time and rows read, not rows written.
+
+**Host guard.** The workflow never lifts `PAUSED_HOSTS` (gismo.spokanecounty.org stays paused), so
+a Spokane build degrades the county layers instead of calling gismo.
+
+**`pipeline/push-d1.mjs`**
+
+```
+node pipeline/push-d1.mjs --db index-db/kootenai.sqlite --dry-run      # plan, no network, no token
+CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... node pipeline/push-d1.mjs --db index-db/kootenai.sqlite [--max-minutes M] [--max-rows N] [--summary FILE]
+```
+
+- **Writer: the D1 HTTP API** (`POST /accounts/{id}/d1/database/{db}/query`), one statement per
+  request. Chosen over `wrangler d1 execute --remote --file` because each request is its own
+  retry unit (429, 5xx and network errors are retried with backoff and Retry-After, then the push
+  stops cleanly), the answer carries D1's own `meta.rows_written` (reported per table), and a
+  refused statement is split in halves down to the one bad row. Wrangler would mean a process per
+  file, parsing its text output, and no per-chunk row count.
+- **Batching**: multi-row `INSERT ... ON CONFLICT(pk) DO UPDATE SET ... WHERE <a column differs>`
+  with values written as escaped SQL literals, so the 100-bound-parameter limit does not cap a
+  chunk at one parcel (85 columns). At most 1,000 rows per statement and under 90,000 bytes
+  (D1: 100 KB). A single row too big for that goes alone with parameters (short SQL, at most
+  100 parameters). Small upserts of 1,000 rows run far under the 30 s query limit.
+- **Change-only**: the local file keeps `d1_push_state` (database, table, primary key, row hash
+  as pushed; local only, not in the D1 schema). Only rows whose hash changed are sent, and the
+  state is written per statement after D1 answers, so a stopped push resumes. `parcels.pulled_at`
+  and `run_id` alone do not count as a change. The `WHERE` on the update makes D1 skip rows it
+  already holds unchanged.
+- **Order**: `index_runs`, `parcels`, then `parcel_shapes`, `parcel_layers`, `parcel_inputs`
+  (foreign keys), then `index_meta`. A child is sent only once its parcel is recorded as pushed.
+  Upserts only; `parcels.first_seen_at` is never overwritten; nothing is deleted.
+- **Estimate**: rows x (1 + indexes on the table), read from the schema: parcels 14, layers 3,
+  shapes 2, inputs 2 (an upper bound). With 18 layer rows a parcel is 72 rows written. A full
+  Kootenai push of the ~33,600 candidates that reach the outline step (an upper bound; the
+  included count is lower after the city and public-land tests) is about **2.4 million rows
+  written** in about 3,100 statements (synthetic 2,000-parcel dry run: 185 statements, 144,005
+  rows), about 5% of the Workers Paid monthly allowance. Later pushes write only changes.
+
 ## 8. Refactors needed for shared scoring (later PRs)
 
 The score is computed only in the browser today, by classic scripts that hang helpers on
@@ -549,14 +603,14 @@ already do (`test/ui-harness.js`). No copy of the rules lives in `scripts/`.
 
 ## 9. Approvals needed (owner)
 
-- Step 2: create the D1 database `acresx-index` (`wrangler d1 create acresx-index`) and apply
-  `migrations-index/0001_parcel_index.sql` to it.
-- Step 2: a Cloudflare API token with D1 Edit as a GitHub secret (the pending
-  `CLOUDFLARE_D1_TOKEN` would do), used only by the index workflow.
-- Step 2: the new scheduled workflow (free on a public repo; nightly traffic to county, state
-  and federal servers).
+- Step 2: create the D1 database `acresx-index`: done by the owner (2026-12-02). Applying
+  `migrations-index/0001_parcel_index.sql` to it: the first `index-migrations.yml` run (section 7b).
+- Step 2: a Cloudflare API token with D1 Edit as a GitHub secret: `CLOUDFLARE_D1_TOKEN` exists.
+- Step 2: the first Kootenai `index-build.yml` run with push_to_d1. Then, separately, a schedule
+  for it (free on a public repo; nightly traffic to county, state and federal servers).
 - Step 2: whether the job may read list prices from `acresx-mls` (read-only `SELECT`).
-- Step 3: adding the `INDEX_DB` binding and `EXPLORE_ENABLED` var to `wrangler.jsonc` (a deploy).
+- The `INDEX_DB` binding and `EXPLORE_ENABLED: "false"` in `wrangler.jsonc` ride in the database
+  setup PR (section 7b); merging it is a deploy.
 - Step 4: an Anthropic API key as a Cloudflare secret (e.g. `ANTHROPIC_API_KEY`), and its spend.
 - Any merge to `main` (each deploys).
 

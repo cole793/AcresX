@@ -47,6 +47,7 @@ feedback until expansion and AI search are underway. Plan:
 
 | Branch | SHA | PR | Status |
 |---|---|---|---|
+| `claude/index-db-setup` | see git | not opened | Explore Phase 1 database setup: `INDEX_DB` binding (acresx-index) + `EXPLORE_ENABLED: "false"` in `wrangler.jsonc` (Worker does not read it); `index-migrations.yml` and `index-build.yml` (workflow_dispatch only, push_to_d1 off by default); `pipeline/push-d1.mjs` (D1 HTTP API, change-only, parents first, retries, `--dry-run`); accounts `d1-migrations.yml` switched to `CLOUDFLARE_D1_TOKEN`. Full Kootenai push estimate about 2.4M rows written (upper bound). Not run. Docs: `docs/explore-index.md` section 7b. |
 | `claude/index-pipeline-spokane` | 12c3b05 | not opened | Phase 1 step 2A: `pipeline/` batch job scoring Spokane into local SQLite. Verifier PASS (1424/1424 twice, dry-run 848.77 KiB, fresh 5-parcel live parity 5/5). Live sample 30 parcels: median 8.0 s and ~49 requests per parcel (~23 to gismo.spokanecounty.org), ~664 parcels/h at concurrency 4; ~60k Spokane parcels qualify, so ~90 h and ~1.4M county requests for a full build. **Do not run a full load yet** (see decisions below). |
 
 ### Explore: owner decisions (answered 2026-12-01)
@@ -189,9 +190,14 @@ artifact upload failed (fixed on `claude/validation-publish-resilience`).
 
 - Explore: the four open decisions above; an Anthropic API key (Cloudflare secret) at the
   "Ask AcresX" step; OK for a research agent to get nationwide parcel/zoning vendor quotes.
-- Accounts: the `CLOUDFLARE_D1_TOKEN` secret is added (2026-11-24); the lead still has to switch
-  the "Apply D1 migrations" workflow to it and rerun (the 2026-11-15 run failed with code 7403;
-  this rides in the Explore database setup PR). Then: Resend account, verify
+- Explore database (after the `claude/index-db-setup` PR is merged): (1) approve the first run of
+  "Apply index D1 migrations" (`index-migrations.yml`, creates the tables in acresx-index);
+  (2) then approve the first "Build parcel index" run for Kootenai with push_to_d1 ticked
+  (about 2.4M rows written at most; later runs write only changes). No schedule until a
+  separate yes.
+- Accounts: the `CLOUDFLARE_D1_TOKEN` secret is added (2026-11-24); the "Apply D1 migrations"
+  workflow uses it from the `claude/index-db-setup` PR; rerun it after that merge (the
+  2026-11-15 run failed with code 7403). Then: Resend account, verify
   acresx.info DNS, set Cloudflare secret `RESEND_API_KEY` on the `acresx` Worker. Meanwhile
   testers keep saved items in browser storage, behind Cloudflare Zero Trust.
 - City of Spokane / Spokane Valley zoning code pages (their sites block automated fetches).

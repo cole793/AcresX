@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Parcel search index ("Explore"), Phase 1 step 2 part A: the batch scoring job, Spokane County
 // only, writing a local SQLite file with the D1 schema (migrations-index/0001_parcel_index.sql).
-// Design: docs/explore-index.md. Writing to D1 and the scheduled workflow come later.
+// Design: docs/explore-index.md. pipeline/push-d1.mjs writes the result to D1; .github/workflows/index-build.yml runs both.
 //
 //   node pipeline/build-index.mjs --county spokane --limit 200 --db ./tmp/index.sqlite
 //

@@ -65,3 +65,15 @@ export const SHAPE_DECIMALS = 6;
 export const PUBLIC_LAND_MIN_SHARE = 0.5;
 // PAD-US Fee owner types that count as public land ("federal, state, tribal, local").
 export const PUBLIC_OWNER_TYPES = Object.freeze(['FED', 'STAT', 'TRIB', 'LOC']);
+
+// The D1 database the index is pushed to (pipeline/push-d1.mjs), the same one wrangler.jsonc binds
+// as INDEX_DB. Created by the owner on 2026-12-02. Not a secret: the API token is.
+export const INDEX_D1_DATABASE_NAME = 'acresx-index';
+export const INDEX_D1_DATABASE_ID = 'fc0bf7b8-82cd-469c-b2f0-172f74d4424b';
+// D1 limits the push respects (docs/explore-index.md section 5): 100 KB per SQL statement, 100
+// bound parameters per statement, chunks of at most 1,000 rows, 30 s per query. The push plans
+// statements under PLAN_BYTES to keep a margin below the hard limit.
+export const D1_LIMITS = Object.freeze({ maxStatementBytes: 100_000, planBytes: 90_000, maxBoundParams: 100, maxRowsPerStatement: 1000, queryTimeoutMs: 30_000 });
+// HTTP 429 / 5xx / network errors from the D1 API: retried after these waits (Retry-After when
+// longer), then the push stops cleanly and the next run resumes from what was recorded.
+export const D1_RETRY_BACKOFF_MS = Object.freeze([1000, 2000, 4000, 8000, 16000]);

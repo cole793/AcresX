@@ -1,6 +1,6 @@
 // The local SQLite copy of the index (node:sqlite), with the D1 schema as is:
-// migrations-index/0001_parcel_index.sql. Writing to D1 comes later (docs/explore-index.md
-// section 5); every write here is an upsert keyed like the D1 tables, and rows whose content did
+// migrations-index/0001_parcel_index.sql. pipeline/push-d1.mjs copies it to D1 (docs/explore-index.md
+// sections 5 and 7b); every write here is an upsert keyed like the D1 tables, and rows whose content did
 // not change are not written again (change hash), so the same logic carries over to D1's
 // rows-written budget.
 import { DatabaseSync } from 'node:sqlite';
