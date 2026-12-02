@@ -37,7 +37,7 @@
 // changed, else the in-process report layers and score-core.js, (5) write rows that changed,
 // (6) record the run in index_runs.
 import { createHash } from 'node:crypto';
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, writeSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { installRuntime, requestScope, newCounter, quietHandlerLogs } from './runtime.mjs';
@@ -140,12 +140,42 @@ export async function runIndex(options) {
   const api = options.api || makeApi();
   const t0 = Date.now();
   let status = 'succeeded', notes = [], pullIncomplete = false, cityLimitsOk = false;
+  // Records the run once (index_runs, meta), restores the runtime and closes what the run opened.
+  // Called at the end of the run, or by handleFatal (crash: the error) when the process is about
+  // to exit on an uncaught exception, so the parcels written so far and the run row are kept.
+  let result = null;
+  function finish(crash) {
+    if (result) return result;
+    if (crash) { status = 'failed'; notes.push(`crashed: ${String(crash?.message || crash).slice(0, 300)}`); }
+    process.removeListener('SIGINT', onSignal);
+    stats.hosts = runtime.guard.report();
+    if (store) { try { stats.store = { ...(stats.store || {}), interceptor: storeStats, tiles: store.tileStats() }; } catch { /* store closed */ } }
+    for (const [host, h] of Object.entries(stats.hosts.stopped)) notes.push(`${host} answered with a ${h.status} challenge; no further requests sent to it this run`);
+    for (const [host, n] of Object.entries(stats.hosts.refused)) if (!stats.hosts.stopped[host]) notes.push(`${n} requests to ${host} not sent (${stats.hosts.paused.includes(host) ? 'paused host' : 'request budget'})`);
+    const finished = clock();
+    try {
+      db.finishRun({ runId, status, finishedAt: finished, pulled: stats.pulled, included: stats.included, scored: stats.scored + stats.rescored, partial: stats.partial, removed: stats.removed, excluded: stats.excluded, layerFailures: stats.layerFailures, notes: notes.join('; ') || null });
+      if (status !== 'failed') db.setMeta(`county:${options.county}`, { runId, status, finishedAt: finished, included: stats.included, scored: stats.scored }, finished);
+    } catch (error) { log(`could not record the run in index_runs: ${error?.message || error}`); }
+    stats.wallMs = Date.now() - t0;
+    stats.totalRequests = runtime.counter.requests + stats.perParcel.reduce((s, p) => s + p.requests, 0);
+    stats.bulkRequests = runtime.counter.requests;
+    stats.cache = runtime.cache ? { hits: runtime.cache.hits, misses: runtime.cache.misses } : null;
+    stats.writes = { ...db.writes };
+    runtime.restore();
+    if (ownsDb) { try { db.close(); } catch { /* closed */ } }
+    if (ownsStore) { try { store.close(); } catch { /* closed */ } }
+    result = { runId, status, notes, stats, summary: summarize(stats) };
+    return result;
+  }
+  activeRuns.add(finish);
   try {
     // (0) The local data store: download what is missing or stale (never in rescore mode, which
     // reads stored inputs only).
     if (store && options.mode !== 'rescore') {
       const tStore = Date.now();
-      const layers = await refreshStore(store, sourcesFor(county), { extentBbox: county.COUNTY_BBOX, fetchImpl: runtime.live, force: options.refreshStore, pausedHosts: options.pausedHosts || [], log });
+      const layers = await refreshStore(store, sourcesFor(county), { extentBbox: county.COUNTY_BBOX, fetchImpl: runtime.live, force: options.refreshStore, pausedHosts: options.pausedHosts || [], layerRetries: options.layerRetries, layerBackoffMs: options.layerBackoffMs, log });
+      if (result) throw new Error('run ended by a fatal error');
       const sum = k => layers.reduce((a, l) => a + (l[k] || 0), 0);
       stats.store = { ms: Date.now() - tStore, downloaded: layers.filter(l => l.action === 'downloaded').length, fresh: layers.filter(l => l.action === 'fresh').length, failed: layers.filter(l => l.action === 'failed').map(l => `${l.id}: ${l.error}`), paused: layers.filter(l => l.action === 'paused').map(l => l.id), bytes: sum('bytes'), requests: sum('requests'), layers };
       log(`data store: ${stats.store.downloaded} downloaded, ${stats.store.fresh} fresh, ${stats.store.failed.length} failed, ${stats.store.paused.length} paused (${Math.round(stats.store.ms / 1000)} s, ${(stats.store.bytes / 1e6).toFixed(1)} MB)`);
@@ -155,6 +185,7 @@ export async function runIndex(options) {
     let rows;
     if (options.ids?.length) rows = (await county.pullAttributesById?.(options.ids)) ?? (await county.pullAttributes()).filter(r => options.ids.includes(r.pid));
     else rows = await county.pullAttributes({ onPage: ({ offset }) => { if (offset % 20000 === 0) log(`assessor rows from ${offset}`); } });
+    if (result) throw new Error('run ended by a fatal error');
     stats.pulled = rows.length;
     log(`${rows.length} assessor rows (${Math.round((Date.now() - t0) / 1000)} s)`);
     // (2) Overlays, once. A failed city-limits layer keeps parcels with in_city NULL.
@@ -206,7 +237,7 @@ export async function runIndex(options) {
     const iterator = included();
     let handed = 0;
     const take = async () => {
-      if (stopReason || handed >= options.limit) return null;
+      if (result || stopReason || handed >= options.limit) return null;
       if (Date.now() > deadline) { stopReason = 'time_budget'; return null; }
       const n = await iterator.next();
       if (n.done) return null;
@@ -274,24 +305,18 @@ export async function runIndex(options) {
     notes.push(String(error?.message || error).slice(0, 300));
     log(`run failed: ${error?.stack || error}`);
   } finally {
-    process.removeListener('SIGINT', onSignal);
-    stats.hosts = runtime.guard.report();
-    if (store) { stats.store = { ...(stats.store || {}), interceptor: storeStats, tiles: store.tileStats() }; }
-    for (const [host, h] of Object.entries(stats.hosts.stopped)) notes.push(`${host} answered with a ${h.status} challenge; no further requests sent to it this run`);
-    for (const [host, n] of Object.entries(stats.hosts.refused)) if (!stats.hosts.stopped[host]) notes.push(`${n} requests to ${host} not sent (${stats.hosts.paused.includes(host) ? 'paused host' : 'request budget'})`);
-    const finished = clock();
-    db.finishRun({ runId, status, finishedAt: finished, pulled: stats.pulled, included: stats.included, scored: stats.scored + stats.rescored, partial: stats.partial, removed: stats.removed, excluded: stats.excluded, layerFailures: stats.layerFailures, notes: notes.join('; ') || null });
-    if (status !== 'failed') db.setMeta(`county:${options.county}`, { runId, status, finishedAt: finished, included: stats.included, scored: stats.scored }, finished);
-    stats.wallMs = Date.now() - t0;
-    stats.totalRequests = runtime.counter.requests + stats.perParcel.reduce((s, p) => s + p.requests, 0);
-    stats.bulkRequests = runtime.counter.requests;
-    stats.cache = runtime.cache ? { hits: runtime.cache.hits, misses: runtime.cache.misses } : null;
-    stats.writes = { ...db.writes };
-    runtime.restore();
-    if (ownsDb) db.close();
-    if (ownsStore) store.close();
+    activeRuns.delete(finish);
+    finish();
   }
-  return { runId, status, notes, stats, summary: summarize(stats) };
+  return result;
+}
+
+// The runs in progress, each as its finish(crash) function (handleFatal calls them).
+const activeRuns = new Set();
+export function crashActiveRuns(error) {
+  const results = [];
+  for (const finish of [...activeRuns]) { activeRuns.delete(finish); try { results.push(finish(error)); } catch (e) { console.error(`could not record the run: ${e?.stack || e}`); } }
+  return results;
 }
 
 export function summarize(stats) {
@@ -309,16 +334,47 @@ export function summarize(stats) {
   };
 }
 
+// The run summary the workflow saves (stdout, run-summary/build.json).
+export function summaryLine(result) {
+  return JSON.stringify({ runId: result.runId, status: result.status, notes: result.notes, ...result.summary, writes: result.stats?.writes, cache: result.stats?.cache, bulkRequests: result.stats?.bulkRequests, inputsMismatch: result.stats?.inputsMismatch, hosts: result.stats?.hosts, store: result.stats?.store && { ...result.stats.store, layers: undefined }, ...(result.error ? { error: result.error } : {}) }, null, 2);
+}
+
+function writeSummaries(result, options, out) {
+  if (options.summary) { mkdirSync(dirname(options.summary), { recursive: true }); writeFileSync(options.summary, JSON.stringify(result, null, 2)); }
+  out(`${summaryLine(result)}\n`);
+}
+
+// Process-level safety net (uncaughtException / unhandledRejection): logs the error, records the
+// run as failed in index_runs (parcels already written stay; the SQLite files are closed cleanly
+// so the workflow can save them), writes the run summary with the error and exits non-zero.
+let fatalSeen = false;
+export function handleFatal(error, { kind = 'uncaughtException', options = {}, quiet = null, exit = code => process.exit(code), out = text => writeSync(1, text), log = line => console.error(line) } = {}) {
+  if (fatalSeen) { log(`${kind} while handling an earlier one: ${error?.stack || error}`); exit(1); return; }
+  fatalSeen = true;
+  quiet?.restore();
+  log(`fatal ${kind}: ${error?.stack || error}`);
+  const message = `${kind}: ${String(error?.message || error).slice(0, 300)}`;
+  let result = crashActiveRuns(error)[0];
+  if (!result) result = { runId: null, status: 'failed', notes: [`crashed outside a run: ${message}`], stats: null, summary: null };
+  result.error = message;
+  if (quiet) result.upstream = { hosts: quiet.hosts, handlerWarnings: quiet.warnings };
+  try { writeSummaries(result, options, out); } catch (e) { log(`could not write the run summary: ${e?.stack || e}`); }
+  exit(1);
+  return result;
+}
+export function resetFatalForTests() { fatalSeen = false; }
+
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   if (!options.allowPaused) options.pausedHosts = [...PAUSED_HOSTS];
   if (!options.live && !options.store) options.store = STORE_DIR;
   const quiet = quietHandlerLogs({ verbose: options.verbose });
+  process.on('uncaughtException', error => handleFatal(error, { kind: 'uncaughtException', options, quiet }));
+  process.on('unhandledRejection', error => handleFatal(error, { kind: 'unhandledRejection', options, quiet }));
   let result;
   try { result = await runIndex(options); } finally { quiet.restore(); }
   result.upstream = { hosts: quiet.hosts, handlerWarnings: quiet.warnings };
-  if (options.summary) { mkdirSync(dirname(options.summary), { recursive: true }); writeFileSync(options.summary, JSON.stringify(result, null, 2)); }
-  console.log(JSON.stringify({ runId: result.runId, status: result.status, notes: result.notes, ...result.summary, writes: result.stats.writes, cache: result.stats.cache, bulkRequests: result.stats.bulkRequests, inputsMismatch: result.stats.inputsMismatch, hosts: result.stats.hosts, store: result.stats.store && { ...result.stats.store, layers: undefined } }, null, 2));
+  writeSummaries(result, options, text => process.stdout.write(text));
   if (result.status === 'failed') process.exitCode = 1;
 }
 
