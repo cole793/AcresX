@@ -52,6 +52,16 @@ export const STORE_DIR = 'data-cache';
 export const BULK_CONCURRENCY_PER_HOST = 2;
 // Pause between bulk pages (validation/counties/*.json use the same 300 ms).
 export const PAGE_DELAY_MS = 300;
+// A store layer whose download fails (after queryJson's own page retries) is downloaded again
+// after BULK_LAYER_RETRY_BACKOFF_MS[i], at most BULK_LAYER_RETRIES more times, inside the host
+// budget. Still failing: the layer is marked failed for the run and its queries go live.
+export const BULK_LAYER_RETRIES = 2;
+export const BULK_LAYER_RETRY_BACKOFF_MS = [15000, 60000];
+// The job's live fetch (pipeline/runtime.mjs politeFetch) reads every answer into memory before
+// handing it on, so no response body is ever left unread on a socket (Node's built-in fetch,
+// undici 6, kills the process with `assert(!this.paused)` when a server closes a connection
+// whose body nobody reads). An answer larger than this is cancelled and fails as a network error.
+export const MAX_RESPONSE_BYTES = 128 * 1024 * 1024;
 
 // Bounded in-memory Cache API for the run (pipeline/runtime.mjs), standing in for caches.default
 // so /api/buildable-area reuses the flood, wetlands and slope answers as it does in production.

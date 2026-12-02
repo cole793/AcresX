@@ -1,12 +1,13 @@
 // Runtime for the in-process Worker calls (docs/explore-index.md section 3, "In-process"):
 //   - a fetch wrapper: adds the job's polite User-Agent where a handler sets none, waits and
 //     retries once on HTTP 429/503 (Retry-After when given), and counts requests per parcel and
-//     per host through AsyncLocalStorage (parcels run concurrently in one process);
+//     per host through AsyncLocalStorage (parcels run concurrently in one process), and reads
+//     every answer into memory before handing it on (inMemory below);
 //   - a bounded in-memory Cache API standing in for caches.default, so /api/buildable-area reuses
 //     the flood, wetlands and slope answers of the same parcel as it does in production. In Node
 //     `caches` is otherwise undefined and every handler fetches again (src/shared/edge-cache.js).
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { USER_AGENT, RATE_LIMIT_BACKOFF_MS, MEMORY_CACHE_ENTRIES, HOST_BUDGET_DEFAULT, HOST_BUDGETS, LOCAL_GOVERNMENT_HOSTS } from './config.mjs';
+import { USER_AGENT, RATE_LIMIT_BACKOFF_MS, MEMORY_CACHE_ENTRIES, HOST_BUDGET_DEFAULT, HOST_BUDGETS, LOCAL_GOVERNMENT_HOSTS, MAX_RESPONSE_BYTES } from './config.mjs';
 
 export const requestScope = new AsyncLocalStorage();
 
@@ -40,6 +41,53 @@ function retryAfterMs(response) {
   if (Number.isFinite(seconds)) return Math.min(60000, Math.max(0, seconds * 1000));
   const date = Date.parse(value);
   return Number.isFinite(date) ? Math.min(60000, Math.max(0, date - Date.now())) : RATE_LIMIT_BACKOFF_MS;
+}
+
+// Cancels a response body nobody will read (a no-op for a read, locked or missing body).
+export async function discardBody(response) {
+  try { if (response?.body && !response.bodyUsed && !response.body.locked) await response.body.cancel(); } catch { /* already closed */ }
+}
+
+// ---- Bodies are always read (run 46790988560, 2026-12-02): Node's built-in fetch (undici 6.29)
+// pauses its HTTP parser when a response body is not being read, and when the server then closes
+// a `Connection: close` connection it throws `assert(!this.paused)` from a socket event, an
+// uncaught exception that ends the process. Any body left unread does it: a 429/503 answer
+// dropped before a retry, a handler that checks the status and returns, a handler whose own
+// timeout race (src/shared/upstream.js) wins while fetch() is still pending. So the job's fetch
+// reads the whole body at once and hands on an equivalent in-memory Response; nothing the
+// handlers do afterwards can leave a socket paused. Responses that are not real Response objects
+// (test stubs) and bodiless ones pass through unchanged.
+const NULL_BODY_STATUS = new Set([204, 205, 304]);
+export async function inMemory(response, { maxBytes = MAX_RESPONSE_BYTES } = {}) {
+  if (!(response instanceof Response) || !response.body || response.bodyUsed) return response;
+  const declared = Number(response.headers.get('Content-Length'));
+  if (Number.isFinite(declared) && declared > maxBytes) { await discardBody(response); throw new Error(`answer larger than ${maxBytes} bytes`); }
+  const reader = response.body.getReader();
+  const parts = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) throw new Error(`answer larger than ${maxBytes} bytes`);
+      parts.push(value);
+    }
+  } catch (error) {
+    try { await reader.cancel(error); } catch { /* already errored */ }
+    throw error;
+  }
+  const bytes = new Uint8Array(total);
+  let at = 0;
+  for (const part of parts) { bytes.set(part, at); at += part.byteLength; }
+  // The body is decoded already: the encoding and the wire length no longer describe it.
+  const headers = new Headers(response.headers);
+  headers.delete('Content-Encoding');
+  headers.delete('Content-Length');
+  const copy = new Response(NULL_BODY_STATUS.has(response.status) ? null : bytes, { status: response.status, statusText: response.statusText, headers });
+  Object.defineProperty(copy, 'url', { value: response.url, enumerable: true });
+  Object.defineProperty(copy, 'redirected', { value: response.redirected, enumerable: true });
+  return copy;
 }
 
 // ---- Host guard (coordinator rule, 2026-12-01, after gismo.spokanecounty.org started answering
@@ -97,7 +145,7 @@ export function politeFetch(fetchImpl, { global = newCounter(), backoff = retryA
     guard.admit(host);
     count(counter, host);
     let response;
-    try { response = await fetchImpl(input, options); } catch (error) { counter.errors++; throw error; }
+    try { response = await inMemory(await fetchImpl(input, options)); } catch (error) { counter.errors++; throw error; }
     if (await guard.inspect(host, response, hostUrl(input))) counter.challenged = (counter.challenged || 0) + 1;
     return response;
   };
@@ -112,8 +160,10 @@ export function politeFetch(fetchImpl, { global = newCounter(), backoff = retryA
     const resendable = !(input instanceof Request);
     if ((response.status === 429 || response.status === 503) && resendable && !options.signal?.aborted) {
       counter.rateLimited++;
-      await sleep(backoff(response));
-      response = await send(input, options, counter, host);
+      const wait = backoff(response);
+      await discardBody(response);
+      await sleep(wait);
+      try { response = await send(input, options, counter, host); } catch (error) { if (error instanceof HostRefused) counter.refused = (counter.refused || 0) + 1; throw error; }
     }
     return response;
   };
