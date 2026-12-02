@@ -2,8 +2,8 @@
   "county": "Spokane",
   "state": "WA",
   "baseUrl": "https://acresx.cole-groshens.workers.dev",
-  "startedAt": "2026-12-01T04:01:27.641Z",
-  "finishedAt": "2026-12-01T04:06:55.037Z",
+  "startedAt": "2026-12-02T11:58:00.495Z",
+  "finishedAt": "2026-12-02T12:04:23.293Z",
   "results": [
     {
       "parcelId": "35204.2729",
@@ -11,28 +11,27 @@
       "why": "Small lot inside the City of Spokane (picked by discovery 2026-11-02, seed 42, stratum \"under 1 ac | city-named locality\"). Spokane County's zoning layer has no polygon here (https://gismo.spokanecounty.org/arcgis/rest/services/SCOUT/ZoningLookup/MapServer/3/query?f=json&geometry=-117.390737,47.644811&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ZONECLASS,ZONEDESC&returnGeometry=false returns no features); the City of Spokane's own zoning layer says R1 Residential 1 (https://services.arcgis.com/3PDwyTturHqnGCu0/arcgis/rest/services/Zoning/FeatureServer/5/query?f=json&geometry=-117.390737,47.644811&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ZoneLabel,ZoneCode,ZoneDesc,ZoneGen&returnGeometry=false, checked 2026-11-02; this is the layer src/counties/spokane-cities.js reads, code from ZoneLabel). The jurisdiction comes from the City of Spokane zoning added in PR #32. Public water/sewer hand-checked 2026-11-09 (read-only queries of the layers themselves, not through AcresX): WA DOH service area 'SPOKANE CITY OF' (Group A, Comm, Active); City of Spokane Water_Main/2 distribution main 6.6 m and Sewer_Gravity_Main/1 main 9.1 m from the outline. Assessor property class 77 Churches hand-checked 2026-11-10 on the county's SCOUT page (https://cp.spokanecounty.org/SCOUT/propertyinformation/Summary.aspx?PID=35204.2729, Parcel Class) and the assessor parcel table (https://gismo.spokanecounty.org/arcgis/rest/services/ISDSDE/LandCapacityAnalysis/MapServer/0/query?f=json&where=PID_NUM%3D%2735204.2729%27&outFields=PID_NUM,prop_use_code,prop_use_desc&returnGeometry=false); a tax category, not zoning.",
       "layers": {
         "parcel": {
-          "route": "/api/arcgis",
+          "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 2275,
+          "ms": 678,
           "status": "ok",
-          "detail": "parcel 35204.2729, 0.14 ac (mapped)",
+          "detail": "parcel 35204.2729, 0.14 ac",
           "values": {
             "parcelId": "35204.2729",
             "acres": 0.14,
             "address": "1317 E 12TH AVE, SPOKANE",
             "lat": 47.644811,
-            "lon": -117.390737,
-            "acresSource": "mapped outline"
+            "lon": -117.390737
           }
         },
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 369,
+          "ms": 346,
           "status": "ok",
-          "detail": "1880 well record(s), 5 of nearest 5 report depth",
+          "detail": "1876 well record(s), 5 of nearest 5 report depth",
           "values": {
-            "wellCount": 1880,
+            "wellCount": 1876,
             "nearestDepthsCount": 5,
             "nearestMi": 0.28,
             "medianDepthFt": 30
@@ -41,7 +40,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 390,
+          "ms": 250,
           "status": "ok",
           "detail": "AVISTA CORP; MODERN ELECTRIC WATER COMPANY",
           "values": {
@@ -54,7 +53,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 313,
+          "ms": 173,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -72,7 +71,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 636,
+          "ms": 224,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -84,56 +83,36 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 65,
-          "status": "unavailable",
-          "detail": "Zoning lookup unavailable – jurisdiction unknown · overlays: none mapped; overlay layers unavailable: shoreline, channel_migration, channel_migration, aquifer_recharge, wetland, wetland_buffer, wetland_buffer, airport, airport_height",
+          "ms": 7003,
+          "status": "ok",
+          "detail": "R1 (City of Spokane) · overlays: Critical aquifer recharge area: high susceptibility",
           "values": {
-            "code": null,
-            "jurisdiction": "Jurisdiction unknown",
+            "code": "R1",
+            "jurisdiction": "City of Spokane",
             "countyStatus": "official_adapter",
-            "zoningStatus": "unavailable",
+            "zoningStatus": "gis_match",
             "allowedBuildings": null,
-            "permitHistoryStatus": "unavailable",
+            "permitHistoryStatus": "none",
             "source": "primary",
             "sourceAsOf": null,
-            "overlays": [],
-            "overlayTypes": [],
-            "overlaysUnavailable": [
-              "shoreline",
-              "channel_migration",
-              "channel_migration",
-              "aquifer_recharge",
-              "wetland",
-              "wetland_buffer",
-              "wetland_buffer",
-              "airport",
-              "airport_height"
-            ]
-          },
-          "mismatches": [
-            {
-              "key": "zoning.code",
-              "layer": "zoning",
-              "expected": "R1",
-              "actual": null
-            },
-            {
-              "key": "zoning.jurisdiction",
-              "layer": "zoning",
-              "expected": "City of Spokane",
-              "actual": "Jurisdiction unknown"
-            }
-          ]
+            "overlays": [
+              "Critical aquifer recharge area: high susceptibility"
+            ],
+            "overlayTypes": [
+              "aquifer_recharge"
+            ],
+            "overlaysUnavailable": []
+          }
         },
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 577,
+          "ms": 508,
           "status": "ok",
-          "detail": "water likely (City of Spokane) 7 m; sewer likely (City of Spokane) 9 m",
+          "detail": "water served (City of Spokane) 7 m; sewer served (City of Spokane) 9 m",
           "values": {
-            "water": "likely",
-            "sewer": "likely",
+            "water": "served",
+            "sewer": "served",
             "waterProvider": "City of Spokane",
             "sewerProvider": "City of Spokane",
             "waterProviders": [
@@ -146,46 +125,29 @@
             "sewerPublic": true,
             "waterDistanceM": 7,
             "sewerDistanceM": 9,
-            "failedLayers": [
-              "spokane-water-districts",
-              "spokane-jurisdiction"
-            ]
-          },
-          "mismatches": [
-            {
-              "key": "publicUtilities.water",
-              "layer": "publicUtilities",
-              "expected": "served",
-              "actual": "likely"
-            },
-            {
-              "key": "publicUtilities.sewer",
-              "layer": "publicUtilities",
-              "expected": "served",
-              "actual": "likely"
-            }
-          ]
+            "failedLayers": []
+          }
         },
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6027,
+          "ms": 20497,
           "status": "ok",
-          "detail": "moderate (Urban land-Lakespring, disturbed complex, 3 to 8 percent slopes)",
+          "detail": "moderate (Urban land-Lakespring, disturbed complex, 3 to 8 percent slopes) [backup: Esri SSURGO copy; USDA Soil Data Access unavailable]",
           "values": {
             "feasibility": "moderate",
             "mapUnit": "Urban land-Lakespring, disturbed complex, 3 to 8 percent slopes",
             "hydrologicGroup": null,
             "drainage": null,
             "soilSlopePct": 3,
-            "source": "USDA NRCS Soil Data Access",
-            "backup": false
+            "source": "USDA SSURGO via Esri Living Atlas (backup; USDA Soil Data Access unavailable)",
+            "backup": true
           }
         },
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6027,
+          "ms": 20497,
           "status": "ok",
           "detail": "avg grade 3.3%, max 5%",
           "values": {
@@ -198,45 +160,51 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 156,
+          "ms": 205,
           "status": "ok",
           "detail": "No existing well match found",
           "values": {
             "status": "no_match",
             "confidence": "Low",
-            "score": 0
+            "score": 25
           }
         },
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 48,
-          "status": "error",
-          "detail": "Spokane County Assessor returned 403",
-          "values": {},
-          "mismatches": [
-            {
-              "key": "assessment.propertyClass",
-              "layer": "assessment",
-              "expected": "77",
-              "actual": null
-            }
-          ]
+          "ms": 322,
+          "status": "ok",
+          "detail": "assessed $72,900, class 77 Churches, no tax amount",
+          "values": {
+            "assessedValue": 72900,
+            "landValue": 72900,
+            "improvementValue": 0,
+            "taxPresent": false,
+            "netValue": 0,
+            "homeownerExemption": null,
+            "taxYear": 2027,
+            "propertyClass": "77",
+            "propertyClassDescription": "Churches",
+            "source": "Spokane County Assessor (assessor parcel table, Spokane County GIS)"
+          }
         },
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 51,
-          "status": "unavailable",
-          "detail": "unavailable: The county tax site did not answer automated lookups. Open the tax bill on the county site.",
+          "ms": 2876,
+          "status": "ok",
+          "detail": "billed 2026 tax $15.00",
           "values": {
-            "taxStatus": "unavailable"
+            "taxTotal": 15,
+            "taxYear": 2026,
+            "taxBasis": "billed",
+            "taxSource": "Spokane County Treasurer (SCOUT property summary)"
           }
         },
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 1133,
+          "ms": 638,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -248,7 +216,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1526,
+          "ms": 1569,
           "status": "ok",
           "detail": "AVISTA CORP, ~1 ft to mapped power",
           "values": {
@@ -259,59 +227,30 @@
           }
         },
         "zoningRules": {
+          "route": "/api/zoning-rules",
+          "httpStatus": 200,
+          "ms": 20,
           "status": "unavailable",
-          "detail": "not requested: no zoning code returned (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null
+          "detail": "zone_not_mapped",
+          "values": {
+            "status": "zone_not_mapped"
+          }
         },
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6022,
+          "ms": 5646,
           "status": "ok",
-          "detail": "16 cells, avg 3.7%",
+          "detail": "16 cells, avg 3.6%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 3.7,
-            "maxSlopePct": 5.6,
+            "avgSlopePct": 3.6,
+            "maxSlopePct": 5.3,
             "partial": false
           }
         }
       },
-      "mismatches": [
-        {
-          "key": "zoning.code",
-          "layer": "zoning",
-          "expected": "R1",
-          "actual": null
-        },
-        {
-          "key": "zoning.jurisdiction",
-          "layer": "zoning",
-          "expected": "City of Spokane",
-          "actual": "Jurisdiction unknown"
-        },
-        {
-          "key": "publicUtilities.water",
-          "layer": "publicUtilities",
-          "expected": "served",
-          "actual": "likely"
-        },
-        {
-          "key": "publicUtilities.sewer",
-          "layer": "publicUtilities",
-          "expected": "served",
-          "actual": "likely"
-        },
-        {
-          "key": "assessment.propertyClass",
-          "layer": "assessment",
-          "expected": "77",
-          "actual": null
-        }
-      ]
+      "mismatches": []
     },
     {
       "parcelId": "35234.0602",
@@ -319,24 +258,23 @@
       "why": "Small lot inside the City of Spokane Valley (5407 E 16th Ave). No county zoning polygon at the centroid (-117.331914,47.642933); the city's layer used by src/counties/spokane-cities.js says R-3, Single-Family Residential (R-3) (https://arcgis.spokanevalley.org/arcgis/rest/services/ViewerV3/LandUse/MapServer/1/query?f=json&geometry=-117.331914,47.642933&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=Zoning,Zoning_Desg&returnGeometry=false, checked 2026-11-02). Assessor property class 11 Single Unit hand-checked 2026-11-10 on the county's SCOUT page (https://cp.spokanecounty.org/SCOUT/propertyinformation/Summary.aspx?PID=35234.0602, Parcel Class) and the assessor parcel table (https://gismo.spokanecounty.org/arcgis/rest/services/ISDSDE/LandCapacityAnalysis/MapServer/0/query?f=json&where=PID_NUM%3D%2735234.0602%27&outFields=PID_NUM,prop_use_code,prop_use_desc&returnGeometry=false); a tax category, not zoning.",
       "layers": {
         "parcel": {
-          "route": "/api/arcgis",
+          "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 1878,
+          "ms": 601,
           "status": "ok",
-          "detail": "parcel 35234.0602, 0.42 ac (mapped)",
+          "detail": "parcel 35234.0602, 0.42 ac",
           "values": {
             "parcelId": "35234.0602",
             "acres": 0.42,
             "address": "5407 E 16TH AVE, SPOKANE VALLEY, 99212",
             "lat": 47.642933,
-            "lon": -117.331914,
-            "acresSource": "mapped outline"
+            "lon": -117.331913
           }
         },
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 325,
+          "ms": 303,
           "status": "ok",
           "detail": "1892 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -349,7 +287,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 435,
+          "ms": 329,
           "status": "ok",
           "detail": "AVISTA CORP; INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION",
           "values": {
@@ -363,7 +301,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 292,
+          "ms": 180,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -381,7 +319,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 269,
+          "ms": 171,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -393,92 +331,73 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 62,
-          "status": "unavailable",
-          "detail": "Zoning lookup unavailable – jurisdiction unknown · overlays: none mapped; overlay layers unavailable: shoreline, channel_migration, channel_migration, aquifer_recharge, wetland, wetland_buffer, wetland_buffer, airport, airport_height",
+          "ms": 2700,
+          "status": "ok",
+          "detail": "R-3 (City of Spokane Valley) · overlays: Critical aquifer recharge area: high susceptibility",
           "values": {
-            "code": null,
-            "jurisdiction": "Jurisdiction unknown",
+            "code": "R-3",
+            "jurisdiction": "City of Spokane Valley",
             "countyStatus": "official_adapter",
-            "zoningStatus": "unavailable",
+            "zoningStatus": "gis_match",
             "allowedBuildings": null,
-            "permitHistoryStatus": "unavailable",
+            "permitHistoryStatus": "none",
             "source": "primary",
             "sourceAsOf": null,
-            "overlays": [],
-            "overlayTypes": [],
-            "overlaysUnavailable": [
-              "shoreline",
-              "channel_migration",
-              "channel_migration",
-              "aquifer_recharge",
-              "wetland",
-              "wetland_buffer",
-              "wetland_buffer",
-              "airport",
-              "airport_height"
-            ]
-          },
-          "mismatches": [
-            {
-              "key": "zoning.code",
-              "layer": "zoning",
-              "expected": "R-3",
-              "actual": null
-            },
-            {
-              "key": "zoning.jurisdiction",
-              "layer": "zoning",
-              "expected": "City of Spokane Valley",
-              "actual": "Jurisdiction unknown"
-            }
-          ]
+            "overlays": [
+              "Critical aquifer recharge area: high susceptibility"
+            ],
+            "overlayTypes": [
+              "aquifer_recharge"
+            ],
+            "overlaysUnavailable": []
+          }
         },
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 370,
-          "status": "unavailable",
-          "detail": "water unavailable; sewer likely (Spokane County Utilities) 5 m",
+          "ms": 481,
+          "status": "ok",
+          "detail": "water served (Spokane County Water District #3 System #1); sewer likely (Spokane County Utilities) 5 m",
           "values": {
-            "water": "unavailable",
+            "water": "served",
             "sewer": "likely",
-            "waterProvider": null,
+            "waterProvider": "Spokane County Water District #3 System #1",
             "sewerProvider": "Spokane County Utilities",
-            "waterProviders": [],
-            "sewerProviders": [
-              "Spokane County Utilities"
+            "waterProviders": [
+              "Spokane County Water District #3 System #1",
+              "City of Spokane Valley"
             ],
-            "waterPublic": false,
+            "sewerProviders": [
+              "Spokane County Utilities",
+              "City of Spokane Valley"
+            ],
+            "waterPublic": true,
             "sewerPublic": true,
             "waterDistanceM": null,
             "sewerDistanceM": 5,
-            "failedLayers": [
-              "spokane-water-districts",
-              "spokane-jurisdiction"
-            ]
+            "failedLayers": []
           }
         },
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6048,
+          "ms": 20462,
           "status": "ok",
-          "detail": "moderate (Urban land-Lenz, disturbed complex, 3 to 15 percent slopes)",
+          "detail": "moderate (Urban land-Lenz, disturbed complex, 3 to 15 percent slopes) [backup: Esri SSURGO copy; USDA Soil Data Access unavailable]",
           "values": {
             "feasibility": "moderate",
             "mapUnit": "Urban land-Lenz, disturbed complex, 3 to 15 percent slopes",
             "hydrologicGroup": null,
             "drainage": null,
             "soilSlopePct": 5,
-            "source": "USDA NRCS Soil Data Access",
-            "backup": false
+            "source": "USDA SSURGO via Esri Living Atlas (backup; USDA Soil Data Access unavailable)",
+            "backup": true
           }
         },
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6048,
+          "ms": 20462,
           "status": "ok",
           "detail": "avg grade 6.8%, max 12.1%",
           "values": {
@@ -491,45 +410,51 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 119,
+          "ms": 189,
           "status": "ok",
           "detail": "No existing well match found",
           "values": {
             "status": "no_match",
             "confidence": "Low",
-            "score": 0
+            "score": 25
           }
         },
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 26,
-          "status": "error",
-          "detail": "Spokane County Assessor returned 403",
-          "values": {},
-          "mismatches": [
-            {
-              "key": "assessment.propertyClass",
-              "layer": "assessment",
-              "expected": "11",
-              "actual": null
-            }
-          ]
+          "ms": 238,
+          "status": "ok",
+          "detail": "assessed $589,000, class 11 Single Unit, no tax amount",
+          "values": {
+            "assessedValue": 589000,
+            "landValue": 110000,
+            "improvementValue": 479000,
+            "taxPresent": false,
+            "netValue": 76466,
+            "homeownerExemption": null,
+            "taxYear": 2027,
+            "propertyClass": "11",
+            "propertyClassDescription": "Single Unit",
+            "source": "Spokane County Assessor (assessor parcel table, Spokane County GIS)"
+          }
         },
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 24,
-          "status": "unavailable",
-          "detail": "unavailable: The county tax site did not answer automated lookups. Open the tax bill on the county site.",
+          "ms": 2705,
+          "status": "ok",
+          "detail": "billed 2026 tax $1,449.88",
           "values": {
-            "taxStatus": "unavailable"
+            "taxTotal": 1449.88,
+            "taxYear": 2026,
+            "taxBasis": "billed",
+            "taxSource": "Spokane County Treasurer (SCOUT property summary)"
           }
         },
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 984,
+          "ms": 658,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -541,7 +466,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1543,
+          "ms": 1530,
           "status": "ok",
           "detail": "AVISTA CORP, ~2 ft to mapped power",
           "values": {
@@ -552,17 +477,19 @@
           }
         },
         "zoningRules": {
+          "route": "/api/zoning-rules",
+          "httpStatus": 200,
+          "ms": 17,
           "status": "unavailable",
-          "detail": "not requested: no zoning code returned (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null
+          "detail": "zone_not_mapped",
+          "values": {
+            "status": "zone_not_mapped"
+          }
         },
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6040,
+          "ms": 6024,
           "status": "ok",
           "detail": "16 cells, avg 6.6%",
           "values": {
@@ -573,26 +500,7 @@
           }
         }
       },
-      "mismatches": [
-        {
-          "key": "zoning.code",
-          "layer": "zoning",
-          "expected": "R-3",
-          "actual": null
-        },
-        {
-          "key": "zoning.jurisdiction",
-          "layer": "zoning",
-          "expected": "City of Spokane Valley",
-          "actual": "Jurisdiction unknown"
-        },
-        {
-          "key": "assessment.propertyClass",
-          "layer": "assessment",
-          "expected": "11",
-          "actual": null
-        }
-      ]
+      "mismatches": []
     },
     {
       "parcelId": "13013.2211",
@@ -600,37 +508,36 @@
       "why": "Small lot inside the City of Cheney (3175 Pheasant St). No county zoning polygon at the centroid (-117.575987,47.510249), so city zoning applies. The City of Cheney layer used by src/counties/spokane-cities.js says R-1, Single Family Residential (https://services.arcgis.com/yP5WvH3YqutU0LDh/arcgis/rest/services/Cheney__WA___Zoning_Map___2025_WFL1/FeatureServer/4/query?f=json&geometry=-117.575987,47.510249&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ZoneCODE,ZONE&returnGeometry=false, checked 2026-11-10; layer 3 until the city renumbered the service around 2026-11-10, when layer 3 became the PUD Overlay). Assessor property class 11 Single Unit hand-checked 2026-11-10 on the county's SCOUT page (https://cp.spokanecounty.org/SCOUT/propertyinformation/Summary.aspx?PID=13013.2211, Parcel Class) and the assessor parcel table (https://gismo.spokanecounty.org/arcgis/rest/services/ISDSDE/LandCapacityAnalysis/MapServer/0/query?f=json&where=PID_NUM%3D%2713013.2211%27&outFields=PID_NUM,prop_use_code,prop_use_desc&returnGeometry=false); a tax category, not zoning.",
       "layers": {
         "parcel": {
-          "route": "/api/arcgis",
+          "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 2041,
+          "ms": 579,
           "status": "ok",
-          "detail": "parcel 13013.2211, 0.16 ac (mapped)",
+          "detail": "parcel 13013.2211, 0.16 ac",
           "values": {
             "parcelId": "13013.2211",
             "acres": 0.16,
             "address": "3175 PHEASANT ST, CHENEY",
             "lat": 47.510249,
-            "lon": -117.575987,
-            "acresSource": "mapped outline"
+            "lon": -117.575987
           }
         },
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 148,
+          "ms": 195,
           "status": "ok",
           "detail": "353 well record(s), 5 of nearest 5 report depth",
           "values": {
             "wellCount": 353,
             "nearestDepthsCount": 5,
             "nearestMi": 0.13,
-            "medianDepthFt": 20
+            "medianDepthFt": 145
           }
         },
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 361,
+          "ms": 228,
           "status": "ok",
           "detail": "CITY OF CHENEY - (WA)",
           "values": {
@@ -642,7 +549,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 255,
+          "ms": 145,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -660,7 +567,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 307,
+          "ms": 169,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -672,56 +579,38 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 64,
-          "status": "unavailable",
-          "detail": "Zoning lookup unavailable – jurisdiction unknown · overlays: none mapped; overlay layers unavailable: shoreline, channel_migration, channel_migration, aquifer_recharge, wetland, wetland_buffer, wetland_buffer, airport, airport_height",
+          "ms": 1269,
+          "status": "ok",
+          "detail": "R-1 (City of Cheney) · overlays: Critical aquifer recharge area: moderate susceptibility; Planned Unit Development overlay: PUD (R-1)",
           "values": {
-            "code": null,
-            "jurisdiction": "Jurisdiction unknown",
+            "code": "R-1",
+            "jurisdiction": "City of Cheney",
             "countyStatus": "official_adapter",
-            "zoningStatus": "unavailable",
+            "zoningStatus": "gis_match",
             "allowedBuildings": null,
-            "permitHistoryStatus": "unavailable",
+            "permitHistoryStatus": "none",
             "source": "primary",
             "sourceAsOf": null,
-            "overlays": [],
-            "overlayTypes": [],
-            "overlaysUnavailable": [
-              "shoreline",
-              "channel_migration",
-              "channel_migration",
+            "overlays": [
+              "Critical aquifer recharge area: moderate susceptibility",
+              "Planned Unit Development overlay: PUD (R-1)"
+            ],
+            "overlayTypes": [
               "aquifer_recharge",
-              "wetland",
-              "wetland_buffer",
-              "wetland_buffer",
-              "airport",
-              "airport_height"
-            ]
-          },
-          "mismatches": [
-            {
-              "key": "zoning.code",
-              "layer": "zoning",
-              "expected": "R-1",
-              "actual": null
-            },
-            {
-              "key": "zoning.jurisdiction",
-              "layer": "zoning",
-              "expected": "City of Cheney",
-              "actual": "Jurisdiction unknown"
-            }
-          ]
+              "planned_unit_development"
+            ],
+            "overlaysUnavailable": []
+          }
         },
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 319,
+          "ms": 335,
           "status": "ok",
-          "detail": "water likely (City of Cheney) 6 m; sewer likely (City of Cheney) 9 m",
+          "detail": "water served (City of Cheney) 6 m; sewer served (City of Cheney) 9 m",
           "values": {
-            "water": "likely",
-            "sewer": "likely",
+            "water": "served",
+            "sewer": "served",
             "waterProvider": "City of Cheney",
             "sewerProvider": "City of Cheney",
             "waterProviders": [
@@ -734,32 +623,29 @@
             "sewerPublic": true,
             "waterDistanceM": 6,
             "sewerDistanceM": 9,
-            "failedLayers": [
-              "spokane-water-districts",
-              "spokane-jurisdiction"
-            ]
+            "failedLayers": []
           }
         },
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6042,
+          "ms": 20501,
           "status": "ok",
-          "detail": "favorable (Cheney ashy silt loam, 0 to 8 percent slopes)",
+          "detail": "favorable (Cheney ashy silt loam, 0 to 8 percent slopes) [backup: Esri SSURGO copy; USDA Soil Data Access unavailable]",
           "values": {
             "feasibility": "favorable",
             "mapUnit": "Cheney ashy silt loam, 0 to 8 percent slopes",
             "hydrologicGroup": "B",
             "drainage": "Well drained",
             "soilSlopePct": 3,
-            "source": "USDA NRCS Soil Data Access",
-            "backup": false
+            "source": "USDA SSURGO via Esri Living Atlas (backup; USDA Soil Data Access unavailable)",
+            "backup": true
           }
         },
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6042,
+          "ms": 20501,
           "status": "ok",
           "detail": "avg grade 0%, max 0%",
           "values": {
@@ -772,7 +658,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 120,
+          "ms": 259,
           "status": "ok",
           "detail": "No existing well match found",
           "values": {
@@ -784,33 +670,39 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 29,
-          "status": "error",
-          "detail": "Spokane County Assessor returned 403",
-          "values": {},
-          "mismatches": [
-            {
-              "key": "assessment.propertyClass",
-              "layer": "assessment",
-              "expected": "11",
-              "actual": null
-            }
-          ]
+          "ms": 225,
+          "status": "ok",
+          "detail": "assessed $401,500, class 11 Single Unit, no tax amount",
+          "values": {
+            "assessedValue": 401500,
+            "landValue": 100000,
+            "improvementValue": 301500,
+            "taxPresent": false,
+            "netValue": 401500,
+            "homeownerExemption": null,
+            "taxYear": 2027,
+            "propertyClass": "11",
+            "propertyClassDescription": "Single Unit",
+            "source": "Spokane County Assessor (assessor parcel table, Spokane County GIS)"
+          }
         },
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 43,
-          "status": "unavailable",
-          "detail": "unavailable: The county tax site did not answer automated lookups. Open the tax bill on the county site.",
+          "ms": 2037,
+          "status": "ok",
+          "detail": "billed 2026 tax $4,141.86",
           "values": {
-            "taxStatus": "unavailable"
+            "taxTotal": 4141.86,
+            "taxYear": 2026,
+            "taxBasis": "billed",
+            "taxSource": "Spokane County Treasurer (SCOUT property summary)"
           }
         },
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 1009,
+          "ms": 656,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -822,7 +714,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1525,
+          "ms": 1532,
           "status": "ok",
           "detail": "CITY OF CHENEY - (WA)",
           "values": {
@@ -833,17 +725,19 @@
           }
         },
         "zoningRules": {
+          "route": "/api/zoning-rules",
+          "httpStatus": 200,
+          "ms": 32,
           "status": "unavailable",
-          "detail": "not requested: no zoning code returned (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null
+          "detail": "zone_not_mapped",
+          "values": {
+            "status": "zone_not_mapped"
+          }
         },
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6044,
+          "ms": 6063,
           "status": "ok",
           "detail": "16 cells, avg 0%",
           "values": {
@@ -854,26 +748,7 @@
           }
         }
       },
-      "mismatches": [
-        {
-          "key": "zoning.code",
-          "layer": "zoning",
-          "expected": "R-1",
-          "actual": null
-        },
-        {
-          "key": "zoning.jurisdiction",
-          "layer": "zoning",
-          "expected": "City of Cheney",
-          "actual": "Jurisdiction unknown"
-        },
-        {
-          "key": "assessment.propertyClass",
-          "layer": "assessment",
-          "expected": "11",
-          "actual": null
-        }
-      ]
+      "mismatches": []
     },
     {
       "parcelId": "57344.0125",
@@ -881,24 +756,23 @@
       "why": "Small unincorporated lot with a FEMA high-risk zone and mapped NWI wetlands (picked by discovery 2026-11-02, seed 42). Zoning RCV Rural Conservation from Spokane County (https://gismo.spokanecounty.org/arcgis/rest/services/SCOUT/ZoningLookup/MapServer/3/query?f=json&geometry=-117.095636,47.787979&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ZONECLASS,ZONEDESC&returnGeometry=false). Flood AE (SFHA) and X on the parcel outline from FEMA NFHL (https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28/query, geometryType=esriGeometryPolygon with the statewide parcel outline, outFields=FLD_ZONE,SFHA_TF; DFIRM 53063C). Checked 2026-11-02. Assessor property class 91 Vacant Land hand-checked 2026-11-10 on the county's SCOUT page (https://cp.spokanecounty.org/SCOUT/propertyinformation/Summary.aspx?PID=57344.0125, Parcel Class) and the assessor parcel table (https://gismo.spokanecounty.org/arcgis/rest/services/ISDSDE/LandCapacityAnalysis/MapServer/0/query?f=json&where=PID_NUM%3D%2757344.0125%27&outFields=PID_NUM,prop_use_code,prop_use_desc&returnGeometry=false); a tax category, not zoning.",
       "layers": {
         "parcel": {
-          "route": "/api/arcgis",
+          "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 1776,
+          "ms": 512,
           "status": "ok",
-          "detail": "parcel 57344.0125, 0.45 ac (mapped)",
+          "detail": "parcel 57344.0125, 0.35 ac",
           "values": {
             "parcelId": "57344.0125",
-            "acres": 0.45,
+            "acres": 0.35,
             "address": "14324 N MEADOW LN, NEWMAN LAKE",
             "lat": 47.787979,
-            "lon": -117.095636,
-            "acresSource": "mapped outline"
+            "lon": -117.095636
           }
         },
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 145,
+          "ms": 152,
           "status": "ok",
           "detail": "193 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -911,7 +785,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 347,
+          "ms": 250,
           "status": "ok",
           "detail": "INLAND POWER & LIGHT COMPANY; AVISTA CORP; BONNEVILLE POWER ADMINISTRATION",
           "values": {
@@ -925,7 +799,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 231,
+          "ms": 155,
           "status": "ok",
           "detail": "high-risk zone (AE, X) (via FEMA NFHL)",
           "values": {
@@ -944,7 +818,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 642,
+          "ms": 266,
           "status": "ok",
           "detail": "1 NWI feature(s)",
           "values": {
@@ -956,56 +830,41 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 64,
-          "status": "unavailable",
-          "detail": "Zoning lookup unavailable – jurisdiction unknown · overlays: none mapped; overlay layers unavailable: shoreline, channel_migration, channel_migration, aquifer_recharge, wetland, wetland_buffer, wetland_buffer, airport, airport_height",
+          "ms": 784,
+          "status": "ok",
+          "detail": "RCV (Spokane County) · overlays: Shoreline designation: Rural Conservancy; Critical aquifer recharge area: low susceptibility; Mapped wetland buffer: 190 foot buffer; Mapped wetland buffer: 250 foot buffer",
           "values": {
-            "code": null,
-            "jurisdiction": "Jurisdiction unknown",
+            "code": "RCV",
+            "jurisdiction": "Spokane County",
             "countyStatus": "official_adapter",
-            "zoningStatus": "unavailable",
+            "zoningStatus": "gis_match",
             "allowedBuildings": null,
-            "permitHistoryStatus": "unavailable",
+            "permitHistoryStatus": "none",
             "source": "primary",
             "sourceAsOf": null,
-            "overlays": [],
-            "overlayTypes": [],
-            "overlaysUnavailable": [
+            "overlays": [
+              "Shoreline designation: Rural Conservancy",
+              "Critical aquifer recharge area: low susceptibility",
+              "Mapped wetland buffer: 190 foot buffer",
+              "Mapped wetland buffer: 250 foot buffer"
+            ],
+            "overlayTypes": [
               "shoreline",
-              "channel_migration",
-              "channel_migration",
               "aquifer_recharge",
-              "wetland",
-              "wetland_buffer",
-              "wetland_buffer",
-              "airport",
-              "airport_height"
-            ]
-          },
-          "mismatches": [
-            {
-              "key": "zoning.code",
-              "layer": "zoning",
-              "expected": "RCV",
-              "actual": null
-            },
-            {
-              "key": "zoning.jurisdiction",
-              "layer": "zoning",
-              "expected": "Spokane County",
-              "actual": "Jurisdiction unknown"
-            }
-          ]
+              "wetland_buffer"
+            ],
+            "overlaysUnavailable": []
+          }
         },
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 192,
-          "status": "unavailable",
-          "detail": "water likely (Moab Irrigation Dist #20); sewer unavailable",
+          "ms": 338,
+          "status": "ok",
+          "detail": "water likely (Moab Irrigation Dist #20); sewer not_found",
           "values": {
             "water": "likely",
-            "sewer": "unavailable",
+            "sewer": "not_found",
             "waterProvider": "Moab Irrigation Dist #20",
             "sewerProvider": null,
             "waterProviders": [
@@ -1016,16 +875,13 @@
             "sewerPublic": false,
             "waterDistanceM": null,
             "sewerDistanceM": null,
-            "failedLayers": [
-              "spokane-water-districts",
-              "spokane-jurisdiction"
-            ]
+            "failedLayers": []
           }
         },
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6022,
+          "ms": 6043,
           "status": "ok",
           "detail": "favorable (Bouldercreek ashy silt loam, moist, 3 to 15 percent slopes)",
           "values": {
@@ -1041,7 +897,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6022,
+          "ms": 6043,
           "status": "ok",
           "detail": "avg grade 16%, max 27.9%",
           "values": {
@@ -1054,45 +910,51 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 127,
+          "ms": 185,
           "status": "ok",
           "detail": "No existing well match found",
           "values": {
             "status": "no_match",
             "confidence": "Low",
-            "score": 0
+            "score": 25
           }
         },
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 28,
-          "status": "error",
-          "detail": "Spokane County Assessor returned 403",
-          "values": {},
-          "mismatches": [
-            {
-              "key": "assessment.propertyClass",
-              "layer": "assessment",
-              "expected": "91",
-              "actual": null
-            }
-          ]
+          "ms": 215,
+          "status": "ok",
+          "detail": "assessed $387,870, class 91 Vacant Land, no tax amount",
+          "values": {
+            "assessedValue": 387870,
+            "landValue": 387870,
+            "improvementValue": 0,
+            "taxPresent": false,
+            "netValue": 387870,
+            "homeownerExemption": null,
+            "taxYear": 2027,
+            "propertyClass": "91",
+            "propertyClassDescription": "Vacant Land",
+            "source": "Spokane County Assessor (assessor parcel table, Spokane County GIS)"
+          }
         },
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 25,
-          "status": "unavailable",
-          "detail": "unavailable: The county tax site did not answer automated lookups. Open the tax bill on the county site.",
+          "ms": 1470,
+          "status": "ok",
+          "detail": "billed 2026 tax $3,864.93",
           "values": {
-            "taxStatus": "unavailable"
+            "taxTotal": 3864.93,
+            "taxYear": 2026,
+            "taxBasis": "billed",
+            "taxSource": "Spokane County Treasurer (SCOUT property summary)"
           }
         },
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 725,
+          "ms": 640,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -1115,17 +977,21 @@
           }
         },
         "zoningRules": {
-          "status": "unavailable",
-          "detail": "not requested: no zoning code returned (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null
+          "route": "/api/zoning-rules",
+          "httpStatus": 200,
+          "ms": 19,
+          "status": "ok",
+          "detail": "RCV: Rural (10 uses)",
+          "values": {
+            "code": "RCV",
+            "family": "Rural",
+            "useCount": 10
+          }
         },
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6045,
+          "ms": 6023,
           "status": "ok",
           "detail": "16 cells, avg 16.2%",
           "values": {
@@ -1136,26 +1002,7 @@
           }
         }
       },
-      "mismatches": [
-        {
-          "key": "zoning.code",
-          "layer": "zoning",
-          "expected": "RCV",
-          "actual": null
-        },
-        {
-          "key": "zoning.jurisdiction",
-          "layer": "zoning",
-          "expected": "Spokane County",
-          "actual": "Jurisdiction unknown"
-        },
-        {
-          "key": "assessment.propertyClass",
-          "layer": "assessment",
-          "expected": "91",
-          "actual": null
-        }
-      ]
+      "mismatches": []
     },
     {
       "parcelId": "43341.0110",
@@ -1163,24 +1010,23 @@
       "why": "Unincorporated 1-5 ac parcel with mapped wetlands (picked by discovery 2026-11-02, seed 42). Zoning LTA Large Tract Agricultural from Spokane County (https://gismo.spokanecounty.org/arcgis/rest/services/SCOUT/ZoningLookup/MapServer/3/query?f=json&geometry=-117.217847,47.448652&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ZONECLASS,ZONEDESC&returnGeometry=false). FEMA NFHL MapServer/28 on the parcel outline: zone X only. Checked 2026-11-02. Only flood.high is expected: when NFHL doesn't answer, the Esri fallback holds high/moderate-risk zones only and returns no X. Public water/sewer hand-checked 2026-11-09 (read-only queries of the layers themselves, not through AcresX): no DOH service area or Spokane County water district at the point, no city or county sewer main within 300 m, unincorporated. Assessor property class 11 Single Unit hand-checked 2026-11-10 on the county's SCOUT page (https://cp.spokanecounty.org/SCOUT/propertyinformation/Summary.aspx?PID=43341.0110, Parcel Class) and the assessor parcel table (https://gismo.spokanecounty.org/arcgis/rest/services/ISDSDE/LandCapacityAnalysis/MapServer/0/query?f=json&where=PID_NUM%3D%2743341.0110%27&outFields=PID_NUM,prop_use_code,prop_use_desc&returnGeometry=false); a tax category, not zoning.",
       "layers": {
         "parcel": {
-          "route": "/api/arcgis",
+          "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 2019,
+          "ms": 526,
           "status": "ok",
-          "detail": "parcel 43341.0110, 1.5 ac (mapped)",
+          "detail": "parcel 43341.0110, 1.5 ac",
           "values": {
             "parcelId": "43341.0110",
             "acres": 1.5,
             "address": "22522 S DARKNELL RD, SPOKANE",
             "lat": 47.448652,
-            "lon": -117.217847,
-            "acresSource": "mapped outline"
+            "lon": -117.217847
           }
         },
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 172,
+          "ms": 417,
           "status": "ok",
           "detail": "39 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -1193,7 +1039,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 391,
+          "ms": 599,
           "status": "ok",
           "detail": "AVISTA CORP; INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION",
           "values": {
@@ -1207,7 +1053,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 1208,
+          "ms": 165,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -1225,7 +1071,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 1023,
+          "ms": 226,
           "status": "ok",
           "detail": "1 NWI feature(s)",
           "values": {
@@ -1237,56 +1083,36 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 67,
-          "status": "unavailable",
-          "detail": "Zoning lookup unavailable – jurisdiction unknown · overlays: none mapped; overlay layers unavailable: shoreline, channel_migration, channel_migration, aquifer_recharge, wetland, wetland_buffer, wetland_buffer, airport, airport_height",
+          "ms": 762,
+          "status": "ok",
+          "detail": "LTA (Spokane County) · overlays: Critical aquifer recharge area: low susceptibility",
           "values": {
-            "code": null,
-            "jurisdiction": "Jurisdiction unknown",
+            "code": "LTA",
+            "jurisdiction": "Spokane County",
             "countyStatus": "official_adapter",
-            "zoningStatus": "unavailable",
+            "zoningStatus": "gis_match",
             "allowedBuildings": null,
-            "permitHistoryStatus": "unavailable",
+            "permitHistoryStatus": "none",
             "source": "primary",
             "sourceAsOf": null,
-            "overlays": [],
-            "overlayTypes": [],
-            "overlaysUnavailable": [
-              "shoreline",
-              "channel_migration",
-              "channel_migration",
-              "aquifer_recharge",
-              "wetland",
-              "wetland_buffer",
-              "wetland_buffer",
-              "airport",
-              "airport_height"
-            ]
-          },
-          "mismatches": [
-            {
-              "key": "zoning.code",
-              "layer": "zoning",
-              "expected": "LTA",
-              "actual": null
-            },
-            {
-              "key": "zoning.jurisdiction",
-              "layer": "zoning",
-              "expected": "Spokane County",
-              "actual": "Jurisdiction unknown"
-            }
-          ]
+            "overlays": [
+              "Critical aquifer recharge area: low susceptibility"
+            ],
+            "overlayTypes": [
+              "aquifer_recharge"
+            ],
+            "overlaysUnavailable": []
+          }
         },
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 305,
-          "status": "unavailable",
-          "detail": "water unavailable; sewer unavailable",
+          "ms": 680,
+          "status": "ok",
+          "detail": "water not_found; sewer not_found",
           "values": {
-            "water": "unavailable",
-            "sewer": "unavailable",
+            "water": "not_found",
+            "sewer": "not_found",
             "waterProvider": null,
             "sewerProvider": null,
             "waterProviders": [],
@@ -1295,30 +1121,13 @@
             "sewerPublic": false,
             "waterDistanceM": null,
             "sewerDistanceM": null,
-            "failedLayers": [
-              "spokane-water-districts",
-              "spokane-jurisdiction"
-            ]
-          },
-          "mismatches": [
-            {
-              "key": "publicUtilities.water",
-              "layer": "publicUtilities",
-              "expected": "not_found",
-              "actual": "unavailable"
-            },
-            {
-              "key": "publicUtilities.sewer",
-              "layer": "publicUtilities",
-              "expected": "not_found",
-              "actual": "unavailable"
-            }
-          ]
+            "failedLayers": []
+          }
         },
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6046,
+          "ms": 6042,
           "status": "ok",
           "detail": "moderate (Glenrose ashy silt loam, 8 to 25 percent slopes)",
           "values": {
@@ -1334,7 +1143,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6046,
+          "ms": 6042,
           "status": "ok",
           "detail": "avg grade 3.5%, max 7.5%",
           "values": {
@@ -1347,7 +1156,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 153,
+          "ms": 214,
           "status": "ok",
           "detail": "Possible well association",
           "values": {
@@ -1359,25 +1168,28 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 50,
-          "status": "error",
-          "detail": "Spokane County Assessor returned 403",
-          "values": {},
-          "mismatches": [
-            {
-              "key": "assessment.propertyClass",
-              "layer": "assessment",
-              "expected": "11",
-              "actual": null
-            }
-          ]
+          "ms": 237,
+          "status": "ok",
+          "detail": "assessed $382,790, class 11 Single Unit, no tax amount",
+          "values": {
+            "assessedValue": 382790,
+            "landValue": 99990,
+            "improvementValue": 282800,
+            "taxPresent": false,
+            "netValue": 382790,
+            "homeownerExemption": null,
+            "taxYear": 2027,
+            "propertyClass": "11",
+            "propertyClassDescription": "Single Unit",
+            "source": "Spokane County Assessor (assessor parcel table, Spokane County GIS)"
+          }
         },
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 36,
+          "ms": 2249,
           "status": "unavailable",
-          "detail": "unavailable: The county tax site did not answer automated lookups. Open the tax bill on the county site.",
+          "detail": "unavailable: property tax not available",
           "values": {
             "taxStatus": "unavailable"
           }
@@ -1385,7 +1197,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 1026,
+          "ms": 945,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -1397,7 +1209,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1550,
+          "ms": 1531,
           "status": "ok",
           "detail": "AVISTA CORP, ~48 ft to mapped power",
           "values": {
@@ -1408,17 +1220,21 @@
           }
         },
         "zoningRules": {
-          "status": "unavailable",
-          "detail": "not requested: no zoning code returned (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null
+          "route": "/api/zoning-rules",
+          "httpStatus": 200,
+          "ms": 20,
+          "status": "ok",
+          "detail": "LTA: Resource Lands (8 uses)",
+          "values": {
+            "code": "LTA",
+            "family": "Resource Lands",
+            "useCount": 8
+          }
         },
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6022,
+          "ms": 6027,
           "status": "ok",
           "detail": "16 cells, avg 3.3%",
           "values": {
@@ -1429,38 +1245,7 @@
           }
         }
       },
-      "mismatches": [
-        {
-          "key": "zoning.code",
-          "layer": "zoning",
-          "expected": "LTA",
-          "actual": null
-        },
-        {
-          "key": "zoning.jurisdiction",
-          "layer": "zoning",
-          "expected": "Spokane County",
-          "actual": "Jurisdiction unknown"
-        },
-        {
-          "key": "publicUtilities.water",
-          "layer": "publicUtilities",
-          "expected": "not_found",
-          "actual": "unavailable"
-        },
-        {
-          "key": "publicUtilities.sewer",
-          "layer": "publicUtilities",
-          "expected": "not_found",
-          "actual": "unavailable"
-        },
-        {
-          "key": "assessment.propertyClass",
-          "layer": "assessment",
-          "expected": "11",
-          "actual": null
-        }
-      ]
+      "mismatches": []
     },
     {
       "parcelId": "47071.9003",
@@ -1468,24 +1253,23 @@
       "why": "Unincorporated 1-5 ac parcel (picked by discovery 2026-11-02, seed 42; its lookup timed out in that run). County zoning RT Rural Traditional at the centroid (-117.293144,47.859658). Public water/sewer hand-checked 2026-11-10 (read-only queries of the layers themselves): WA DOH service area WHITWORTH WATER DISTRICT 2 (Group A, Comm, Active) and Spokane County DistrictLookup/MapServer/6 Whitworth Water District #2 at the point, unincorporated (PermittingLookup/0 Spokane County), no city or county sewer main within 300 m. A district polygon outside city limits is likely, not served. Assessor property class 18 Other Residential hand-checked 2026-11-10 on the county's SCOUT page (https://cp.spokanecounty.org/SCOUT/propertyinformation/Summary.aspx?PID=47071.9003, Parcel Class) and the assessor parcel table (https://gismo.spokanecounty.org/arcgis/rest/services/ISDSDE/LandCapacityAnalysis/MapServer/0/query?f=json&where=PID_NUM%3D%2747071.9003%27&outFields=PID_NUM,prop_use_code,prop_use_desc&returnGeometry=false); a tax category, not zoning.",
       "layers": {
         "parcel": {
-          "route": "/api/arcgis",
+          "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 1997,
+          "ms": 310,
           "status": "ok",
-          "detail": "parcel 47071.9003, 2.32 ac (mapped)",
+          "detail": "parcel 47071.9003, 2.27 ac",
           "values": {
             "parcelId": "47071.9003",
-            "acres": 2.32,
+            "acres": 2.27,
             "address": "8316 E BIG MEADOWS RD, CHATTAROY, 99003",
             "lat": 47.859658,
-            "lon": -117.293144,
-            "acresSource": "mapped outline"
+            "lon": -117.293143
           }
         },
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 147,
+          "ms": 151,
           "status": "ok",
           "detail": "232 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -1498,7 +1282,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 392,
+          "ms": 208,
           "status": "ok",
           "detail": "INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION",
           "values": {
@@ -1511,7 +1295,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 134,
+          "ms": 117,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -1529,7 +1313,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 148,
+          "ms": 100,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -1541,45 +1325,40 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 60,
-          "status": "unavailable",
-          "detail": "Zoning lookup unavailable – jurisdiction unknown · overlays: none mapped; overlay layers unavailable: shoreline, channel_migration, channel_migration, aquifer_recharge, wetland, wetland_buffer, wetland_buffer, airport, airport_height",
+          "ms": 562,
+          "status": "ok",
+          "detail": "RT (Spokane County) · overlays: Critical aquifer recharge area: moderate susceptibility",
           "values": {
-            "code": null,
-            "jurisdiction": "Jurisdiction unknown",
+            "code": "RT",
+            "jurisdiction": "Spokane County",
             "countyStatus": "official_adapter",
-            "zoningStatus": "unavailable",
+            "zoningStatus": "gis_match",
             "allowedBuildings": null,
-            "permitHistoryStatus": "unavailable",
+            "permitHistoryStatus": "none",
             "source": "primary",
             "sourceAsOf": null,
-            "overlays": [],
-            "overlayTypes": [],
-            "overlaysUnavailable": [
-              "shoreline",
-              "channel_migration",
-              "channel_migration",
-              "aquifer_recharge",
-              "wetland",
-              "wetland_buffer",
-              "wetland_buffer",
-              "airport",
-              "airport_height"
-            ]
+            "overlays": [
+              "Critical aquifer recharge area: moderate susceptibility"
+            ],
+            "overlayTypes": [
+              "aquifer_recharge"
+            ],
+            "overlaysUnavailable": []
           }
         },
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 355,
-          "status": "unavailable",
-          "detail": "water likely (Whitworth Water District 2); sewer unavailable",
+          "ms": 302,
+          "status": "ok",
+          "detail": "water likely (Whitworth Water District #2); sewer not_found",
           "values": {
             "water": "likely",
-            "sewer": "unavailable",
-            "waterProvider": "Whitworth Water District 2",
+            "sewer": "not_found",
+            "waterProvider": "Whitworth Water District #2",
             "sewerProvider": null,
             "waterProviders": [
+              "Whitworth Water District #2",
               "Whitworth Water District 2"
             ],
             "sewerProviders": [],
@@ -1587,32 +1366,13 @@
             "sewerPublic": false,
             "waterDistanceM": null,
             "sewerDistanceM": null,
-            "failedLayers": [
-              "spokane-water-districts",
-              "spokane-jurisdiction"
-            ]
-          },
-          "mismatches": [
-            {
-              "key": "publicUtilities.waterProviders",
-              "layer": "publicUtilities",
-              "expected": "Whitworth Water District #2",
-              "actual": [
-                "Whitworth Water District 2"
-              ]
-            },
-            {
-              "key": "publicUtilities.sewer",
-              "layer": "publicUtilities",
-              "expected": "not_found",
-              "actual": "unavailable"
-            }
-          ]
+            "failedLayers": []
+          }
         },
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6021,
+          "ms": 6020,
           "status": "ok",
           "detail": "moderate (Lenz-Spokane complex, 3 to 15 percent slopes)",
           "values": {
@@ -1628,11 +1388,11 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6021,
+          "ms": 6020,
           "status": "ok",
-          "detail": "avg grade 11.9%, max 26.8%",
+          "detail": "avg grade 11.8%, max 26.8%",
           "values": {
-            "gradePct": 11.9,
+            "gradePct": 11.8,
             "maxGradePct": 26.8,
             "reliefFt": 32,
             "sampleCount": 9
@@ -1641,45 +1401,51 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 132,
+          "ms": 250,
           "status": "ok",
           "detail": "No existing well match found",
           "values": {
             "status": "no_match",
             "confidence": "Low",
-            "score": 0
+            "score": 25
           }
         },
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 40,
-          "status": "error",
-          "detail": "Spokane County Assessor returned 403",
-          "values": {},
-          "mismatches": [
-            {
-              "key": "assessment.propertyClass",
-              "layer": "assessment",
-              "expected": "18",
-              "actual": null
-            }
-          ]
+          "ms": 206,
+          "status": "ok",
+          "detail": "assessed $247,350, class 18 Other Residential, no tax amount",
+          "values": {
+            "assessedValue": 247350,
+            "landValue": 114050,
+            "improvementValue": 133300,
+            "taxPresent": false,
+            "netValue": 247350,
+            "homeownerExemption": null,
+            "taxYear": 2027,
+            "propertyClass": "18",
+            "propertyClassDescription": "Other Residential",
+            "source": "Spokane County Assessor (assessor parcel table, Spokane County GIS)"
+          }
         },
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 34,
-          "status": "unavailable",
-          "detail": "unavailable: The county tax site did not answer automated lookups. Open the tax bill on the county site.",
+          "ms": 1763,
+          "status": "ok",
+          "detail": "billed 2026 tax $2,459.95",
           "values": {
-            "taxStatus": "unavailable"
+            "taxTotal": 2459.95,
+            "taxYear": 2026,
+            "taxBasis": "billed",
+            "taxSource": "Spokane County Treasurer (SCOUT property summary)"
           }
         },
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 1059,
+          "ms": 580,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -1691,7 +1457,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1524,
+          "ms": 1527,
           "status": "ok",
           "detail": "INLAND POWER & LIGHT COMPANY",
           "values": {
@@ -1702,17 +1468,21 @@
           }
         },
         "zoningRules": {
-          "status": "unavailable",
-          "detail": "not requested: no zoning code returned (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null
+          "route": "/api/zoning-rules",
+          "httpStatus": 200,
+          "ms": 14,
+          "status": "ok",
+          "detail": "RT: Rural (10 uses)",
+          "values": {
+            "code": "RT",
+            "family": "Rural",
+            "useCount": 10
+          }
         },
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6019,
+          "ms": 6020,
           "status": "ok",
           "detail": "16 cells, avg 10.8%",
           "values": {
@@ -1723,28 +1493,7 @@
           }
         }
       },
-      "mismatches": [
-        {
-          "key": "publicUtilities.waterProviders",
-          "layer": "publicUtilities",
-          "expected": "Whitworth Water District #2",
-          "actual": [
-            "Whitworth Water District 2"
-          ]
-        },
-        {
-          "key": "publicUtilities.sewer",
-          "layer": "publicUtilities",
-          "expected": "not_found",
-          "actual": "unavailable"
-        },
-        {
-          "key": "assessment.propertyClass",
-          "layer": "assessment",
-          "expected": "18",
-          "actual": null
-        }
-      ]
+      "mismatches": []
     },
     {
       "parcelId": "46301.9025",
@@ -1752,24 +1501,23 @@
       "why": "Unincorporated 1-5 ac parcel with a blank situs city (picked by discovery 2026-11-02, seed 42). Assessor property class 85 Mining hand-checked 2026-11-10 on the county's SCOUT page (https://cp.spokanecounty.org/SCOUT/propertyinformation/Summary.aspx?PID=46301.9025, Parcel Class) and the assessor parcel table (https://gismo.spokanecounty.org/arcgis/rest/services/ISDSDE/LandCapacityAnalysis/MapServer/0/query?f=json&where=PID_NUM%3D%2746301.9025%27&outFields=PID_NUM,prop_use_code,prop_use_desc&returnGeometry=false); a tax category, not zoning.",
       "layers": {
         "parcel": {
-          "route": "/api/arcgis",
+          "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 2374,
+          "ms": 473,
           "status": "ok",
-          "detail": "parcel 46301.9025, 4.61 ac (mapped)",
+          "detail": "parcel 46301.9025, 4.58 ac",
           "values": {
             "parcelId": "46301.9025",
-            "acres": 4.61,
+            "acres": 4.58,
             "address": null,
             "lat": 47.728449,
-            "lon": -117.28887,
-            "acresSource": "mapped outline"
+            "lon": -117.288869
           }
         },
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 213,
+          "ms": 149,
           "status": "ok",
           "detail": "310 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -1782,7 +1530,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 531,
+          "ms": 244,
           "status": "ok",
           "detail": "INLAND POWER & LIGHT COMPANY; AVISTA CORP; BONNEVILLE POWER ADMINISTRATION",
           "values": {
@@ -1796,7 +1544,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 324,
+          "ms": 153,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -1814,7 +1562,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 256,
+          "ms": 186,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -1826,42 +1574,36 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 119,
-          "status": "unavailable",
-          "detail": "Zoning lookup unavailable – jurisdiction unknown · overlays: none mapped; overlay layers unavailable: shoreline, channel_migration, channel_migration, aquifer_recharge, wetland, wetland_buffer, wetland_buffer, airport, airport_height",
+          "ms": 851,
+          "status": "ok",
+          "detail": "RCV (Spokane County) · overlays: Critical aquifer recharge area: low susceptibility",
           "values": {
-            "code": null,
-            "jurisdiction": "Jurisdiction unknown",
+            "code": "RCV",
+            "jurisdiction": "Spokane County",
             "countyStatus": "official_adapter",
-            "zoningStatus": "unavailable",
+            "zoningStatus": "gis_match",
             "allowedBuildings": null,
-            "permitHistoryStatus": "unavailable",
+            "permitHistoryStatus": "none",
             "source": "primary",
             "sourceAsOf": null,
-            "overlays": [],
-            "overlayTypes": [],
-            "overlaysUnavailable": [
-              "shoreline",
-              "channel_migration",
-              "channel_migration",
-              "aquifer_recharge",
-              "wetland",
-              "wetland_buffer",
-              "wetland_buffer",
-              "airport",
-              "airport_height"
-            ]
+            "overlays": [
+              "Critical aquifer recharge area: low susceptibility"
+            ],
+            "overlayTypes": [
+              "aquifer_recharge"
+            ],
+            "overlaysUnavailable": []
           }
         },
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 289,
-          "status": "unavailable",
-          "detail": "water likely (Pasadena Park Irr Dist 17); sewer unavailable",
+          "ms": 362,
+          "status": "ok",
+          "detail": "water likely (Pasadena Park Irr Dist 17); sewer not_found",
           "values": {
             "water": "likely",
-            "sewer": "unavailable",
+            "sewer": "not_found",
             "waterProvider": "Pasadena Park Irr Dist 17",
             "sewerProvider": null,
             "waterProviders": [
@@ -1872,16 +1614,13 @@
             "sewerPublic": false,
             "waterDistanceM": null,
             "sewerDistanceM": null,
-            "failedLayers": [
-              "spokane-water-districts",
-              "spokane-jurisdiction"
-            ]
+            "failedLayers": []
           }
         },
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6060,
+          "ms": 6027,
           "status": "ok",
           "detail": "favorable (Scrabblers ashy fine sandy loam, 3 to 8 percent slopes)",
           "values": {
@@ -1897,7 +1636,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6060,
+          "ms": 6027,
           "status": "ok",
           "detail": "avg grade 5.3%, max 17.7%",
           "values": {
@@ -1910,45 +1649,51 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 144,
+          "ms": 216,
           "status": "ok",
           "detail": "No existing well match found",
           "values": {
             "status": "no_match",
             "confidence": "Low",
-            "score": 0
+            "score": 12
           }
         },
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 55,
-          "status": "error",
-          "detail": "Spokane County Assessor returned 403",
-          "values": {},
-          "mismatches": [
-            {
-              "key": "assessment.propertyClass",
-              "layer": "assessment",
-              "expected": "85",
-              "actual": null
-            }
-          ]
+          "ms": 223,
+          "status": "ok",
+          "detail": "assessed $199,510, class 85 Mining, no tax amount",
+          "values": {
+            "assessedValue": 199510,
+            "landValue": 199510,
+            "improvementValue": 0,
+            "taxPresent": false,
+            "netValue": 0,
+            "homeownerExemption": null,
+            "taxYear": 2027,
+            "propertyClass": "85",
+            "propertyClassDescription": "Mining",
+            "source": "Spokane County Assessor (assessor parcel table, Spokane County GIS)"
+          }
         },
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 51,
-          "status": "unavailable",
-          "detail": "unavailable: The county tax site did not answer automated lookups. Open the tax bill on the county site.",
+          "ms": 1432,
+          "status": "ok",
+          "detail": "billed 2026 tax $23.50",
           "values": {
-            "taxStatus": "unavailable"
+            "taxTotal": 23.5,
+            "taxYear": 2026,
+            "taxBasis": "billed",
+            "taxSource": "Spokane County Treasurer (SCOUT property summary)"
           }
         },
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 1137,
+          "ms": 674,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -1960,7 +1705,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1548,
+          "ms": 1536,
           "status": "ok",
           "detail": "INLAND POWER & LIGHT COMPANY",
           "values": {
@@ -1971,17 +1716,21 @@
           }
         },
         "zoningRules": {
-          "status": "unavailable",
-          "detail": "not requested: no zoning code returned (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null
+          "route": "/api/zoning-rules",
+          "httpStatus": 200,
+          "ms": 20,
+          "status": "ok",
+          "detail": "RCV: Rural (10 uses)",
+          "values": {
+            "code": "RCV",
+            "family": "Rural",
+            "useCount": 10
+          }
         },
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6063,
+          "ms": 6030,
           "status": "ok",
           "detail": "16 cells, avg 6.8%",
           "values": {
@@ -1992,14 +1741,7 @@
           }
         }
       },
-      "mismatches": [
-        {
-          "key": "assessment.propertyClass",
-          "layer": "assessment",
-          "expected": "85",
-          "actual": null
-        }
-      ]
+      "mismatches": []
     },
     {
       "parcelId": "57302.9016",
@@ -2007,24 +1749,23 @@
       "why": "Unincorporated 5-40 ac parcel with mapped wetlands (picked by discovery 2026-11-02, seed 42). Zoning RCV from Spokane County (https://gismo.spokanecounty.org/arcgis/rest/services/SCOUT/ZoningLookup/MapServer/3/query?f=json&geometry=-117.173978,47.813929&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ZONECLASS,ZONEDESC&returnGeometry=false). FEMA NFHL MapServer/28 on the parcel outline: zone X only. Checked 2026-11-02. Only flood.high is expected: on 2026-11-02 NFHL didn't answer for this parcel and the Esri fallback (high/moderate-risk zones only) returned no zones. Assessor property class 18 Other Residential hand-checked 2026-11-10 on the county's SCOUT page (https://cp.spokanecounty.org/SCOUT/propertyinformation/Summary.aspx?PID=57302.9016, Parcel Class) and the assessor parcel table (https://gismo.spokanecounty.org/arcgis/rest/services/ISDSDE/LandCapacityAnalysis/MapServer/0/query?f=json&where=PID_NUM%3D%2757302.9016%27&outFields=PID_NUM,prop_use_code,prop_use_desc&returnGeometry=false); a tax category, not zoning.",
       "layers": {
         "parcel": {
-          "route": "/api/arcgis",
+          "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 1807,
+          "ms": 565,
           "status": "ok",
-          "detail": "parcel 57302.9016, 9.77 ac (mapped)",
+          "detail": "parcel 57302.9016, 9.77 ac",
           "values": {
             "parcelId": "57302.9016",
             "acres": 9.77,
             "address": "17238 N MOUNTAIN TOP LN, MEAD",
             "lat": 47.813929,
-            "lon": -117.173978,
-            "acresSource": "mapped outline"
+            "lon": -117.173978
           }
         },
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 134,
+          "ms": 466,
           "status": "ok",
           "detail": "181 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -2037,7 +1778,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 388,
+          "ms": 463,
           "status": "ok",
           "detail": "INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION",
           "values": {
@@ -2050,7 +1791,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 145,
+          "ms": 280,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -2068,7 +1809,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 398,
+          "ms": 235,
           "status": "ok",
           "detail": "1 NWI feature(s)",
           "values": {
@@ -2080,50 +1821,36 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 83,
-          "status": "unavailable",
-          "detail": "Zoning lookup unavailable – jurisdiction unknown · overlays: none mapped; overlay layers unavailable: shoreline, channel_migration, channel_migration, aquifer_recharge, wetland, wetland_buffer, wetland_buffer, airport, airport_height",
+          "ms": 673,
+          "status": "ok",
+          "detail": "RCV (Spokane County) · overlays: Critical aquifer recharge area: low susceptibility",
           "values": {
-            "code": null,
-            "jurisdiction": "Jurisdiction unknown",
+            "code": "RCV",
+            "jurisdiction": "Spokane County",
             "countyStatus": "official_adapter",
-            "zoningStatus": "unavailable",
+            "zoningStatus": "gis_match",
             "allowedBuildings": null,
-            "permitHistoryStatus": "unavailable",
+            "permitHistoryStatus": "none",
             "source": "primary",
             "sourceAsOf": null,
-            "overlays": [],
-            "overlayTypes": [],
-            "overlaysUnavailable": [
-              "shoreline",
-              "channel_migration",
-              "channel_migration",
-              "aquifer_recharge",
-              "wetland",
-              "wetland_buffer",
-              "wetland_buffer",
-              "airport",
-              "airport_height"
-            ]
-          },
-          "mismatches": [
-            {
-              "key": "zoning.code",
-              "layer": "zoning",
-              "expected": "RCV",
-              "actual": null
-            }
-          ]
+            "overlays": [
+              "Critical aquifer recharge area: low susceptibility"
+            ],
+            "overlayTypes": [
+              "aquifer_recharge"
+            ],
+            "overlaysUnavailable": []
+          }
         },
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 291,
-          "status": "unavailable",
-          "detail": "water unavailable; sewer unavailable",
+          "ms": 715,
+          "status": "ok",
+          "detail": "water not_found; sewer not_found",
           "values": {
-            "water": "unavailable",
-            "sewer": "unavailable",
+            "water": "not_found",
+            "sewer": "not_found",
             "waterProvider": null,
             "sewerProvider": null,
             "waterProviders": [],
@@ -2132,16 +1859,13 @@
             "sewerPublic": false,
             "waterDistanceM": null,
             "sewerDistanceM": null,
-            "failedLayers": [
-              "spokane-water-districts",
-              "spokane-jurisdiction"
-            ]
+            "failedLayers": []
           }
         },
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6022,
+          "ms": 6041,
           "status": "ok",
           "detail": "limited (Quinnamose-Micapeak complex, 30 to 55 percent slopes)",
           "values": {
@@ -2157,7 +1881,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6022,
+          "ms": 6041,
           "status": "ok",
           "detail": "avg grade 22.7%, max 39%",
           "values": {
@@ -2170,37 +1894,40 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 242,
+          "ms": 261,
           "status": "ok",
           "detail": "Likely existing well",
           "values": {
             "status": "strong_match",
             "confidence": "High",
-            "score": 80
+            "score": 100
           }
         },
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 31,
-          "status": "error",
-          "detail": "Spokane County Assessor returned 403",
-          "values": {},
-          "mismatches": [
-            {
-              "key": "assessment.propertyClass",
-              "layer": "assessment",
-              "expected": "18",
-              "actual": null
-            }
-          ]
+          "ms": 204,
+          "status": "ok",
+          "detail": "assessed $469,010, class 18 Other Residential, no tax amount",
+          "values": {
+            "assessedValue": 469010,
+            "landValue": 125010,
+            "improvementValue": 344000,
+            "taxPresent": false,
+            "netValue": 469010,
+            "homeownerExemption": null,
+            "taxYear": 2027,
+            "propertyClass": "18",
+            "propertyClassDescription": "Other Residential",
+            "source": "Spokane County Assessor (assessor parcel table, Spokane County GIS)"
+          }
         },
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 29,
+          "ms": 2779,
           "status": "unavailable",
-          "detail": "unavailable: The county tax site did not answer automated lookups. Open the tax bill on the county site.",
+          "detail": "unavailable: property tax not available",
           "values": {
             "taxStatus": "unavailable"
           }
@@ -2208,798 +1935,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 1177,
-          "status": "unavailable",
-          "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
-          "values": {
-            "matchCount": 500,
-            "confidence": "insufficient",
-            "listingStatus": null
-          }
-        },
-        "power": {
-          "route": "/api/power-intelligence",
-          "httpStatus": 200,
-          "ms": 1538,
-          "status": "ok",
-          "detail": "INLAND POWER & LIGHT COMPANY",
-          "values": {
-            "provider": "INLAND POWER & LIGHT COMPANY",
-            "distanceFt": null,
-            "confidence": "low",
-            "distributionStatus": "no_verified_distance"
-          }
-        },
-        "zoningRules": {
-          "status": "unavailable",
-          "detail": "not requested: no zoning code returned (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null
-        },
-        "slope": {
-          "route": "/api/slope-grid",
-          "httpStatus": 200,
-          "ms": 6024,
-          "status": "ok",
-          "detail": "16 cells, avg 17.9%",
-          "values": {
-            "cellCount": 16,
-            "avgSlopePct": 17.9,
-            "maxSlopePct": 28.1,
-            "partial": false
-          }
-        }
-      },
-      "mismatches": [
-        {
-          "key": "zoning.code",
-          "layer": "zoning",
-          "expected": "RCV",
-          "actual": null
-        },
-        {
-          "key": "assessment.propertyClass",
-          "layer": "assessment",
-          "expected": "18",
-          "actual": null
-        }
-      ]
-    },
-    {
-      "parcelId": "37094.9101",
-      "label": "Spokane situs, 5 ac, RCV",
-      "why": "5-40 ac parcel with a SPOKANE situs city that is outside city limits (county zoning RCV), picked by discovery 2026-11-02, seed 42. Shows the situs city is not the jurisdiction. Assessor property class 11 Single Unit hand-checked 2026-11-10 on the county's SCOUT page (https://cp.spokanecounty.org/SCOUT/propertyinformation/Summary.aspx?PID=37094.9101, Parcel Class) and the assessor parcel table (https://gismo.spokanecounty.org/arcgis/rest/services/ISDSDE/LandCapacityAnalysis/MapServer/0/query?f=json&where=PID_NUM%3D%2737094.9101%27&outFields=PID_NUM,prop_use_code,prop_use_desc&returnGeometry=false); a tax category, not zoning.",
-      "layers": {
-        "parcel": {
-          "route": "/api/arcgis",
-          "httpStatus": 200,
-          "ms": 1845,
-          "status": "ok",
-          "detail": "parcel 37094.9101, 5 ac (mapped)",
-          "values": {
-            "parcelId": "37094.9101",
-            "acres": 5,
-            "address": "2211 E WHISPERING SPRING LN, SPOKANE, 00000",
-            "lat": 47.849368,
-            "lon": -117.37833,
-            "acresSource": "mapped outline"
-          }
-        },
-        "wells": {
-          "route": "/api/arcgis",
-          "httpStatus": 200,
-          "ms": 163,
-          "status": "ok",
-          "detail": "285 well record(s), 5 of nearest 5 report depth",
-          "values": {
-            "wellCount": 285,
-            "nearestDepthsCount": 5,
-            "nearestMi": 0.16,
-            "medianDepthFt": 178
-          }
-        },
-        "utility": {
-          "route": "/api/utility-territory",
-          "httpStatus": 200,
-          "ms": 335,
-          "status": "ok",
-          "detail": "AVISTA CORP; INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION",
-          "values": {
-            "providers": [
-              "AVISTA CORP",
-              "INLAND POWER & LIGHT COMPANY",
-              "BONNEVILLE POWER ADMINISTRATION"
-            ]
-          }
-        },
-        "flood": {
-          "route": "/api/hazards",
-          "httpStatus": 200,
-          "ms": 292,
-          "status": "ok",
-          "detail": "zones X (via FEMA NFHL)",
-          "values": {
-            "high": false,
-            "intersects": true,
-            "zones": [
-              "X"
-            ],
-            "category": "minimal",
-            "provider": "FEMA NFHL",
-            "coverage": null,
-            "emptyResult": null
-          }
-        },
-        "wetlands": {
-          "route": "/api/hazards",
-          "httpStatus": 200,
-          "ms": 160,
-          "status": "ok",
-          "detail": "no NWI wetlands",
-          "values": {
-            "intersects": false,
-            "count": 0,
-            "coveragePct": 0
-          }
-        },
-        "zoning": {
-          "route": "/api/zoning-permits",
-          "httpStatus": 200,
-          "ms": 206,
-          "status": "unavailable",
-          "detail": "Zoning lookup unavailable – jurisdiction unknown · overlays: none mapped; overlay layers unavailable: shoreline, channel_migration, channel_migration, aquifer_recharge, wetland, wetland_buffer, wetland_buffer, airport, airport_height",
-          "values": {
-            "code": null,
-            "jurisdiction": "Jurisdiction unknown",
-            "countyStatus": "official_adapter",
-            "zoningStatus": "unavailable",
-            "allowedBuildings": null,
-            "permitHistoryStatus": "unavailable",
-            "source": "primary",
-            "sourceAsOf": null,
-            "overlays": [],
-            "overlayTypes": [],
-            "overlaysUnavailable": [
-              "shoreline",
-              "channel_migration",
-              "channel_migration",
-              "aquifer_recharge",
-              "wetland",
-              "wetland_buffer",
-              "wetland_buffer",
-              "airport",
-              "airport_height"
-            ]
-          }
-        },
-        "publicUtilities": {
-          "route": "/api/public-utilities",
-          "httpStatus": 200,
-          "ms": 373,
-          "status": "unavailable",
-          "detail": "water likely (Whitworth Water District 2); sewer unavailable",
-          "values": {
-            "water": "likely",
-            "sewer": "unavailable",
-            "waterProvider": "Whitworth Water District 2",
-            "sewerProvider": null,
-            "waterProviders": [
-              "Whitworth Water District 2"
-            ],
-            "sewerProviders": [],
-            "waterPublic": true,
-            "sewerPublic": false,
-            "waterDistanceM": null,
-            "sewerDistanceM": null,
-            "failedLayers": [
-              "spokane-water-districts",
-              "spokane-jurisdiction"
-            ]
-          }
-        },
-        "soil": {
-          "route": "/api/land-analysis",
-          "httpStatus": 200,
-          "ms": 6054,
-          "status": "ok",
-          "detail": "favorable (Wapal gravelly ashy coarse sandy loam, 0 to 8 percent slopes)",
-          "values": {
-            "feasibility": "favorable",
-            "mapUnit": "Wapal gravelly ashy coarse sandy loam, 0 to 8 percent slopes",
-            "hydrologicGroup": "A",
-            "drainage": "Somewhat excessively drained",
-            "soilSlopePct": 4,
-            "source": "USDA NRCS Soil Data Access",
-            "backup": false
-          }
-        },
-        "terrain": {
-          "route": "/api/land-analysis",
-          "httpStatus": 200,
-          "ms": 6054,
-          "status": "ok",
-          "detail": "avg grade 2.1%, max 27.1%",
-          "values": {
-            "gradePct": 2.1,
-            "maxGradePct": 27.1,
-            "reliefFt": 20,
-            "sampleCount": 9
-          }
-        },
-        "existingWell": {
-          "route": "/api/existing-well",
-          "httpStatus": 200,
-          "ms": 171,
-          "status": "ok",
-          "detail": "No existing well match found",
-          "values": {
-            "status": "no_match",
-            "confidence": "Low",
-            "score": 0
-          }
-        },
-        "assessment": {
-          "route": "/api/property-assessment",
-          "httpStatus": 200,
-          "ms": 38,
-          "status": "error",
-          "detail": "Spokane County Assessor returned 403",
-          "values": {},
-          "mismatches": [
-            {
-              "key": "assessment.propertyClass",
-              "layer": "assessment",
-              "expected": "11",
-              "actual": null
-            }
-          ]
-        },
-        "tax": {
-          "route": "/api/property-tax",
-          "httpStatus": 200,
-          "ms": 43,
-          "status": "unavailable",
-          "detail": "unavailable: The county tax site did not answer automated lookups. Open the tax bill on the county site.",
-          "values": {
-            "taxStatus": "unavailable"
-          }
-        },
-        "listing": {
-          "route": "/api/reso-listings",
-          "httpStatus": 200,
-          "ms": 557,
-          "status": "unavailable",
-          "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
-          "values": {
-            "matchCount": 500,
-            "confidence": "insufficient",
-            "listingStatus": null
-          }
-        },
-        "power": {
-          "route": "/api/power-intelligence",
-          "httpStatus": 200,
-          "ms": 1537,
-          "status": "ok",
-          "detail": "AVISTA CORP, ~3 ft to mapped power",
-          "values": {
-            "provider": "AVISTA CORP",
-            "distanceFt": 3,
-            "confidence": "moderate",
-            "distributionStatus": "utility_published_proximity"
-          }
-        },
-        "zoningRules": {
-          "status": "unavailable",
-          "detail": "not requested: no zoning code returned (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null
-        },
-        "slope": {
-          "route": "/api/slope-grid",
-          "httpStatus": 200,
-          "ms": 6033,
-          "status": "ok",
-          "detail": "16 cells, avg 1.5%",
-          "values": {
-            "cellCount": 16,
-            "avgSlopePct": 1.5,
-            "maxSlopePct": 8.8,
-            "partial": false
-          }
-        }
-      },
-      "mismatches": [
-        {
-          "key": "assessment.propertyClass",
-          "layer": "assessment",
-          "expected": "11",
-          "actual": null
-        }
-      ]
-    },
-    {
-      "parcelId": "48121.9001",
-      "label": "Elk, 154 ac, FZ, wetlands",
-      "why": "Unincorporated 40+ ac forest parcel with mapped wetlands (picked by discovery 2026-11-02, seed 42). Zoning FZ Forest Land from Spokane County (https://gismo.spokanecounty.org/arcgis/rest/services/SCOUT/ZoningLookup/MapServer/3/query?f=json&geometry=-117.177199,47.944269&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ZONECLASS,ZONEDESC&returnGeometry=false). FEMA NFHL MapServer/28 on the parcel outline: zone X only. Checked 2026-11-02. Assessor property class 88 Designated Forest Lnd hand-checked 2026-11-10 on the county's SCOUT page (https://cp.spokanecounty.org/SCOUT/propertyinformation/Summary.aspx?PID=48121.9001, Parcel Class) and the assessor parcel table (https://gismo.spokanecounty.org/arcgis/rest/services/ISDSDE/LandCapacityAnalysis/MapServer/0/query?f=json&where=PID_NUM%3D%2748121.9001%27&outFields=PID_NUM,prop_use_code,prop_use_desc&returnGeometry=false); a tax category, not zoning.",
-      "layers": {
-        "parcel": {
-          "route": "/api/arcgis",
-          "httpStatus": 200,
-          "ms": 1883,
-          "status": "ok",
-          "detail": "parcel 48121.9001, 153.95 ac (mapped)",
-          "values": {
-            "parcelId": "48121.9001",
-            "acres": 153.95,
-            "address": "ELK, 99009",
-            "lat": 47.943689,
-            "lon": -117.177668,
-            "acresSource": "mapped outline"
-          }
-        },
-        "wells": {
-          "route": "/api/arcgis",
-          "httpStatus": 200,
-          "ms": 139,
-          "status": "ok",
-          "detail": "49 well record(s), 5 of nearest 5 report depth",
-          "values": {
-            "wellCount": 49,
-            "nearestDepthsCount": 5,
-            "nearestMi": 0.49,
-            "medianDepthFt": 400
-          }
-        },
-        "utility": {
-          "route": "/api/utility-territory",
-          "httpStatus": 200,
-          "ms": 311,
-          "status": "ok",
-          "detail": "INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION",
-          "values": {
-            "providers": [
-              "INLAND POWER & LIGHT COMPANY",
-              "BONNEVILLE POWER ADMINISTRATION"
-            ]
-          }
-        },
-        "flood": {
-          "route": "/api/hazards",
-          "httpStatus": 200,
-          "ms": 126,
-          "status": "ok",
-          "detail": "zones X (via FEMA NFHL)",
-          "values": {
-            "high": false,
-            "intersects": true,
-            "zones": [
-              "X"
-            ],
-            "category": "minimal",
-            "provider": "FEMA NFHL",
-            "coverage": null,
-            "emptyResult": null
-          }
-        },
-        "wetlands": {
-          "route": "/api/hazards",
-          "httpStatus": 200,
-          "ms": 927,
-          "status": "ok",
-          "detail": "3 NWI feature(s)",
-          "values": {
-            "intersects": true,
-            "count": 3,
-            "coveragePct": 0.6
-          }
-        },
-        "zoning": {
-          "route": "/api/zoning-permits",
-          "httpStatus": 200,
-          "ms": 65,
-          "status": "unavailable",
-          "detail": "Zoning lookup unavailable – jurisdiction unknown · overlays: none mapped; overlay layers unavailable: shoreline, channel_migration, channel_migration, aquifer_recharge, wetland, wetland_buffer, wetland_buffer, airport, airport_height",
-          "values": {
-            "code": null,
-            "jurisdiction": "Jurisdiction unknown",
-            "countyStatus": "official_adapter",
-            "zoningStatus": "unavailable",
-            "allowedBuildings": null,
-            "permitHistoryStatus": "unavailable",
-            "source": "primary",
-            "sourceAsOf": null,
-            "overlays": [],
-            "overlayTypes": [],
-            "overlaysUnavailable": [
-              "shoreline",
-              "channel_migration",
-              "channel_migration",
-              "aquifer_recharge",
-              "wetland",
-              "wetland_buffer",
-              "wetland_buffer",
-              "airport",
-              "airport_height"
-            ]
-          },
-          "mismatches": [
-            {
-              "key": "zoning.code",
-              "layer": "zoning",
-              "expected": "FZ",
-              "actual": null
-            },
-            {
-              "key": "zoning.jurisdiction",
-              "layer": "zoning",
-              "expected": "Spokane County",
-              "actual": "Jurisdiction unknown"
-            }
-          ]
-        },
-        "publicUtilities": {
-          "route": "/api/public-utilities",
-          "httpStatus": 200,
-          "ms": 202,
-          "status": "unavailable",
-          "detail": "water unavailable; sewer unavailable",
-          "values": {
-            "water": "unavailable",
-            "sewer": "unavailable",
-            "waterProvider": null,
-            "sewerProvider": null,
-            "waterProviders": [],
-            "sewerProviders": [],
-            "waterPublic": false,
-            "sewerPublic": false,
-            "waterDistanceM": null,
-            "sewerDistanceM": null,
-            "failedLayers": [
-              "spokane-water-districts",
-              "spokane-jurisdiction"
-            ]
-          }
-        },
-        "soil": {
-          "route": "/api/land-analysis",
-          "httpStatus": 200,
-          "ms": 6023,
-          "status": "ok",
-          "detail": "limited (Keeler-Kruse complex, 15 to 30 percent slopes)",
-          "values": {
-            "feasibility": "limited",
-            "mapUnit": "Keeler-Kruse complex, 15 to 30 percent slopes",
-            "hydrologicGroup": "C",
-            "drainage": "Well drained",
-            "soilSlopePct": 23,
-            "source": "USDA NRCS Soil Data Access",
-            "backup": false
-          }
-        },
-        "terrain": {
-          "route": "/api/land-analysis",
-          "httpStatus": 200,
-          "ms": 6023,
-          "status": "ok",
-          "detail": "avg grade 27.4%, max 72.3%",
-          "values": {
-            "gradePct": 27.4,
-            "maxGradePct": 72.3,
-            "reliefFt": 623,
-            "sampleCount": 9
-          }
-        },
-        "existingWell": {
-          "route": "/api/existing-well",
-          "httpStatus": 200,
-          "ms": 125,
-          "status": "ok",
-          "detail": "No existing well match found",
-          "values": {
-            "status": "no_match",
-            "confidence": "Low",
-            "score": 0
-          }
-        },
-        "assessment": {
-          "route": "/api/property-assessment",
-          "httpStatus": 200,
-          "ms": 27,
-          "status": "error",
-          "detail": "Spokane County Assessor returned 403",
-          "values": {},
-          "mismatches": [
-            {
-              "key": "assessment.propertyClass",
-              "layer": "assessment",
-              "expected": "88",
-              "actual": null
-            }
-          ]
-        },
-        "tax": {
-          "route": "/api/property-tax",
-          "httpStatus": 200,
-          "ms": 31,
-          "status": "unavailable",
-          "detail": "unavailable: The county tax site did not answer automated lookups. Open the tax bill on the county site.",
-          "values": {
-            "taxStatus": "unavailable"
-          }
-        },
-        "listing": {
-          "route": "/api/reso-listings",
-          "httpStatus": 200,
-          "ms": 1110,
-          "status": "unavailable",
-          "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
-          "values": {
-            "matchCount": 500,
-            "confidence": "insufficient",
-            "listingStatus": null
-          }
-        },
-        "power": {
-          "route": "/api/power-intelligence",
-          "httpStatus": 200,
-          "ms": 1541,
-          "status": "ok",
-          "detail": "INLAND POWER & LIGHT COMPANY",
-          "values": {
-            "provider": "INLAND POWER & LIGHT COMPANY",
-            "distanceFt": null,
-            "confidence": "low",
-            "distributionStatus": "no_verified_distance"
-          }
-        },
-        "zoningRules": {
-          "status": "unavailable",
-          "detail": "not requested: no zoning code returned (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null
-        },
-        "slope": {
-          "route": "/api/slope-grid",
-          "httpStatus": 200,
-          "ms": 6033,
-          "status": "ok",
-          "detail": "16 cells, avg 19.4%",
-          "values": {
-            "cellCount": 16,
-            "avgSlopePct": 19.4,
-            "maxSlopePct": 40.1,
-            "partial": false
-          }
-        }
-      },
-      "mismatches": [
-        {
-          "key": "zoning.code",
-          "layer": "zoning",
-          "expected": "FZ",
-          "actual": null
-        },
-        {
-          "key": "zoning.jurisdiction",
-          "layer": "zoning",
-          "expected": "Spokane County",
-          "actual": "Jurisdiction unknown"
-        },
-        {
-          "key": "assessment.propertyClass",
-          "layer": "assessment",
-          "expected": "88",
-          "actual": null
-        }
-      ]
-    },
-    {
-      "parcelId": "48136.9052",
-      "label": "Colbert, 51.9 ac, RCV, wetlands",
-      "why": "Unincorporated 40+ ac parcel with mapped wetlands (picked by discovery 2026-11-02, seed 42). Assessor property class 88 Designated Forest Lnd hand-checked 2026-11-10 on the county's SCOUT page (https://cp.spokanecounty.org/SCOUT/propertyinformation/Summary.aspx?PID=48136.9052, Parcel Class) and the assessor parcel table (https://gismo.spokanecounty.org/arcgis/rest/services/ISDSDE/LandCapacityAnalysis/MapServer/0/query?f=json&where=PID_NUM%3D%2748136.9052%27&outFields=PID_NUM,prop_use_code,prop_use_desc&returnGeometry=false); a tax category, not zoning.",
-      "layers": {
-        "parcel": {
-          "route": "/api/arcgis",
-          "httpStatus": 200,
-          "ms": 3360,
-          "status": "ok",
-          "detail": "parcel 48136.9052, 51.87 ac (mapped)",
-          "values": {
-            "parcelId": "48136.9052",
-            "acres": 51.87,
-            "address": "15510 E DEER CREEK RD, COLBERT",
-            "lat": 47.928279,
-            "lon": -117.194683,
-            "acresSource": "mapped outline"
-          }
-        },
-        "wells": {
-          "route": "/api/arcgis",
-          "httpStatus": 200,
-          "ms": 142,
-          "status": "ok",
-          "detail": "68 well record(s), 5 of nearest 5 report depth",
-          "values": {
-            "wellCount": 68,
-            "nearestDepthsCount": 5,
-            "nearestMi": 0.25,
-            "medianDepthFt": 300
-          }
-        },
-        "utility": {
-          "route": "/api/utility-territory",
-          "httpStatus": 200,
-          "ms": 432,
-          "status": "ok",
-          "detail": "INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION",
-          "values": {
-            "providers": [
-              "INLAND POWER & LIGHT COMPANY",
-              "BONNEVILLE POWER ADMINISTRATION"
-            ]
-          }
-        },
-        "flood": {
-          "route": "/api/hazards",
-          "httpStatus": 200,
-          "ms": 124,
-          "status": "ok",
-          "detail": "zones X (via FEMA NFHL)",
-          "values": {
-            "high": false,
-            "intersects": true,
-            "zones": [
-              "X"
-            ],
-            "category": "minimal",
-            "provider": "FEMA NFHL",
-            "coverage": null,
-            "emptyResult": null
-          }
-        },
-        "wetlands": {
-          "route": "/api/hazards",
-          "httpStatus": 200,
-          "ms": 1385,
-          "status": "ok",
-          "detail": "7 NWI feature(s)",
-          "values": {
-            "intersects": true,
-            "count": 7,
-            "coveragePct": 3.7
-          }
-        },
-        "zoning": {
-          "route": "/api/zoning-permits",
-          "httpStatus": 200,
-          "ms": 69,
-          "status": "unavailable",
-          "detail": "Zoning lookup unavailable – jurisdiction unknown · overlays: none mapped; overlay layers unavailable: shoreline, channel_migration, channel_migration, aquifer_recharge, wetland, wetland_buffer, wetland_buffer, airport, airport_height",
-          "values": {
-            "code": null,
-            "jurisdiction": "Jurisdiction unknown",
-            "countyStatus": "official_adapter",
-            "zoningStatus": "unavailable",
-            "allowedBuildings": null,
-            "permitHistoryStatus": "unavailable",
-            "source": "primary",
-            "sourceAsOf": null,
-            "overlays": [],
-            "overlayTypes": [],
-            "overlaysUnavailable": [
-              "shoreline",
-              "channel_migration",
-              "channel_migration",
-              "aquifer_recharge",
-              "wetland",
-              "wetland_buffer",
-              "wetland_buffer",
-              "airport",
-              "airport_height"
-            ]
-          }
-        },
-        "publicUtilities": {
-          "route": "/api/public-utilities",
-          "httpStatus": 200,
-          "ms": 287,
-          "status": "unavailable",
-          "detail": "water unavailable; sewer unavailable",
-          "values": {
-            "water": "unavailable",
-            "sewer": "unavailable",
-            "waterProvider": null,
-            "sewerProvider": null,
-            "waterProviders": [],
-            "sewerProviders": [],
-            "waterPublic": false,
-            "sewerPublic": false,
-            "waterDistanceM": null,
-            "sewerDistanceM": null,
-            "failedLayers": [
-              "spokane-water-districts",
-              "spokane-jurisdiction"
-            ]
-          }
-        },
-        "soil": {
-          "route": "/api/land-analysis",
-          "httpStatus": 200,
-          "ms": 6025,
-          "status": "ok",
-          "detail": "limited (Blackprince-Ardtoo complex, 15 to 30 percent slopes)",
-          "values": {
-            "feasibility": "limited",
-            "mapUnit": "Blackprince-Ardtoo complex, 15 to 30 percent slopes",
-            "hydrologicGroup": "B",
-            "drainage": "Well drained",
-            "soilSlopePct": 22,
-            "source": "USDA NRCS Soil Data Access",
-            "backup": false
-          }
-        },
-        "terrain": {
-          "route": "/api/land-analysis",
-          "httpStatus": 200,
-          "ms": 6025,
-          "status": "ok",
-          "detail": "avg grade 15.7%, max 40.4%",
-          "values": {
-            "gradePct": 15.7,
-            "maxGradePct": 40.4,
-            "reliefFt": 162,
-            "sampleCount": 9
-          }
-        },
-        "existingWell": {
-          "route": "/api/existing-well",
-          "httpStatus": 200,
-          "ms": 118,
-          "status": "ok",
-          "detail": "No existing well match found",
-          "values": {
-            "status": "no_match",
-            "confidence": "Low",
-            "score": 0
-          }
-        },
-        "assessment": {
-          "route": "/api/property-assessment",
-          "httpStatus": 200,
-          "ms": 48,
-          "status": "error",
-          "detail": "Spokane County Assessor returned 403",
-          "values": {},
-          "mismatches": [
-            {
-              "key": "assessment.propertyClass",
-              "layer": "assessment",
-              "expected": "88",
-              "actual": null
-            }
-          ]
-        },
-        "tax": {
-          "route": "/api/property-tax",
-          "httpStatus": 200,
-          "ms": 44,
-          "status": "unavailable",
-          "detail": "unavailable: The county tax site did not answer automated lookups. Open the tax bill on the county site.",
-          "values": {
-            "taxStatus": "unavailable"
-          }
-        },
-        "listing": {
-          "route": "/api/reso-listings",
-          "httpStatus": 200,
-          "ms": 959,
+          "ms": 675,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -3022,79 +1958,75 @@
           }
         },
         "zoningRules": {
-          "status": "unavailable",
-          "detail": "not requested: no zoning code returned (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null
+          "route": "/api/zoning-rules",
+          "httpStatus": 200,
+          "ms": 18,
+          "status": "ok",
+          "detail": "RCV: Rural (10 uses)",
+          "values": {
+            "code": "RCV",
+            "family": "Rural",
+            "useCount": 10
+          }
         },
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6026,
+          "ms": 6027,
           "status": "ok",
-          "detail": "16 cells, avg 11.5%",
+          "detail": "16 cells, avg 17.9%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 11.5,
-            "maxSlopePct": 18.2,
+            "avgSlopePct": 17.9,
+            "maxSlopePct": 28.1,
             "partial": false
           }
         }
       },
-      "mismatches": [
-        {
-          "key": "assessment.propertyClass",
-          "layer": "assessment",
-          "expected": "88",
-          "actual": null
-        }
-      ]
+      "mismatches": []
     },
     {
-      "parcelId": "32322.9002",
-      "label": "Spangle, 157.8 ac, LTA",
-      "why": "Unincorporated 40+ ac farm parcel (picked by discovery 2026-11-02, seed 42; its lookup timed out in that run). County zoning LTA at the centroid (-117.408960,47.357265). Assessor property class 83 Cur - Use - Ag hand-checked 2026-11-10 on the county's SCOUT page (https://cp.spokanecounty.org/SCOUT/propertyinformation/Summary.aspx?PID=32322.9002, Parcel Class) and the assessor parcel table (https://gismo.spokanecounty.org/arcgis/rest/services/ISDSDE/LandCapacityAnalysis/MapServer/0/query?f=json&where=PID_NUM%3D%2732322.9002%27&outFields=PID_NUM,prop_use_code,prop_use_desc&returnGeometry=false); a tax category, not zoning.",
+      "parcelId": "37094.9101",
+      "label": "Spokane situs, 5 ac, RCV",
+      "why": "5-40 ac parcel with a SPOKANE situs city that is outside city limits (county zoning RCV), picked by discovery 2026-11-02, seed 42. Shows the situs city is not the jurisdiction. Assessor property class 11 Single Unit hand-checked 2026-11-10 on the county's SCOUT page (https://cp.spokanecounty.org/SCOUT/propertyinformation/Summary.aspx?PID=37094.9101, Parcel Class) and the assessor parcel table (https://gismo.spokanecounty.org/arcgis/rest/services/ISDSDE/LandCapacityAnalysis/MapServer/0/query?f=json&where=PID_NUM%3D%2737094.9101%27&outFields=PID_NUM,prop_use_code,prop_use_desc&returnGeometry=false); a tax category, not zoning.",
       "layers": {
         "parcel": {
-          "route": "/api/arcgis",
+          "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 2568,
+          "ms": 613,
           "status": "ok",
-          "detail": "parcel 32322.9002, 157.71 ac (mapped)",
+          "detail": "parcel 37094.9101, 5 ac",
           "values": {
-            "parcelId": "32322.9002",
-            "acres": 157.71,
-            "address": "SPANGLE, 99031",
-            "lat": 47.357265,
-            "lon": -117.40896,
-            "acresSource": "mapped outline"
+            "parcelId": "37094.9101",
+            "acres": 5,
+            "address": "2211 E WHISPERING SPRING LN, SPOKANE",
+            "lat": 47.849368,
+            "lon": -117.37833
           }
         },
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 131,
+          "ms": 166,
           "status": "ok",
-          "detail": "26 well record(s), 5 of nearest 5 report depth",
+          "detail": "285 well record(s), 5 of nearest 5 report depth",
           "values": {
-            "wellCount": 26,
+            "wellCount": 285,
             "nearestDepthsCount": 5,
-            "nearestMi": 1.13,
-            "medianDepthFt": 200
+            "nearestMi": 0.16,
+            "medianDepthFt": 190
           }
         },
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 524,
+          "ms": 276,
           "status": "ok",
-          "detail": "INLAND POWER & LIGHT COMPANY; AVISTA CORP; BONNEVILLE POWER ADMINISTRATION",
+          "detail": "AVISTA CORP; INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION",
           "values": {
             "providers": [
-              "INLAND POWER & LIGHT COMPANY",
               "AVISTA CORP",
+              "INLAND POWER & LIGHT COMPANY",
               "BONNEVILLE POWER ADMINISTRATION"
             ]
           }
@@ -3102,7 +2034,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 172,
+          "ms": 158,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -3120,7 +2052,751 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 1288,
+          "ms": 214,
+          "status": "ok",
+          "detail": "no NWI wetlands",
+          "values": {
+            "intersects": false,
+            "count": 0,
+            "coveragePct": 0
+          }
+        },
+        "zoning": {
+          "route": "/api/zoning-permits",
+          "httpStatus": 200,
+          "ms": 703,
+          "status": "ok",
+          "detail": "RCV (Spokane County) · overlays: Critical aquifer recharge area: low susceptibility",
+          "values": {
+            "code": "RCV",
+            "jurisdiction": "Spokane County",
+            "countyStatus": "official_adapter",
+            "zoningStatus": "gis_match",
+            "allowedBuildings": null,
+            "permitHistoryStatus": "none",
+            "source": "primary",
+            "sourceAsOf": null,
+            "overlays": [
+              "Critical aquifer recharge area: low susceptibility"
+            ],
+            "overlayTypes": [
+              "aquifer_recharge"
+            ],
+            "overlaysUnavailable": []
+          }
+        },
+        "publicUtilities": {
+          "route": "/api/public-utilities",
+          "httpStatus": 200,
+          "ms": 340,
+          "status": "ok",
+          "detail": "water likely (Whitworth Water District #2); sewer not_found",
+          "values": {
+            "water": "likely",
+            "sewer": "not_found",
+            "waterProvider": "Whitworth Water District #2",
+            "sewerProvider": null,
+            "waterProviders": [
+              "Whitworth Water District #2",
+              "Whitworth Water District 2"
+            ],
+            "sewerProviders": [],
+            "waterPublic": true,
+            "sewerPublic": false,
+            "waterDistanceM": null,
+            "sewerDistanceM": null,
+            "failedLayers": []
+          }
+        },
+        "soil": {
+          "route": "/api/land-analysis",
+          "httpStatus": 200,
+          "ms": 5884,
+          "status": "ok",
+          "detail": "favorable (Wapal gravelly ashy coarse sandy loam, 0 to 8 percent slopes)",
+          "values": {
+            "feasibility": "favorable",
+            "mapUnit": "Wapal gravelly ashy coarse sandy loam, 0 to 8 percent slopes",
+            "hydrologicGroup": "A",
+            "drainage": "Somewhat excessively drained",
+            "soilSlopePct": 4,
+            "source": "USDA NRCS Soil Data Access",
+            "backup": false
+          }
+        },
+        "terrain": {
+          "route": "/api/land-analysis",
+          "httpStatus": 200,
+          "ms": 5884,
+          "status": "ok",
+          "detail": "avg grade 2.1%, max 27.1%",
+          "values": {
+            "gradePct": 2.1,
+            "maxGradePct": 27.1,
+            "reliefFt": 20,
+            "sampleCount": 9
+          }
+        },
+        "existingWell": {
+          "route": "/api/existing-well",
+          "httpStatus": 200,
+          "ms": 220,
+          "status": "ok",
+          "detail": "No existing well match found",
+          "values": {
+            "status": "no_match",
+            "confidence": "Low",
+            "score": 0
+          }
+        },
+        "assessment": {
+          "route": "/api/property-assessment",
+          "httpStatus": 200,
+          "ms": 244,
+          "status": "ok",
+          "detail": "assessed $862,700, class 11 Single Unit, no tax amount",
+          "values": {
+            "assessedValue": 862700,
+            "landValue": 245000,
+            "improvementValue": 617700,
+            "taxPresent": false,
+            "netValue": 862700,
+            "homeownerExemption": null,
+            "taxYear": 2027,
+            "propertyClass": "11",
+            "propertyClassDescription": "Single Unit",
+            "source": "Spokane County Assessor (assessor parcel table, Spokane County GIS)"
+          }
+        },
+        "tax": {
+          "route": "/api/property-tax",
+          "httpStatus": 200,
+          "ms": 2876,
+          "status": "ok",
+          "detail": "billed 2026 tax $8,598.87",
+          "values": {
+            "taxTotal": 8598.87,
+            "taxYear": 2026,
+            "taxBasis": "billed",
+            "taxSource": "Spokane County Treasurer (SCOUT property summary)"
+          }
+        },
+        "listing": {
+          "route": "/api/reso-listings",
+          "httpStatus": 200,
+          "ms": 625,
+          "status": "unavailable",
+          "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
+          "values": {
+            "matchCount": 500,
+            "confidence": "insufficient",
+            "listingStatus": null
+          }
+        },
+        "power": {
+          "route": "/api/power-intelligence",
+          "httpStatus": 200,
+          "ms": 1551,
+          "status": "ok",
+          "detail": "AVISTA CORP, ~3 ft to mapped power",
+          "values": {
+            "provider": "AVISTA CORP",
+            "distanceFt": 3,
+            "confidence": "moderate",
+            "distributionStatus": "utility_published_proximity"
+          }
+        },
+        "zoningRules": {
+          "route": "/api/zoning-rules",
+          "httpStatus": 200,
+          "ms": 17,
+          "status": "ok",
+          "detail": "RCV: Rural (10 uses)",
+          "values": {
+            "code": "RCV",
+            "family": "Rural",
+            "useCount": 10
+          }
+        },
+        "slope": {
+          "route": "/api/slope-grid",
+          "httpStatus": 200,
+          "ms": 6027,
+          "status": "ok",
+          "detail": "16 cells, avg 1.5%",
+          "values": {
+            "cellCount": 16,
+            "avgSlopePct": 1.5,
+            "maxSlopePct": 8.8,
+            "partial": false
+          }
+        }
+      },
+      "mismatches": []
+    },
+    {
+      "parcelId": "48121.9001",
+      "label": "Elk, 154 ac, FZ, wetlands",
+      "why": "Unincorporated 40+ ac forest parcel with mapped wetlands (picked by discovery 2026-11-02, seed 42). Zoning FZ Forest Land from Spokane County (https://gismo.spokanecounty.org/arcgis/rest/services/SCOUT/ZoningLookup/MapServer/3/query?f=json&geometry=-117.177199,47.944269&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ZONECLASS,ZONEDESC&returnGeometry=false). FEMA NFHL MapServer/28 on the parcel outline: zone X only. Checked 2026-11-02. Assessor property class 88 Designated Forest Lnd hand-checked 2026-11-10 on the county's SCOUT page (https://cp.spokanecounty.org/SCOUT/propertyinformation/Summary.aspx?PID=48121.9001, Parcel Class) and the assessor parcel table (https://gismo.spokanecounty.org/arcgis/rest/services/ISDSDE/LandCapacityAnalysis/MapServer/0/query?f=json&where=PID_NUM%3D%2748121.9001%27&outFields=PID_NUM,prop_use_code,prop_use_desc&returnGeometry=false); a tax category, not zoning.",
+      "layers": {
+        "parcel": {
+          "route": "/api/parcel-search",
+          "httpStatus": 200,
+          "ms": 512,
+          "status": "ok",
+          "detail": "parcel 48121.9001, 158.65 ac",
+          "values": {
+            "parcelId": "48121.9001",
+            "acres": 158.65,
+            "address": "ELK, 99009",
+            "lat": 47.94369,
+            "lon": -117.177667
+          }
+        },
+        "wells": {
+          "route": "/api/arcgis",
+          "httpStatus": 200,
+          "ms": 121,
+          "status": "ok",
+          "detail": "49 well record(s), 5 of nearest 5 report depth",
+          "values": {
+            "wellCount": 49,
+            "nearestDepthsCount": 5,
+            "nearestMi": 0.49,
+            "medianDepthFt": 400
+          }
+        },
+        "utility": {
+          "route": "/api/utility-territory",
+          "httpStatus": 200,
+          "ms": 263,
+          "status": "ok",
+          "detail": "INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION",
+          "values": {
+            "providers": [
+              "INLAND POWER & LIGHT COMPANY",
+              "BONNEVILLE POWER ADMINISTRATION"
+            ]
+          }
+        },
+        "flood": {
+          "route": "/api/hazards",
+          "httpStatus": 200,
+          "ms": 121,
+          "status": "ok",
+          "detail": "zones X (via FEMA NFHL)",
+          "values": {
+            "high": false,
+            "intersects": true,
+            "zones": [
+              "X"
+            ],
+            "category": "minimal",
+            "provider": "FEMA NFHL",
+            "coverage": null,
+            "emptyResult": null
+          }
+        },
+        "wetlands": {
+          "route": "/api/hazards",
+          "httpStatus": 200,
+          "ms": 346,
+          "status": "ok",
+          "detail": "3 NWI feature(s)",
+          "values": {
+            "intersects": true,
+            "count": 3,
+            "coveragePct": 0.6
+          }
+        },
+        "zoning": {
+          "route": "/api/zoning-permits",
+          "httpStatus": 200,
+          "ms": 717,
+          "status": "ok",
+          "detail": "FZ (Spokane County) · overlays: Critical aquifer recharge area: low susceptibility",
+          "values": {
+            "code": "FZ",
+            "jurisdiction": "Spokane County",
+            "countyStatus": "official_adapter",
+            "zoningStatus": "gis_match",
+            "allowedBuildings": null,
+            "permitHistoryStatus": "none",
+            "source": "primary",
+            "sourceAsOf": null,
+            "overlays": [
+              "Critical aquifer recharge area: low susceptibility"
+            ],
+            "overlayTypes": [
+              "aquifer_recharge"
+            ],
+            "overlaysUnavailable": []
+          }
+        },
+        "publicUtilities": {
+          "route": "/api/public-utilities",
+          "httpStatus": 200,
+          "ms": 328,
+          "status": "ok",
+          "detail": "water not_found; sewer not_found",
+          "values": {
+            "water": "not_found",
+            "sewer": "not_found",
+            "waterProvider": null,
+            "sewerProvider": null,
+            "waterProviders": [],
+            "sewerProviders": [],
+            "waterPublic": false,
+            "sewerPublic": false,
+            "waterDistanceM": null,
+            "sewerDistanceM": null,
+            "failedLayers": []
+          }
+        },
+        "soil": {
+          "route": "/api/land-analysis",
+          "httpStatus": 200,
+          "ms": 6035,
+          "status": "ok",
+          "detail": "limited (Keeler-Kruse complex, 15 to 30 percent slopes)",
+          "values": {
+            "feasibility": "limited",
+            "mapUnit": "Keeler-Kruse complex, 15 to 30 percent slopes",
+            "hydrologicGroup": "C",
+            "drainage": "Well drained",
+            "soilSlopePct": 23,
+            "source": "USDA NRCS Soil Data Access",
+            "backup": false
+          }
+        },
+        "terrain": {
+          "route": "/api/land-analysis",
+          "httpStatus": 200,
+          "ms": 6035,
+          "status": "ok",
+          "detail": "avg grade 27.4%, max 72.3%",
+          "values": {
+            "gradePct": 27.4,
+            "maxGradePct": 72.3,
+            "reliefFt": 623,
+            "sampleCount": 9
+          }
+        },
+        "existingWell": {
+          "route": "/api/existing-well",
+          "httpStatus": 200,
+          "ms": 221,
+          "status": "ok",
+          "detail": "No existing well match found",
+          "values": {
+            "status": "no_match",
+            "confidence": "Low",
+            "score": 0
+          }
+        },
+        "assessment": {
+          "route": "/api/property-assessment",
+          "httpStatus": 200,
+          "ms": 222,
+          "status": "ok",
+          "detail": "assessed $10,280, class 88 Designated Forest Lnd, no tax amount",
+          "values": {
+            "assessedValue": 10280,
+            "landValue": null,
+            "improvementValue": null,
+            "taxPresent": false,
+            "netValue": 10280,
+            "homeownerExemption": null,
+            "taxYear": 2027,
+            "propertyClass": "88",
+            "propertyClassDescription": "Designated Forest Lnd",
+            "source": "Spokane County Assessor (assessor parcel table, Spokane County GIS)"
+          }
+        },
+        "tax": {
+          "route": "/api/property-tax",
+          "httpStatus": 200,
+          "ms": 1937,
+          "status": "ok",
+          "detail": "billed 2026 tax $177.96",
+          "values": {
+            "taxTotal": 177.96,
+            "taxYear": 2026,
+            "taxBasis": "billed",
+            "taxSource": "Spokane County Treasurer (SCOUT property summary)"
+          }
+        },
+        "listing": {
+          "route": "/api/reso-listings",
+          "httpStatus": 200,
+          "ms": 644,
+          "status": "unavailable",
+          "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
+          "values": {
+            "matchCount": 500,
+            "confidence": "insufficient",
+            "listingStatus": null
+          }
+        },
+        "power": {
+          "route": "/api/power-intelligence",
+          "httpStatus": 200,
+          "ms": 1529,
+          "status": "ok",
+          "detail": "INLAND POWER & LIGHT COMPANY",
+          "values": {
+            "provider": "INLAND POWER & LIGHT COMPANY",
+            "distanceFt": null,
+            "confidence": "low",
+            "distributionStatus": "no_verified_distance"
+          }
+        },
+        "zoningRules": {
+          "route": "/api/zoning-rules",
+          "httpStatus": 200,
+          "ms": 15,
+          "status": "ok",
+          "detail": "FZ: Resource Lands (8 uses)",
+          "values": {
+            "code": "FZ",
+            "family": "Resource Lands",
+            "useCount": 8
+          }
+        },
+        "slope": {
+          "route": "/api/slope-grid",
+          "httpStatus": 200,
+          "ms": 6051,
+          "status": "ok",
+          "detail": "16 cells, avg 19.4%",
+          "values": {
+            "cellCount": 16,
+            "avgSlopePct": 19.4,
+            "maxSlopePct": 40.1,
+            "partial": false
+          }
+        }
+      },
+      "mismatches": []
+    },
+    {
+      "parcelId": "48136.9052",
+      "label": "Colbert, 51.9 ac, RCV, wetlands",
+      "why": "Unincorporated 40+ ac parcel with mapped wetlands (picked by discovery 2026-11-02, seed 42). Assessor property class 88 Designated Forest Lnd hand-checked 2026-11-10 on the county's SCOUT page (https://cp.spokanecounty.org/SCOUT/propertyinformation/Summary.aspx?PID=48136.9052, Parcel Class) and the assessor parcel table (https://gismo.spokanecounty.org/arcgis/rest/services/ISDSDE/LandCapacityAnalysis/MapServer/0/query?f=json&where=PID_NUM%3D%2748136.9052%27&outFields=PID_NUM,prop_use_code,prop_use_desc&returnGeometry=false); a tax category, not zoning.",
+      "layers": {
+        "parcel": {
+          "route": "/api/parcel-search",
+          "httpStatus": 200,
+          "ms": 515,
+          "status": "ok",
+          "detail": "parcel 48136.9052, 50.23 ac",
+          "values": {
+            "parcelId": "48136.9052",
+            "acres": 50.23,
+            "address": "15510 E DEER CREEK RD, COLBERT",
+            "lat": 47.928279,
+            "lon": -117.194683
+          }
+        },
+        "wells": {
+          "route": "/api/arcgis",
+          "httpStatus": 200,
+          "ms": 246,
+          "status": "ok",
+          "detail": "68 well record(s), 5 of nearest 5 report depth",
+          "values": {
+            "wellCount": 68,
+            "nearestDepthsCount": 5,
+            "nearestMi": 0.25,
+            "medianDepthFt": 300
+          }
+        },
+        "utility": {
+          "route": "/api/utility-territory",
+          "httpStatus": 200,
+          "ms": 415,
+          "status": "ok",
+          "detail": "INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION",
+          "values": {
+            "providers": [
+              "INLAND POWER & LIGHT COMPANY",
+              "BONNEVILLE POWER ADMINISTRATION"
+            ]
+          }
+        },
+        "flood": {
+          "route": "/api/hazards",
+          "httpStatus": 200,
+          "ms": 135,
+          "status": "ok",
+          "detail": "zones X (via FEMA NFHL)",
+          "values": {
+            "high": false,
+            "intersects": true,
+            "zones": [
+              "X"
+            ],
+            "category": "minimal",
+            "provider": "FEMA NFHL",
+            "coverage": null,
+            "emptyResult": null
+          }
+        },
+        "wetlands": {
+          "route": "/api/hazards",
+          "httpStatus": 200,
+          "ms": 296,
+          "status": "ok",
+          "detail": "7 NWI feature(s)",
+          "values": {
+            "intersects": true,
+            "count": 7,
+            "coveragePct": 3.7
+          }
+        },
+        "zoning": {
+          "route": "/api/zoning-permits",
+          "httpStatus": 200,
+          "ms": 698,
+          "status": "ok",
+          "detail": "RCV (Spokane County) · overlays: Critical aquifer recharge area: low susceptibility; County-mapped wetland: permanent lake; Mapped wetland buffer: 190 foot buffer; Mapped wetland buffer: 250 foot buffer",
+          "values": {
+            "code": "RCV",
+            "jurisdiction": "Spokane County",
+            "countyStatus": "official_adapter",
+            "zoningStatus": "gis_match",
+            "allowedBuildings": null,
+            "permitHistoryStatus": "none",
+            "source": "primary",
+            "sourceAsOf": null,
+            "overlays": [
+              "Critical aquifer recharge area: low susceptibility",
+              "County-mapped wetland: permanent lake",
+              "Mapped wetland buffer: 190 foot buffer",
+              "Mapped wetland buffer: 250 foot buffer"
+            ],
+            "overlayTypes": [
+              "aquifer_recharge",
+              "wetland",
+              "wetland_buffer"
+            ],
+            "overlaysUnavailable": []
+          }
+        },
+        "publicUtilities": {
+          "route": "/api/public-utilities",
+          "httpStatus": 200,
+          "ms": 603,
+          "status": "ok",
+          "detail": "water not_found; sewer not_found",
+          "values": {
+            "water": "not_found",
+            "sewer": "not_found",
+            "waterProvider": null,
+            "sewerProvider": null,
+            "waterProviders": [],
+            "sewerProviders": [],
+            "waterPublic": false,
+            "sewerPublic": false,
+            "waterDistanceM": null,
+            "sewerDistanceM": null,
+            "failedLayers": []
+          }
+        },
+        "soil": {
+          "route": "/api/land-analysis",
+          "httpStatus": 200,
+          "ms": 5050,
+          "status": "ok",
+          "detail": "limited (Blackprince-Ardtoo complex, 15 to 30 percent slopes)",
+          "values": {
+            "feasibility": "limited",
+            "mapUnit": "Blackprince-Ardtoo complex, 15 to 30 percent slopes",
+            "hydrologicGroup": "B",
+            "drainage": "Well drained",
+            "soilSlopePct": 22,
+            "source": "USDA NRCS Soil Data Access",
+            "backup": false
+          }
+        },
+        "terrain": {
+          "route": "/api/land-analysis",
+          "httpStatus": 200,
+          "ms": 5050,
+          "status": "ok",
+          "detail": "avg grade 15.7%, max 40.4%",
+          "values": {
+            "gradePct": 15.7,
+            "maxGradePct": 40.4,
+            "reliefFt": 162,
+            "sampleCount": 9
+          }
+        },
+        "existingWell": {
+          "route": "/api/existing-well",
+          "httpStatus": 200,
+          "ms": 213,
+          "status": "ok",
+          "detail": "No existing well match found",
+          "values": {
+            "status": "no_match",
+            "confidence": "Low",
+            "score": 12
+          }
+        },
+        "assessment": {
+          "route": "/api/property-assessment",
+          "httpStatus": 200,
+          "ms": 224,
+          "status": "ok",
+          "detail": "assessed $99,910, class 88 Designated Forest Lnd, no tax amount",
+          "values": {
+            "assessedValue": 99910,
+            "landValue": null,
+            "improvementValue": null,
+            "taxPresent": false,
+            "netValue": 99910,
+            "homeownerExemption": null,
+            "taxYear": 2027,
+            "propertyClass": "88",
+            "propertyClassDescription": "Designated Forest Lnd",
+            "source": "Spokane County Assessor (assessor parcel table, Spokane County GIS)"
+          }
+        },
+        "tax": {
+          "route": "/api/property-tax",
+          "httpStatus": 200,
+          "ms": 2449,
+          "status": "ok",
+          "detail": "billed 2026 tax $790.25",
+          "values": {
+            "taxTotal": 790.25,
+            "taxYear": 2026,
+            "taxBasis": "billed",
+            "taxSource": "Spokane County Treasurer (SCOUT property summary)"
+          }
+        },
+        "listing": {
+          "route": "/api/reso-listings",
+          "httpStatus": 200,
+          "ms": 624,
+          "status": "unavailable",
+          "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
+          "values": {
+            "matchCount": 500,
+            "confidence": "insufficient",
+            "listingStatus": null
+          }
+        },
+        "power": {
+          "route": "/api/power-intelligence",
+          "httpStatus": 200,
+          "ms": 1547,
+          "status": "ok",
+          "detail": "INLAND POWER & LIGHT COMPANY",
+          "values": {
+            "provider": "INLAND POWER & LIGHT COMPANY",
+            "distanceFt": null,
+            "confidence": "low",
+            "distributionStatus": "no_verified_distance"
+          }
+        },
+        "zoningRules": {
+          "route": "/api/zoning-rules",
+          "httpStatus": 200,
+          "ms": 15,
+          "status": "ok",
+          "detail": "RCV: Rural (10 uses)",
+          "values": {
+            "code": "RCV",
+            "family": "Rural",
+            "useCount": 10
+          }
+        },
+        "slope": {
+          "route": "/api/slope-grid",
+          "httpStatus": 200,
+          "ms": 3778,
+          "status": "ok",
+          "detail": "16 cells, avg 12.3%",
+          "values": {
+            "cellCount": 16,
+            "avgSlopePct": 12.3,
+            "maxSlopePct": 22.2,
+            "partial": false
+          }
+        }
+      },
+      "mismatches": []
+    },
+    {
+      "parcelId": "32322.9002",
+      "label": "Spangle, 157.8 ac, LTA",
+      "why": "Unincorporated 40+ ac farm parcel (picked by discovery 2026-11-02, seed 42; its lookup timed out in that run). County zoning LTA at the centroid (-117.408960,47.357265). Assessor property class 83 Cur - Use - Ag hand-checked 2026-11-10 on the county's SCOUT page (https://cp.spokanecounty.org/SCOUT/propertyinformation/Summary.aspx?PID=32322.9002, Parcel Class) and the assessor parcel table (https://gismo.spokanecounty.org/arcgis/rest/services/ISDSDE/LandCapacityAnalysis/MapServer/0/query?f=json&where=PID_NUM%3D%2732322.9002%27&outFields=PID_NUM,prop_use_code,prop_use_desc&returnGeometry=false); a tax category, not zoning.",
+      "layers": {
+        "parcel": {
+          "route": "/api/parcel-search",
+          "httpStatus": 200,
+          "ms": 439,
+          "status": "ok",
+          "detail": "parcel 32322.9002, 156.55 ac",
+          "values": {
+            "parcelId": "32322.9002",
+            "acres": 156.55,
+            "address": "SPANGLE, 99031",
+            "lat": 47.357266,
+            "lon": -117.40896
+          }
+        },
+        "wells": {
+          "route": "/api/arcgis",
+          "httpStatus": 200,
+          "ms": 107,
+          "status": "ok",
+          "detail": "26 well record(s), 5 of nearest 5 report depth",
+          "values": {
+            "wellCount": 26,
+            "nearestDepthsCount": 5,
+            "nearestMi": 1.13,
+            "medianDepthFt": 200
+          }
+        },
+        "utility": {
+          "route": "/api/utility-territory",
+          "httpStatus": 200,
+          "ms": 309,
+          "status": "ok",
+          "detail": "INLAND POWER & LIGHT COMPANY; AVISTA CORP; BONNEVILLE POWER ADMINISTRATION",
+          "values": {
+            "providers": [
+              "INLAND POWER & LIGHT COMPANY",
+              "AVISTA CORP",
+              "BONNEVILLE POWER ADMINISTRATION"
+            ]
+          }
+        },
+        "flood": {
+          "route": "/api/hazards",
+          "httpStatus": 200,
+          "ms": 130,
+          "status": "ok",
+          "detail": "zones X (via FEMA NFHL)",
+          "values": {
+            "high": false,
+            "intersects": true,
+            "zones": [
+              "X"
+            ],
+            "category": "minimal",
+            "provider": "FEMA NFHL",
+            "coverage": null,
+            "emptyResult": null
+          }
+        },
+        "wetlands": {
+          "route": "/api/hazards",
+          "httpStatus": 200,
+          "ms": 272,
           "status": "ok",
           "detail": "1 NWI feature(s)",
           "values": {
@@ -3132,42 +2808,36 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 63,
-          "status": "unavailable",
-          "detail": "Zoning lookup unavailable – jurisdiction unknown · overlays: none mapped; overlay layers unavailable: shoreline, channel_migration, channel_migration, aquifer_recharge, wetland, wetland_buffer, wetland_buffer, airport, airport_height",
+          "ms": 656,
+          "status": "ok",
+          "detail": "LTA (Spokane County) · overlays: Critical aquifer recharge area: low susceptibility",
           "values": {
-            "code": null,
-            "jurisdiction": "Jurisdiction unknown",
+            "code": "LTA",
+            "jurisdiction": "Spokane County",
             "countyStatus": "official_adapter",
-            "zoningStatus": "unavailable",
+            "zoningStatus": "gis_match",
             "allowedBuildings": null,
             "permitHistoryStatus": "unavailable",
             "source": "primary",
             "sourceAsOf": null,
-            "overlays": [],
-            "overlayTypes": [],
-            "overlaysUnavailable": [
-              "shoreline",
-              "channel_migration",
-              "channel_migration",
-              "aquifer_recharge",
-              "wetland",
-              "wetland_buffer",
-              "wetland_buffer",
-              "airport",
-              "airport_height"
-            ]
+            "overlays": [
+              "Critical aquifer recharge area: low susceptibility"
+            ],
+            "overlayTypes": [
+              "aquifer_recharge"
+            ],
+            "overlaysUnavailable": []
           }
         },
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 302,
-          "status": "unavailable",
-          "detail": "water unavailable; sewer unavailable",
+          "ms": 304,
+          "status": "ok",
+          "detail": "water not_found; sewer not_found",
           "values": {
-            "water": "unavailable",
-            "sewer": "unavailable",
+            "water": "not_found",
+            "sewer": "not_found",
             "waterProvider": null,
             "sewerProvider": null,
             "waterProviders": [],
@@ -3176,16 +2846,13 @@
             "sewerPublic": false,
             "waterDistanceM": null,
             "sewerDistanceM": null,
-            "failedLayers": [
-              "spokane-water-districts",
-              "spokane-jurisdiction"
-            ]
+            "failedLayers": []
           }
         },
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6021,
+          "ms": 6028,
           "status": "ok",
           "detail": "moderate (Naff-Thatuna complex, 8 to 25 percent slopes)",
           "values": {
@@ -3201,7 +2868,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6021,
+          "ms": 6028,
           "status": "ok",
           "detail": "avg grade 7.7%, max 24.8%",
           "values": {
@@ -3214,7 +2881,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 109,
+          "ms": 188,
           "status": "ok",
           "detail": "No existing well match found",
           "values": {
@@ -3226,33 +2893,39 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 28,
-          "status": "error",
-          "detail": "Spokane County Assessor returned 403",
-          "values": {},
-          "mismatches": [
-            {
-              "key": "assessment.propertyClass",
-              "layer": "assessment",
-              "expected": "83",
-              "actual": null
-            }
-          ]
+          "ms": 224,
+          "status": "ok",
+          "detail": "assessed $62,690, class 83 Cur - Use - Ag, no tax amount",
+          "values": {
+            "assessedValue": 62690,
+            "landValue": null,
+            "improvementValue": null,
+            "taxPresent": false,
+            "netValue": 62690,
+            "homeownerExemption": null,
+            "taxYear": 2027,
+            "propertyClass": "83",
+            "propertyClassDescription": "Cur - Use - Ag",
+            "source": "Spokane County Assessor (assessor parcel table, Spokane County GIS)"
+          }
         },
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 28,
-          "status": "unavailable",
-          "detail": "unavailable: The county tax site did not answer automated lookups. Open the tax bill on the county site.",
+          "ms": 1418,
+          "status": "ok",
+          "detail": "billed 2026 tax $476.71",
           "values": {
-            "taxStatus": "unavailable"
+            "taxTotal": 476.71,
+            "taxYear": 2026,
+            "taxBasis": "billed",
+            "taxSource": "Spokane County Treasurer (SCOUT property summary)"
           }
         },
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 545,
+          "ms": 642,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -3264,7 +2937,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1523,
+          "ms": 1536,
           "status": "ok",
           "detail": "INLAND POWER & LIGHT COMPANY",
           "values": {
@@ -3275,17 +2948,21 @@
           }
         },
         "zoningRules": {
-          "status": "unavailable",
-          "detail": "not requested: no zoning code returned (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null
+          "route": "/api/zoning-rules",
+          "httpStatus": 200,
+          "ms": 15,
+          "status": "ok",
+          "detail": "LTA: Resource Lands (8 uses)",
+          "values": {
+            "code": "LTA",
+            "family": "Resource Lands",
+            "useCount": 8
+          }
         },
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6025,
+          "ms": 6050,
           "status": "ok",
           "detail": "16 cells, avg 3.4%",
           "values": {
@@ -3296,24 +2973,17 @@
           }
         }
       },
-      "mismatches": [
-        {
-          "key": "assessment.propertyClass",
-          "layer": "assessment",
-          "expected": "83",
-          "actual": null
-        }
-      ]
+      "mismatches": []
     }
   ],
   "summary": {
     "parcels": 12,
-    "failed": 12,
+    "failed": 0,
     "layerCounts": {
-      "ok": 121,
-      "unavailable": 49,
+      "ok": 175,
+      "unavailable": 17,
       "error": 0,
-      "mismatch": 22,
+      "mismatch": 0,
       "skipped": 0
     }
   }
