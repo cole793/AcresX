@@ -1,0 +1,232 @@
+name: Build parcel index
+
+# Parcel search index ("Explore"), docs/explore-index.md. Run by hand only for now (Actions ->
+# Build parcel index -> Run workflow); a schedule is added later, with the owner's yes.
+#
+# build: restores the county's local data store (data-cache/, weekly) and its local index SQLite
+#   (index-db/<county>.sqlite, from the previous run), runs pipeline/build-index.mjs for at most
+#   MAX_MINUTES (it stops cleanly and the next run resumes: parcels already current are skipped),
+#   then saves both back to the Actions cache, even when the run failed or stopped.
+# push: only when push_to_d1 is ticked, on main, after a successful build. Pushes the rows that
+#   changed since the last push to the D1 database acresx-index (pipeline/push-d1.mjs), then saves
+#   the SQLite again, because it records what was pushed.
+#
+# Host guard: the pipeline sends nothing to the hosts in pipeline/config.mjs PAUSED_HOSTS
+# (gismo.spokanecounty.org is paused); this workflow never lifts that guard.
+# Caches not used for 7 days are evicted by GitHub. A lost index SQLite means a full rebuild and a
+# full re-push, which D1 answers without rewriting rows it already holds (reads, not writes).
+
+on:
+  workflow_dispatch:
+    inputs:
+      county:
+        description: County to build
+        required: true
+        default: kootenai
+        type: choice
+        options:
+          - kootenai
+          - spokane
+      limit:
+        description: Stop after this many included parcels (blank = no limit)
+        required: false
+        default: ''
+        type: string
+      shard:
+        description: Only one shard of the county, as I/N (e.g. 0/4; blank = the whole county)
+        required: false
+        default: ''
+        type: string
+      push_to_d1:
+        description: Push the changed rows to the D1 database acresx-index after the build
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: acresx-index-build-${{ inputs.county }}
+  cancel-in-progress: false
+
+env:
+  COUNTY: ${{ inputs.county }}
+  # The build stops taking new parcels after this many minutes (job limit 350, GitHub's 360).
+  MAX_MINUTES: 330
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs:
+      index_key: ${{ steps.keys.outputs.index_key }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+      - name: Check inputs and name the caches
+        id: keys
+        env:
+          LIMIT: ${{ inputs.limit }}
+          SHARD: ${{ inputs.shard }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          case "$COUNTY" in *[!a-z0-9-]*|'') echo "::error::Invalid county: $COUNTY"; exit 1 ;; esac
+          case "$LIMIT" in *[!0-9]*) echo "::error::limit must be a whole number, got: $LIMIT"; exit 1 ;; esac
+          if [ -n "$SHARD" ] && ! printf '%s' "$SHARD" | grep -Eq '^[0-9]+/[1-9][0-9]*$'; then echo "::error::shard must look like 0/4, got: $SHARD"; exit 1; fi
+          echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+          echo "index_key=index-db-$COUNTY-$RUN_ID-$RUN_ATTEMPT-build" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the data store
+        id: store
+        uses: actions/cache/restore@v4
+        with:
+          path: data-cache
+          key: data-cache-${{ inputs.county }}-${{ steps.keys.outputs.week }}
+          restore-keys: data-cache-${{ inputs.county }}-
+
+      - name: Restore the local index
+        uses: actions/cache/restore@v4
+        with:
+          path: index-db
+          key: ${{ steps.keys.outputs.index_key }}
+          restore-keys: index-db-${{ inputs.county }}-
+
+      - name: Build the index
+        env:
+          LIMIT: ${{ inputs.limit }}
+          SHARD: ${{ inputs.shard }}
+        run: |
+          mkdir -p run-summary index-db
+          args=(--county "$COUNTY" --db "index-db/$COUNTY.sqlite" --store data-cache --max-minutes "$MAX_MINUTES" --summary run-summary/build-full.json)
+          if [ -n "$LIMIT" ]; then args+=(--limit "$LIMIT"); fi
+          if [ -n "$SHARD" ]; then args+=(--shard "$SHARD"); fi
+          node pipeline/build-index.mjs "${args[@]}" > run-summary/build.json
+
+      - name: Save the data store
+        if: ${{ always() && steps.store.outputs.cache-hit != 'true' && hashFiles('data-cache/*.sqlite') != '' }}
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: data-cache
+          key: data-cache-${{ inputs.county }}-${{ steps.keys.outputs.week }}
+
+      - name: Save the local index
+        if: ${{ always() && hashFiles('index-db/*.sqlite') != '' }}
+        uses: actions/cache/save@v4
+        with:
+          path: index-db
+          key: ${{ steps.keys.outputs.index_key }}
+
+      - name: Add summary
+        if: always()
+        run: |
+          if [ -s run-summary/build.json ]; then
+            {
+              echo "### Parcel index build: $COUNTY"
+              echo '```json'
+              jq '{runId, status, notes, parcels, wallSeconds, throughputPerHour, plans, layerFailureRates, writes, hosts: {refused: .hosts.refused, stopped: .hosts.stopped}}' run-summary/build.json
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No build summary was written (see the run log)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          # Keep the artifact small: the per-parcel list stays out.
+          if [ -f run-summary/build-full.json ]; then
+            jq 'del(.stats.perParcel)' run-summary/build-full.json > run-summary/build-stats.json && rm run-summary/build-full.json
+          fi
+
+      - name: Upload run summary
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: index-build-${{ inputs.county }}-${{ github.run_id }}
+          path: run-summary/
+          if-no-files-found: warn
+          retention-days: 30
+
+  push:
+    needs: build
+    if: ${{ inputs.push_to_d1 && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check the D1 token
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::The CLOUDFLARE_D1_TOKEN secret is empty or missing. Add an API token with Account > D1 > Edit as a repository secret named CLOUDFLARE_D1_TOKEN."
+            exit 1
+          fi
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::The CLOUDFLARE_ACCOUNT_ID secret is empty or missing."
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Restore the local index from the build
+        uses: actions/cache/restore@v4
+        with:
+          path: index-db
+          key: ${{ needs.build.outputs.index_key }}
+          fail-on-cache-miss: true
+
+      - name: Plan the push
+        run: |
+          mkdir -p run-summary
+          node pipeline/push-d1.mjs --db "index-db/$COUNTY.sqlite" --dry-run --summary run-summary/push-plan.json > /dev/null
+
+      - name: Push changed rows to acresx-index
+        run: node pipeline/push-d1.mjs --db "index-db/$COUNTY.sqlite" --max-minutes 300 --summary run-summary/push.json > /dev/null
+
+      - name: Save the local index
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: index-db
+          key: index-db-${{ inputs.county }}-${{ github.run_id }}-${{ github.run_attempt }}-push
+
+      - name: Add summary
+        if: always()
+        run: |
+          {
+            echo "### D1 push: $COUNTY"
+            for f in run-summary/push-plan.json run-summary/push.json; do
+              if [ -s "$f" ]; then
+                echo "**$f**"
+                echo '```json'
+                jq '{dryRun, ok, stopped, statements, rowsSent, rowsWrittenEstimate, rowsWritten, failedRows, retries, errors: .errors[:5], tables: (.tables | map_values({changed, unchanged, waitingForParent, statements, rowsWrittenEstimate, rowsWritten, failed}))}' "$f"
+                echo '```'
+              fi
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload push summary
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: index-push-${{ inputs.county }}-${{ github.run_id }}
+          path: run-summary/
+          if-no-files-found: warn
+          retention-days: 30

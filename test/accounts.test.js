@@ -133,7 +133,7 @@ test('previews are uploaded with accounts switched off; migrations run only by h
   assert.doesNotMatch(on, /push|pull_request|schedule/);
   assert.match(migrations, /if: github\.ref == 'refs\/heads\/main'/);
   assert.match(migrations, /npx wrangler d1 migrations apply acresx-mls --remote/);
-  assert.match(migrations, /secrets\.CLOUDFLARE_API_TOKEN/);
+  assert.match(migrations, /secrets\.CLOUDFLARE_D1_TOKEN/);
 });
 
 test('the migration creates every account table and is safe to apply twice', () => {

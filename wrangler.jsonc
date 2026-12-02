@@ -19,13 +19,24 @@
     // hosts are refused anyway. Accounts also stay off until the RESEND_API_KEY secret exists and
     // migrations/0002_accounts.sql has been applied.
     "ACCOUNTS_ENABLED": "true",
-    "ACCOUNTS_EMAIL_FROM": "AcresX <login@acresx.info>"
+    "ACCOUNTS_EMAIL_FROM": "AcresX <login@acresx.info>",
+    // Explore (docs/explore-index.md). Off: no route reads INDEX_DB yet. The index is written by
+    // .github/workflows/index-build.yml (pipeline/push-d1.mjs), never by the Worker.
+    "EXPLORE_ENABLED": "false"
   },
   "d1_databases": [
     {
       "binding": "MLS_DB",
       "database_name": "acresx-mls",
       "database_id": "976c0bbe-4831-498b-a464-dabf2901363f"
+    },
+    // Parcel search index (Explore). Schema: migrations-index/, applied by
+    // .github/workflows/index-migrations.yml. Not read by the Worker yet.
+    {
+      "binding": "INDEX_DB",
+      "database_name": "acresx-index",
+      "database_id": "fc0bf7b8-82cd-469c-b2f0-172f74d4424b",
+      "migrations_dir": "migrations-index"
     }
   ],
   "triggers": { "crons": ["17 * * * *"] },
