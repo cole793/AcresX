@@ -52,7 +52,7 @@ exclusions and one of the inclusion reasons:
 |---|---|
 | `rural_acreage` | outside incorporated city/town limits and acres >= `INCLUDE_MIN_ACRES`, vacant |
 | `rural_improved` | outside city limits, acres >= `INCLUDE_MIN_ACRES`, improved (tagged `improved = 1`) |
-| `rural_vacant_small` | outside city limits, vacant, acres < `INCLUDE_MIN_ACRES` (any size) |
+| `rural_vacant_small` | outside city limits, vacant, `MIN_VACANT_ACRES` (0.25) <= acres < `INCLUDE_MIN_ACRES`; smaller vacant lots are excluded as `vacant_under_min` (owner decision 2026-12-01) |
 | `city_acreage` | inside city limits and acres >= `INCLUDE_MIN_ACRES` (vacant or improved) |
 
 (a) in the brief maps to `rural_acreage` + `rural_improved`; (b) to `rural_vacant_small` (and
@@ -327,6 +327,177 @@ The report's rule applied to the index: **a failed layer never drops a parcel.**
 | 3 | `/explore` page (own HTML, not injected) + `/api/explore/search` (read-only, `INDEX_DB`) with the filters the schema indexes, map pins, link to the full report; `EXPLORE_ENABLED` off by default | owner try-out |
 | 4 | "Ask AcresX": Claude turns the question into one strict `search_parcels` tool call (JSON schema of the same filters, no free SQL), the Worker runs it; needs an Anthropic API key secret | owner try-out |
 | 5 | compare view; Stevens, Kootenai, Yellowstone, Gallatin added one at a time, each with its own 50-parcel check | per county |
+
+## 7a. Local data store (2026-12-01, branch `claude/index-data-store`)
+
+Owner decision 2026-12-01: build a local data store before any full load. Without one the job
+sent about 49 requests per parcel (23 to gismo.spokanecounty.org), about 1.4M county requests and
+90 hours for Spokane's ~60k parcels (handoff/findings.md, 2026-11-24).
+
+### Request inventory (one Spokane parcel)
+
+Recorded 2026-12-01 from parcel 23123.9051 in process (`assembleParcel`, every section and
+follow-up). The gismo answers were 403 (see "Blocked" below), so the Spokane layers' query shapes
+come from the recording plus the adapters in `src/counties/spokane*.js`. One line per request;
+"x2" is the same layer asked by two handlers.
+
+| Handler | Host | Layer | Query shape | What the handler does with it | Plan |
+|---|---|---|---|---|---|
+| /api/parcel-search | gismo | Assessor/Parcels/0 | where `PID_NUM='…'`, outSR 4326 | the parcel outline and situs | bulk (whole layer, `PID_NUM` index); the job's outline batches (`PID_NUM IN (…)`) too |
+| /api/zoning-permits | gismo | SCOUT/PermittingLookup/0 | parcel polygon, geometry (1e-5 offset, 6 decimals) | jurisdiction shares (majority rule) | bulk |
+| /api/public-utilities | gismo | SCOUT/PermittingLookup/0 | point, attributes | city or county | bulk (same copy) |
+| /api/zoning-permits | gismo | SCOUT/ZoningLookup/3 | parcel polygon, geometry | county zone shares | bulk |
+| /api/zoning-permits | gismo | ZoningLookup/2, /4 | point, attributes | UGA, comprehensive plan (first feature) | bulk |
+| /api/zoning-permits | gismo | ZoningLookup/0, /1 | parcel polygon, geometry | airport overlays (report only) | bulk |
+| /api/zoning-permits | gismo | BPPublic/BPPublic/5 | parcel polygon, `outFields=*`, 100 max | permit history (report only) | bulk; `*` answered with the stored non-personal fields |
+| /api/zoning-permits, /api/buildable-area | gismo | CriticalAreasBPPublic/0,1,2,3,5,6,7 (5-7 x2) | parcel polygon, geometry | critical-area overlays; county wetlands and buffers removed from buildable area | bulk |
+| /api/public-utilities | gismo | SCOUT/DistrictLookup/6 | point, attributes | water district | bulk |
+| /api/cost-context | gismo | OpenData/Transportation/0, /1 | point + 330 ft, geometry (6 decimals) | nearest road, public or private | bulk |
+| /api/arcgis wells, /api/well-depth-terrain | services.arcgis.com | Ecology WR/9 (x2) | 2, 4, 8-mile envelopes, f=geojson, 2000 max | nearest wells, depth estimate | bulk (county + 15 km) |
+| /api/cost-context | services.arcgis.com | Ecology ECY/11 | point, attributes | watershed (WRIA) | bulk |
+| /api/public-utilities | services.arcgis.com, services1 | City of Spokane water and sewer mains, Cheney 52 and 36, Spokane County sewer (SewerViewer/13) | parcel polygon + 160 m, geometry, 200 max | public water / sewer nearby | bulk |
+| /api/public-utilities | services8 | WA DOH water service areas | point, attributes | water system | bulk (county + 2 km) |
+| /api/utility-territory | services3 | Avista DER hosting capacity (x2) | point + 330 ft, then + 1,320 ft | Avista lines nearby | bulk (county + 2 km) |
+| /api/utility-territory | services3 | HIFLD retail territories | point, `outFields=*`, 20 max | power provider | bulk (county + 2 km) |
+| /api/power-intelligence | services2 | HIFLD transmission | point + 5 miles, geometry (5e-5 offset) | line distance | bulk (county + 10 km) |
+| /api/hazards flood, /api/buildable-area | hazards.fema.gov | NFHL/28 (x3) | parcel polygon: attributes, then high-risk zones with geometry | flood zones and share | bulk (county + 2 km) |
+| /api/hazards wetlands, /api/buildable-area | fwspublicservices.wim.usgs.gov | NWI Wetlands/0 (x2) | parcel polygon, full geometry, 500 max | wetland types and share | bulk (county + 2 km) |
+| City zoning (parcels in a city) | services.arcgis.com and others, arcgis.spokanevalley.org | Spokane, Spokane Valley, Cheney (+ PUD overlay), Airway Heights, Liberty Lake | parcel polygon, geometry | city zone shares | bulk (whole layers) |
+| /api/land-analysis, /api/well-depth-terrain | elevation-tiles-prod.s3.amazonaws.com | Terrarium z14 tiles (~6) | tile GET | slope grid, homesite elevation | **tile cache** (first use, then shared; 180 days) |
+| /api/land-analysis | sdmdataaccess.sc.egov.usda.gov | SDA | SQL with a point-in-map-unit function | soil drainage, septic | **live** |
+| /api/land-analysis | elevation.nationalmap.gov | 3DEP getSamples | multipoint raster samples | terrain | **live** |
+| /api/land-analysis | imagery.geoplatform.gov | NLCD tree canopy getSamples | multipoint raster samples | canopy | **live** |
+| /api/hazards flood | utility.arcgisonline.com | GeometryServer/intersect | parcel and zone polygons | flood share area | **live** |
+| /api/power-intelligence | overpass-api.de | OSM power lines | 1.5 s cap | line distance (not the score) | **live** |
+
+Totals per parcel: **40 bulk** (22 gismo, 18 others; 37 configured layers, 29 of them Spokane
+county or city), **6 tile**, **5 live**. Failure-only fallbacks (Esri flood and soils backups,
+the Spokane Valley backup zoning layer, Cheney's moved-layer recovery) go live when used.
+
+Why the five stay live:
+- SDA is a SQL service. Answering it locally means a SSURGO map-unit polygon copy, its component
+  tables and an emulation of `SDA_Get_Mukey_from_intersection_with_WktWgs84`. That's possible, but
+  it's a separate parity job (offer).
+- 3DEP and NLCD `getSamples` sample rasters with the server's own resampling. A faithful local
+  answer needs a county raster copy and the same interpolation (offer).
+- GeometryServer `intersect` is a geometry engine, not data. Turf's areas are not bit-identical
+  to Esri's, and the flood share feeds the score.
+- Overpass answered within its cap on 0 of 30 parcels (2026-11-24) and is not scored. One bbox
+  query per county could replace it (offer).
+
+### Design
+
+- **Store**: `data-cache/<county>.sqlite` (gitignored), `node:sqlite` with its built-in R*Tree
+  for bounding boxes (no new dependency). The `layers` table holds each layer's source URL,
+  geometry variant, stored fields, layer description, extent, fetch time, feature count, TTL
+  (zoning, permits, wells and other county layers 7 days; FEMA, NWI and other federal layers
+  30 days) and status. `features` keeps each feature exactly as the service returned it.
+  `tiles` holds the tile bytes.
+- **Sources**: `pipeline/store/sources.mjs` (state and federal) plus `BULK_SOURCES` in
+  `pipeline/counties/<county>.mjs`. Adding a county means its box, its layer list and, for a new
+  state, a state entry.
+- **Bulk pull** (`pipeline/store/bulk.mjs`, `pipeline/store/pull.mjs`): the layer description,
+  then `returnIdsOnly` inside the extent, then pages by `objectIds` within maxRecordCount. Missing
+  ids are asked again once. Every field except personal ones (`PERSONAL_FIELD`) and blobs is
+  stored. At most 2 layers in flight per host, 300 ms between pages, and every request goes
+  through the job's runtime (User-Agent, host budget, stop on challenge).
+- **Interceptor** (`pipeline/store/interceptor.mjs`): sits in front of the live fetch and answers
+  `/query` requests for stored layers. It supports `where` (a SQL subset with SQL NULL logic),
+  envelope, point and polygon geometry (inSR 4326), intersects (boundaries count), `distance` +
+  `units`, `outFields` (`*` = the stored non-personal fields, which the handlers' own personal
+  field filter makes equivalent), `returnGeometry` + `outSR` 4326, f=json / f=geojson (points),
+  `returnCountOnly`, and `resultRecordCount` / maxRecordCount. Features are ordered by object id.
+  It answers `maxAllowableOffset` and `geometryPrecision` only from a copy fetched with the same
+  settings: the server generalises each feature the same way whatever the query.
+- **Fall-through**: anything else goes live and is counted with a reason. That covers unsupported
+  parameters, functions in `where`, other spatial relations or SRs, a geometry variant the store
+  lacks, a query reaching past the stored extent, a where-only query on an extent copy, a stale
+  or failed copy, and **more matches than the record limit** (the server would cut the list in
+  its own order).
+- **Known limits**: the spatial test runs on the stored copy, which for the DETAIL variant is
+  generalised to about 1 m. The server tests full geometry, so features within about 1 m of the
+  parcel can differ. Distance is planar in a local frame per measured point, not each server's
+  native projection. Where a handler reads only the first feature of a point query (the
+  comprehensive plan), overlapping polygons are returned in object-id order, which may not be the
+  server's order.
+- `build-index.mjs` refreshes stale layers first, then runs with the interceptor. `--live`
+  bypasses the store; `--refresh-store` downloads every layer again. `pipeline/store-parity.mjs`
+  runs a parcel live and on the store and compares the score, the main inputs and every request
+  the store could answer.
+
+### Host guard (coordinator rule, 2026-12-01)
+
+`pipeline/runtime.mjs` refuses requests before they are sent when:
+- the host's request budget for the run is spent (gismo 3,000; others 20,000);
+- the host already answered with a challenge (`cf-mitigated: challenge` or an HTML 403/429/503;
+  the first one stops the host for the rest of the run, and the run notes report it);
+- the host is in `PAUSED_HOSTS` (currently gismo.spokanecounty.org; `--allow-paused` lifts it for
+  one run).
+
+### Blocked (2026-12-01)
+
+gismo.spokanecounty.org answers this container and the production Worker with a Cloudflare
+"Just a moment" challenge (HTTP 403). The coordinator paused it, so the Spokane bulk pull, the
+30-parcel parity sample and the Spokane runtime measurement were not run.
+
+What was measured instead, small samples on other hosts only:
+- WA DOH water service areas (129 features, 0.7 MB) and Ecology WRIA (7 features, 1.6 MB):
+  6 requests, 2 s.
+- Store parity, parcel 23123.9051: score 7.4 Good both ways. Both queries the store held were
+  identical to the live answers, with no fall-through. Without the county layers both runs lacked
+  the same inputs.
+
+The full pull of the other layers was not run.
+
+Projection from the inventory, not measured. With the store a Spokane parcel sends about 5 live
+requests plus its first-use tiles, and none to the county. A run's county requests are the bulk
+pages: about 108 for the 214,711-row parcel layer, plus 2-3 per other county layer, so roughly
+200-400 per run, against about 1.4M before. The federal raster and SQL services (SDA, 3DEP, NLCD,
+GeometryServer) stay at about 4 per parcel, about 240k for 60k parcels. Overpass adds about 60k.
+Wall time per parcel was not measured. It is bounded by those live calls and the page's 12.5 s
+well-terrain wait, so the speed-up is unknown until gismo answers again.
+
+### Kootenai proof (2026-12-01, owner-approved test)
+
+`pipeline/counties/kootenai.mjs`, recorded from parcel 0L8210010030. Per parcel, live: 8 requests
+to map.kcgov.us, 3 to gis.cdaid.org, 2 to gis.postfalls.gov, IDWR wells, FEMA, NWI, HIFLD,
+Avista, plus the same 5 live federal services as Spokane.
+
+- **Store pull** (`pull.mjs --county kootenai`): 19 layers, 293 requests, 340 MB, 85 s. No
+  challenge or 403.
+  - County and city hosts: map.kcgov.us 129, gis.cdaid.org 20, gis.postfalls.gov 9.
+  - State and federal: services3 71, NWI 44, IDWR 14, FEMA 3, services2 3.
+  - Largest layers: NWI 183 MB, parcels 78 MB (94,997 features), Avista 36 MB.
+- **30 parcels, store vs `--live`**: 27 identical rows; 29 scores equal to 0.1.
+  - 057600000230 and 48N06W249000: live FEMA timed out and the handler used the Esri backup
+    (no flood share). The store answered from FEMA.
+  - 51N03W196175, well depth 440 vs 420 ft: repeated calls give 440 ft both live and on the store,
+    so it's live variance.
+- **Store rows vs the deployed Worker** (`parity-check --against live`): 25 checked, 15 identical,
+  20 scores equal. 5 parcel searches timed out on the Worker (map.kcgov.us, 8 s). Every other
+  difference is a layer that failed on the deployed side: FEMA share null (4, FEMA refuses
+  Cloudflare), wells unavailable (3), public utilities unavailable (2), zoning unavailable (1).
+  None is a disagreement between two measured answers.
+- **Fall-throughs found and fixed**: Coeur d'Alene water mains had no `Status` field (the where
+  clause reads it). The local distance moved from a sphere to the WGS84 ellipsoid (IDWR 6-mile
+  search: 813 of 813 wells match). One well 6 m inside a 4-mile radius is still returned locally
+  but not by the server, which seems to buffer with a polygon. IDWR searches with more than
+  2,000 hits go live (`exceeds_limit`, 0.2 per parcel).
+- **Per parcel**:
+
+  | | Requests | Wall time | Parcels per hour (concurrency 4) |
+  |---|---|---|---|
+  | With the store | median 5 (SDA 1, 3DEP 1.3, NLCD 1, Overpass 1, GeometryServer 0.2, IDWR 0.2); 0 to county hosts | median 4.3-6.3 s | 1,870-2,550 |
+  | Live (concurrency 2) | median 33, 13 to county hosts | median 6.4 s | 1,000 |
+
+- **Projection**: about 33,600 candidates reach the outline step (≥1 ac plus small vacant lots,
+  before city and public-land tests).
+  - About 15-18 h with the store, against about 33 h live.
+  - County hosts: about 260 requests per run (store pull 158, attribute pages about 95), against
+    about 440k live.
+  - IDWR: about 6.7k.
+  - Federal raster/SQL services: about 118k (3.5 per parcel), plus Overpass about 34k and terrain
+    tiles about 1k once.
 
 ## 8. Refactors needed for shared scoring (later PRs)
 
