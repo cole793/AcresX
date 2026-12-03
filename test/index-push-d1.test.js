@@ -271,9 +271,15 @@ test('wrangler.jsonc binds acresx-index as INDEX_DB with Explore switched off, a
   assert.match(w, /"EXPLORE_ENABLED": "false"/);
 });
 
-test('the Worker does not read INDEX_DB yet', () => {
+test('only the read-only Explore service touches INDEX_DB in the Worker', () => {
   const walk = dir => readdirSync(dir).flatMap(f => { const p = join(dir, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
-  for (const file of walk(new URL('../src', import.meta.url).pathname)) assert.doesNotMatch(readFileSync(file, 'utf8'), /INDEX_DB/, file);
+  for (const file of walk(new URL('../src', import.meta.url).pathname)) {
+    if (file.endsWith(join('src', 'services', 'explore.js'))) continue;
+    assert.doesNotMatch(readFileSync(file, 'utf8'), /INDEX_DB/, file);
+  }
+  const explore = read('src/services/explore.js');
+  assert.doesNotMatch(explore, /\b(INSERT|UPDATE|DELETE|REPLACE|DROP|ALTER|CREATE)\s/, 'explore.js only runs SELECTs');
+  assert.doesNotMatch(explore, /\.(run|batch|exec)\(/);
 });
 
 test('index-migrations: by hand from main only, D1 token, fails clearly without it', () => {

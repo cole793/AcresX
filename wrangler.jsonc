@@ -20,8 +20,9 @@
     // migrations/0002_accounts.sql has been applied.
     "ACCOUNTS_ENABLED": "true",
     "ACCOUNTS_EMAIL_FROM": "AcresX <login@acresx.info>",
-    // Explore (docs/explore-index.md). Off: no route reads INDEX_DB yet. The index is written by
-    // .github/workflows/index-build.yml (pipeline/push-d1.mjs), never by the Worker.
+    // Explore (docs/explore-index.md): /explore and /api/explore/* (src/services/explore.js), off
+    // in production. Previews upload with --var EXPLORE_ENABLED:true (read-only routes). The index
+    // is written by .github/workflows/index-build.yml (pipeline/push-d1.mjs), never by the Worker.
     "EXPLORE_ENABLED": "false"
   },
   "d1_databases": [
@@ -31,7 +32,7 @@
       "database_id": "976c0bbe-4831-498b-a464-dabf2901363f"
     },
     // Parcel search index (Explore). Schema: migrations-index/, applied by
-    // .github/workflows/index-migrations.yml. Not read by the Worker yet.
+    // .github/workflows/index-migrations.yml. Read (SELECT only) by src/services/explore.js.
     {
       "binding": "INDEX_DB",
       "database_name": "acresx-index",

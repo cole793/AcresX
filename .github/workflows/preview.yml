@@ -4,6 +4,7 @@ name: Preview
 # preview link on the PR. Production keeps serving the deployed version until the PR is merged.
 # Previews share production secrets and the MLS_DB D1 database; cron triggers don't run on them.
 # Accounts are off on previews (ACCOUNTS_ENABLED:false below), so a preview never writes account data.
+# Explore is on for previews (EXPLORE_ENABLED:true below); its routes are read-only.
 
 on:
   pull_request:
@@ -47,7 +48,10 @@ jobs:
           alias="pr-${PR_NUMBER:-manual}"
           # Previews share the live D1 database: accounts (which write to it) are switched off
           # here, and src/services/accounts-store.js also refuses preview hosts.
-          npx wrangler versions upload --preview-alias "$alias" --message "Preview ${alias} at ${HEAD_SHA:0:7}" --var ACCOUNTS_ENABLED:false
+          # Explore (/explore, /api/explore/*) is on for previews so the owner can try it; it only
+          # runs SELECTs on INDEX_DB (src/services/explore.js), so a preview never writes the index.
+          # Production keeps EXPLORE_ENABLED "false" in wrangler.jsonc.
+          npx wrangler versions upload --preview-alias "$alias" --message "Preview ${alias} at ${HEAD_SHA:0:7}" --var ACCOUNTS_ENABLED:false --var EXPLORE_ENABLED:true
           out=$(jq -c 'select(.type == "version-upload")' "$WRANGLER_OUTPUT_FILE_PATH" | tail -1)
           echo "alias_url=$(jq -r '.preview_alias_url // empty' <<<"$out")" >> "$GITHUB_OUTPUT"
           echo "version_url=$(jq -r '.preview_url // empty' <<<"$out")" >> "$GITHUB_OUTPUT"

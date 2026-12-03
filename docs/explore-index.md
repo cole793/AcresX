@@ -260,10 +260,11 @@ documented behaviour) and every answer is fresh.
   The existing `CLOUDFLARE_D1_TOKEN` request (handoff "Waiting on the owner") would serve.
 - **Binding (added 2026-12-02, section 7b):** `wrangler.jsonc` has a second `d1_databases`
   entry, `{ "binding": "INDEX_DB", "database_name": "acresx-index", "database_id": "fc0bf7b8-82cd-469c-b2f0-172f74d4424b", "migrations_dir": "migrations-index" }`,
-  and the var `EXPLORE_ENABLED: "false"`. The Worker does not read `INDEX_DB` yet.
+  and the var `EXPLORE_ENABLED: "false"`. Since step 3 (section 7c) only `src/services/explore.js` reads `INDEX_DB`, with `SELECT`s.
   `migrations_dir` keeps the index migrations apart from `migrations/` (the MLS database).
-  Previews share the binding with production, so `/api/explore/*` must be read-only and
-  `EXPLORE_ENABLED` stays `false` for previews (as `ACCOUNTS_ENABLED` is in `preview.yml`).
+  Previews share the binding with production, so `/api/explore/*` must be read-only. Because it
+  is, `preview.yml` turns `EXPLORE_ENABLED` on for previews (owner try-out, section 7c);
+  production keeps it `false`.
 - **D1 limits** (quoted from developers.cloudflare.com, verified 2026-11-23): database size
   10 GB on Workers Paid, 500 MB on Free; 100 KB per SQL statement; 100 bound parameters per
   statement; 30 s per query; 1,000 queries per Worker invocation on Paid, 50 on Free (a batch
@@ -322,7 +323,7 @@ The report's rule applied to the index: **a failed layer never drops a parcel.**
 |---|---|---|
 | 1 (this PR) | design + schema | reviewed |
 | 2 | refactors R1-R4 (each its own PR, no visible change); `scripts/index/` job for **Spokane only**; create `acresx-index` and apply `migrations-index/`; run on Spokane; **50-parcel check**: 50 parcels sampled across the acreage bands and inclusion reasons, each opened on the live site in a headless browser (Playwright, read-only) and its `#scoreMetric`, factor chips, buildable acres and zoning compared with the index row. Target: same score to 0.1 for every parcel whose inputs were all measured in both; any difference explained | 50/50 match or explained |
-| 3 | `/explore` page (own HTML, not injected) + `/api/explore/search` (read-only, `INDEX_DB`) with the filters the schema indexes, map pins, link to the full report; `EXPLORE_ENABLED` off by default | owner try-out |
+| 3 | `/explore` page (own HTML, not injected) + `/api/explore/search` (read-only, `INDEX_DB`) with the filters the schema indexes, map pins, link to the full report; `EXPLORE_ENABLED` off by default (**built 2026-12-03, branch `claude/explore-page`, see 7c**) | owner try-out |
 | 4 | "Ask AcresX": Claude turns the question into one strict `search_parcels` tool call (JSON schema of the same filters, no free SQL), the Worker runs it; needs an Anthropic API key secret | owner try-out |
 | 5 | compare view; Stevens, Kootenai, Yellowstone, Gallatin added one at a time, each with its own 50-parcel check | per county |
 
@@ -552,6 +553,52 @@ CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... node pipeline/push-d1.mjs --d
   included count is lower after the city and public-land tests) is about **2.4 million rows
   written** in about 3,100 statements (synthetic 2,000-parcel dry run: 185 statements, 144,005
   rows), about 5% of the Workers Paid monthly allowance. Later pushes write only changes.
+
+## 7c. Explore page and API (2026-12-03, branch `claude/explore-page`)
+
+Phase 1 step 3. Code: `src/services/explore.js` (routed from `src/index.js`, not `worker.js`),
+`public/explore.html`, `public/explore.js`, `public/explore.css`; tests `test/explore.test.js`.
+
+- **Gate.** Everything answers only when `EXPLORE_ENABLED === "true"`. Off (production, the
+  `wrangler.jsonc` default): `/explore`, `/explore/`, `/explore.html`, `/explore.js` and
+  `/explore.css` are a plain 404, and `/api/explore/*` falls through to the legacy router's usual
+  `{"error":"API route not found"}` 404. Previews upload with `--var EXPLORE_ENABLED:true`
+  (`preview.yml`); safe because every explore statement is a `SELECT`.
+- **Page.** `GET /explore` serves `explore.html` from the assets with `X-Robots-Tag: noindex` and
+  `Cache-Control: no-store`; it is not in `maybeInjectUiPolish()` and the injection never runs
+  on it. Filter panel, Leaflet map (canvas circle markers coloured by score band, up to 500 per
+  page, no clustering library), outlines from `/shapes` at zoom 15+, a list sortable by score,
+  acres or buildable acres, paging, "only in the map view" (bbox). Each result links to
+  `/?state=..&county=..&parcel=..` (the `public/deep-link.js` form), opened in a new tab. Unknown
+  counts are shown as "312 more parcels have no flood data and were left out." The screening
+  notice stays at the top.
+- **`GET /api/explore/search`** -> `{ county, countyName, state, total, unknownCounts, results, limit, offset }`.
+  Query string: `county` (default `kootenai`; must be a county in `index_meta` `county:<key>`,
+  else the distinct `parcels.county_key`), `min_acres`, `max_acres`, `min_buildable_acres`,
+  `min_score`, `max_slope` + `slope_stat` (`max` default, `p90`, `mean`, `median`; `slope_median_pct`
+  is NULL until R7), `flood=none` (share = 0, not NULL), `wetlands=exclude_present` (category
+  `none` or `nearby`), `home_allowed` / `manufactured_home_allowed` (comma list of
+  `permitted,limited,conditional`), `improved=yes|no`, `inclusion_reason` (comma list),
+  `public_water` / `public_sewer` (`served` or `served_or_likely`), `max_power_line_ft`,
+  `bbox=minLat,minLng,maxLat,maxLng` (overlaps the outline's bbox columns, falling back to the
+  pin), `sort=score|acres|buildable`, `dir=desc|asc` (NULLs last both ways), `limit` (default 200,
+  clamped to 500), `offset` (max 100,000). Bad, repeated or out-of-range values are a 400 before
+  any query. Only active parcels (`index_status = 'active'`).
+- **SQL.** Numbered bound parameters only (`?1`..), each value bound once (D1 allows 100); sort and
+  slope columns come from fixed tables. Three reads per search: the county whitelist, one
+  aggregate (total plus one `SUM(CASE ...)` per layer filter for `unknownCounts`) and the page.
+  The aggregate reads every row of the county that passes the base filters (about 27k rows read
+  for an unfiltered Kootenai search); the page query uses the `(county_key, score)` index for the
+  default order.
+- **Degraded-layer rule.** A layer filter never matches an unknown value: NULL, and also
+  `not_mapped` (zoning rules), `unmeasured` (wetlands) and `unavailable` (public water/sewer).
+  `unknownCounts[filter]` = rows that pass every other filter and are unknown for this one.
+- **`GET /api/explore/shapes?county=..&ids=a,b`**: at most 200 ids (parcel id pattern of
+  `deep-link.js`), bound as one JSON array through `json_each`; GeoJSON FeatureCollection.
+- **`GET /api/explore/meta`**: counties with active parcel counts, state, last run time and status
+  (`index_runs` and `index_meta`).
+- A missing `INDEX_DB` binding, missing tables or any D1 error is a 503 JSON answer.
+- Result rows carry no owner or listing fields (the index stores none).
 
 ## 8. Refactors needed for shared scoring (later PRs)
 
