@@ -48,6 +48,7 @@ feedback until expansion and AI search are underway. Plan:
 | Branch | SHA | PR | Status |
 |---|---|---|---|
 | `claude/index-db-setup` | see git | not opened | Explore Phase 1 database setup: `INDEX_DB` binding (acresx-index) + `EXPLORE_ENABLED: "false"` in `wrangler.jsonc` (Worker does not read it); `index-migrations.yml` and `index-build.yml` (workflow_dispatch only, push_to_d1 off by default); `pipeline/push-d1.mjs` (D1 HTTP API, change-only, parents first, retries, `--dry-run`); accounts `d1-migrations.yml` switched to `CLOUDFLARE_D1_TOKEN`. Full Kootenai push estimate about 2.4M rows written (upper bound). Not run. Docs: `docs/explore-index.md` section 7b. |
+| `claude/explore-page` | see git | not opened | Explore Phase 1 step 3: hidden `/explore` page + read-only `/api/explore/{search,shapes,meta}` over `INDEX_DB` (`src/services/explore.js`), behind `EXPLORE_ENABLED` (off in production, on for previews via `preview.yml`). Try it on the PR preview at `/explore`. Docs: `docs/explore-index.md` section 7c. |
 | `claude/index-pipeline-spokane` | 12c3b05 | not opened | Phase 1 step 2A: `pipeline/` batch job scoring Spokane into local SQLite. Verifier PASS (1424/1424 twice, dry-run 848.77 KiB, fresh 5-parcel live parity 5/5). Live sample 30 parcels: median 8.0 s and ~49 requests per parcel (~23 to gismo.spokanecounty.org), ~664 parcels/h at concurrency 4; ~60k Spokane parcels qualify, so ~90 h and ~1.4M county requests for a full build. **Do not run a full load yet** (see decisions below). |
 
 ### Explore: owner decisions (answered 2026-12-01)

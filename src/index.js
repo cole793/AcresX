@@ -31,6 +31,7 @@ import { handleCountyCoverage } from './services/county-coverage.js';
 import { handleListingSearchStatus } from './services/listing-search-status.js';
 import { handleAddressSearch } from './services/address-search.js';
 import { handleAccounts } from './services/accounts.js';
+import { handleExplore } from './services/explore.js';
 import { handleRecordedRestrictions } from './services/recorded-restrictions.js';
 import { json } from './shared/http.js';
 import { withoutPersonalFields, responseWithoutPersonalFields } from './shared/personal-fields.js';
@@ -72,6 +73,8 @@ async function maybeInjectUiPolish(request,response) { if(request.method!=='GET'
 export default { async scheduled(controller,env,ctx){const req=new Request('https://acresx.internal/api/reso-listings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sync:true,incremental:true})});ctx.waitUntil(handleResoListings(req,env));}, async fetch(request,env,ctx) { const url=new URL(request.url); try {
   // Accounts, share links and /r/<token> (src/services/accounts.js); null for every other path.
   const accountResponse=await handleAccounts(request,env,ctx,url); if(accountResponse)return accountResponse;
+  // Explore (src/services/explore.js): /explore and /api/explore/*, behind EXPLORE_ENABLED; read-only.
+  const exploreResponse=await handleExplore(request,env,url); if(exploreResponse)return exploreResponse;
   if(url.pathname==='/api/upstream-health'&&request.method==='GET')return await handleUpstreamHealth();
   if(url.pathname==='/api/county-coverage'&&request.method==='GET')return handleCountyCoverage();
   if(url.pathname==='/api/listing-search-status'&&request.method==='GET')return handleListingSearchStatus(env);

@@ -9,9 +9,10 @@ import { readFileSync } from 'node:fs';
 const MIGRATION = new URL('../migrations/0002_accounts.sql', import.meta.url);
 const plain = row => (row ? { ...row } : null);
 
-export function fakeD1({ migrate = true } = {}) {
+// migration: another schema file to run instead (e.g. migrations-index/0001_parcel_index.sql).
+export function fakeD1({ migrate = true, migration = MIGRATION } = {}) {
   const sqlite = new DatabaseSync(':memory:');
-  if (migrate) sqlite.exec(readFileSync(MIGRATION, 'utf8'));
+  if (migrate) sqlite.exec(readFileSync(migration, 'utf8'));
   const log = { writes: 0, statements: [] };
   const statement = (sql, params = []) => ({
     sql, params,
