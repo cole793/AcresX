@@ -1,19 +1,60 @@
 {
-  "runId": "46875379383",
+  "runId": "47144397831",
   "county": "Kootenai",
   "alerting": false,
-  "aboveThreshold": false,
-  "changed": false,
+  "aboveThreshold": true,
+  "changed": true,
   "title": "Validation: Kootenai — 0 layers broken",
-  "body": "The scheduled county validation for Kootenai, ID found broken layers (run 2026-12-02T11:52:10.141Z).\n\n- Run: https://github.com/cole793/AcresX/actions/runs/46875379383\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n\n## Broken layers\n\n| Layer | Parcels broken | Why it alerts | Parcel | Status | Detail |\n|---|---|---|---|---|---|\n\nAlert rule: a layer alerts when it is broken (error or mismatch) for at least 3 parcels in one run, or when it meets the threshold (3 parcels, or any parcel for the parcel lookup) in two consecutive runs. This issue closes when no layer meets the threshold.\n\n## Changes since the previous run\n\nParcel x layer cells: newly broken 0, still broken 0, recovered 0, newly unavailable 0.\n\nResults are screening checks of the deployed site against county and state servers. Verify a failure in the results before changing code.\n",
-  "updateComment": "Still broken in run 2026-12-02T11:52:10.141Z: none alerting.\n\n- Run: https://github.com/cole793/AcresX/actions/runs/46875379383\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n\n| Layer | Parcels broken | Why it alerts | Parcel | Status | Detail |\n|---|---|---|---|---|---|\n\n## Changes since the previous run\n\nParcel x layer cells: newly broken 0, still broken 0, recovered 0, newly unavailable 0.\n\n",
-  "recoveredComment": "Recovered: no layer meets the alert threshold in run 2026-12-02T11:52:10.141Z. Closing this issue.\n\n- Run: https://github.com/cole793/AcresX/actions/runs/46875379383\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n",
+  "body": "The scheduled county validation for Kootenai, ID found broken layers (run 2026-12-03T15:55:45.015Z).\n\n- Run: https://github.com/cole793/AcresX/actions/runs/47144397831\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n\n## Broken layers\n\n| Layer | Parcels broken | Why it alerts | Parcel | Status | Detail |\n|---|---|---|---|---|---|\n\nAlso failing, below the alert threshold or waiting for a second run:\n\n- Parcel: 2 of 12 (47N02W040800, C72150040140)\n- Wetlands: 2 of 12 (015270010070, 47N02W035500)\n\nAlert rule: a layer alerts when it is broken (error or mismatch) for at least 3 parcels in one run, or when it meets the threshold (3 parcels, or any parcel for the parcel lookup) in two consecutive runs. This issue closes when no layer meets the threshold.\n\n## Changes since the previous run\n\nParcel x layer cells: newly broken 4, still broken 0, recovered 0, newly unavailable 0.\n\n### Newly broken\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 015270010070 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI timeout after 8s; retry returned 503 |\n| 47N02W035500 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n| 47N02W040800 | Parcel | ok | error | HTTP 502: Idaho parcel sources failed for Kootenai: Kootenai County parcel layer timed out after 8s; Idaho parcel service request cancelled |\n| C72150040140 | Parcel | ok | error | HTTP 502: Idaho parcel sources failed for Kootenai: Kootenai County parcel layer timed out after 8s; Idaho parcel service request cancelled |\n\nResults are screening checks of the deployed site against county and state servers. Verify a failure in the results before changing code.\n",
+  "updateComment": "Still broken in run 2026-12-03T15:55:45.015Z: none alerting.\n\n- Run: https://github.com/cole793/AcresX/actions/runs/47144397831\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n\n| Layer | Parcels broken | Why it alerts | Parcel | Status | Detail |\n|---|---|---|---|---|---|\n\nAlso failing, below the alert threshold or waiting for a second run:\n\n- Parcel: 2 of 12 (47N02W040800, C72150040140)\n- Wetlands: 2 of 12 (015270010070, 47N02W035500)\n\n## Changes since the previous run\n\nParcel x layer cells: newly broken 4, still broken 0, recovered 0, newly unavailable 0.\n\n### Newly broken\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 015270010070 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI timeout after 8s; retry returned 503 |\n| 47N02W035500 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n| 47N02W040800 | Parcel | ok | error | HTTP 502: Idaho parcel sources failed for Kootenai: Kootenai County parcel layer timed out after 8s; Idaho parcel service request cancelled |\n| C72150040140 | Parcel | ok | error | HTTP 502: Idaho parcel sources failed for Kootenai: Kootenai County parcel layer timed out after 8s; Idaho parcel service request cancelled |\n\n",
+  "recoveredComment": "Recovered: no layer meets the alert threshold in run 2026-12-03T15:55:45.015Z. Closing this issue.\n\n- Run: https://github.com/cole793/AcresX/actions/runs/47144397831\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n\nAlso failing, below the alert threshold or waiting for a second run:\n\n- Parcel: 2 of 12 (47N02W040800, C72150040140)\n- Wetlands: 2 of 12 (015270010070, 47N02W035500)\n",
   "decision": {
     "alerting": false,
-    "aboveThreshold": false,
+    "aboveThreshold": true,
     "alertLayers": [],
-    "watchLayers": [],
-    "belowThreshold": [],
+    "watchLayers": [
+      {
+        "layer": "parcel",
+        "label": "Parcel",
+        "count": 2,
+        "total": 12,
+        "previousCount": 0,
+        "parcels": [
+          {
+            "parcelId": "47N02W040800",
+            "status": "error",
+            "detail": "HTTP 502: Idaho parcel sources failed for Kootenai: Kootenai County parcel layer timed out after 8s; Idaho parcel service request cancelled"
+          },
+          {
+            "parcelId": "C72150040140",
+            "status": "error",
+            "detail": "HTTP 502: Idaho parcel sources failed for Kootenai: Kootenai County parcel layer timed out after 8s; Idaho parcel service request cancelled"
+          }
+        ],
+        "reason": "first failing run; alerts if it fails again in the next run"
+      }
+    ],
+    "belowThreshold": [
+      {
+        "layer": "wetlands",
+        "label": "Wetlands",
+        "count": 2,
+        "total": 12,
+        "previousCount": 0,
+        "parcels": [
+          {
+            "parcelId": "015270010070",
+            "status": "error",
+            "detail": "HTTP 502: Wetland data unavailable: USFWS NWI timeout after 8s; retry returned 503"
+          },
+          {
+            "parcelId": "47N02W035500",
+            "status": "error",
+            "detail": "HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503"
+          }
+        ]
+      }
+    ],
     "minParcels": 3,
     "comparable": true,
     "reason": null
@@ -21,7 +62,36 @@
   "changes": {
     "comparable": true,
     "reason": null,
-    "newlyBroken": [],
+    "newlyBroken": [
+      {
+        "parcelId": "015270010070",
+        "layer": "wetlands",
+        "was": "ok",
+        "now": "error",
+        "detail": "HTTP 502: Wetland data unavailable: USFWS NWI timeout after 8s; retry returned 503"
+      },
+      {
+        "parcelId": "47N02W035500",
+        "layer": "wetlands",
+        "was": "ok",
+        "now": "error",
+        "detail": "HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503"
+      },
+      {
+        "parcelId": "47N02W040800",
+        "layer": "parcel",
+        "was": "ok",
+        "now": "error",
+        "detail": "HTTP 502: Idaho parcel sources failed for Kootenai: Kootenai County parcel layer timed out after 8s; Idaho parcel service request cancelled"
+      },
+      {
+        "parcelId": "C72150040140",
+        "layer": "parcel",
+        "was": "ok",
+        "now": "error",
+        "detail": "HTTP 502: Idaho parcel sources failed for Kootenai: Kootenai County parcel layer timed out after 8s; Idaho parcel service request cancelled"
+      }
+    ],
     "stillBroken": [],
     "recovered": [],
     "newlyUnavailable": []
