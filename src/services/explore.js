@@ -13,6 +13,9 @@
 //   (NULL, or a status that means "not measured"). unknownCounts says, per active filter, how many
 //   rows matched every other filter and were left out only because that layer was unknown.
 // - Nothing county-specific beyond the default county: the county whitelist comes from the data.
+// - Vacant land only (owner, 2026-12-03): a search never lists or ranks a parcel with a building
+//   (improved = 1). Rows whose building status is NULL are left out too and counted in
+//   unknownCounts.improved. Each result carries land_type (see LAND_TYPE_SQL).
 import { json } from '../shared/http.js';
 
 export const DEFAULT_COUNTY = 'kootenai';
@@ -30,7 +33,9 @@ const PARCEL_ID = /^[A-Za-z0-9](?:[A-Za-z0-9 .\-]{0,38}[A-Za-z0-9])?$/;
 const COUNTY_KEY = /^[a-z][a-z_]{1,39}$/;
 
 const ZONING_STATUSES = ['permitted', 'limited', 'conditional'];
-const INCLUSION_REASONS = ['rural_acreage', 'rural_improved', 'rural_vacant_small', 'city_acreage'];
+// rural_improved means "has a building per the assessor", which Explore never lists.
+const INCLUSION_REASONS = ['rural_acreage', 'rural_vacant_small', 'city_acreage'];
+const LAND_TYPES = ['raw', 'improved'];
 const SLOPE_COLUMNS = { median: 'slope_median_pct', p90: 'slope_p90_pct', max: 'slope_max_pct', mean: 'slope_mean_pct' };
 const SORTS = { score: 'score', acres: 'acres', buildable: 'buildable_acres' };
 
@@ -40,6 +45,26 @@ const RESULT_COLUMNS = [
   'septic_grade', 'well_depth_ft', 'public_water', 'power_provider', 'power_line_distance_ft', 'improved',
   'inclusion_reason', 'layers_missing', 'situs_city'
 ];
+
+// Land type of a vacant parcel (no building), from columns the pipeline fills
+// (pipeline/columns.mjs layerColumns): power_line_distance_ft, road_distance_ft, road_public.
+//   improved: power line within 300 ft AND road access (nearest mapped road within 100 ft, or the
+//             nearest road is public). When the county has no road data at all (no active row with
+//             road_distance_ft or road_public), the power condition alone decides.
+//   raw:      measured and not improved.
+//   unknown:  power line distance NULL, or power within 300 ft but this row's road data missing
+//             while the county has road data (cannot tell; never counted as raw or improved).
+// Computed in SQL; the thresholds are fixed numbers from this module, never user input. ?1 is the
+// county key, bound first by buildSearchQuery().
+export const IMPROVED_LAND_POWER_FT = 300;
+export const IMPROVED_LAND_ROAD_FT = 100;
+const COUNTY_HAS_ROADS = "EXISTS (SELECT 1 FROM parcels AS r WHERE r.county_key = ?1 AND r.index_status = 'active' AND (r.road_distance_ft IS NOT NULL OR r.road_public IS NOT NULL))";
+export const LAND_TYPE_SQL = `(CASE WHEN power_line_distance_ft IS NULL THEN 'unknown'`
+  + ` WHEN power_line_distance_ft > ${Number(IMPROVED_LAND_POWER_FT)} THEN 'raw'`
+  + ` WHEN NOT ${COUNTY_HAS_ROADS} THEN 'improved'`
+  + ` WHEN road_distance_ft <= ${Number(IMPROVED_LAND_ROAD_FT)} OR road_public = 1 THEN 'improved'`
+  + " WHEN road_distance_ft IS NULL AND road_public IS NULL THEN 'unknown'"
+  + " ELSE 'raw' END)";
 
 export class ExploreInputError extends Error {}
 const bad = message => { throw new ExploreInputError(message); };
@@ -90,7 +115,7 @@ export function parseSearchParams(params) {
     wetlands: choice(params, 'wetlands', ['exclude_present', 'any'], 'any'),
     homeAllowed: list(params, 'home_allowed', ZONING_STATUSES),
     manufacturedHomeAllowed: list(params, 'manufactured_home_allowed', ZONING_STATUSES),
-    improved: choice(params, 'improved', ['yes', 'no', 'any'], 'any'),
+    landType: list(params, 'land_type', LAND_TYPES),
     inclusionReason: list(params, 'inclusion_reason', INCLUSION_REASONS),
     publicWater: choice(params, 'public_water', ['served', 'served_or_likely', 'any'], 'any'),
     publicSewer: choice(params, 'public_sewer', ['served', 'served_or_likely', 'any'], 'any'),
@@ -101,6 +126,12 @@ export function parseSearchParams(params) {
     limit: DEFAULT_LIMIT,
     offset: 0
   };
+  // Explore lists vacant land only: improved=no is accepted (it is what every search does), any
+  // other value is refused rather than silently showing something else.
+  const improved = one(params, 'improved');
+  if (improved !== null && improved.toLowerCase() !== 'no') bad('Explore lists vacant land only; improved must be no or left out');
+  // Both land types (the default) is no filter.
+  if (f.landType && f.landType.length === LAND_TYPES.length) f.landType = null;
   if (f.minAcres !== null && f.maxAcres !== null && f.minAcres > f.maxAcres) bad('min_acres is larger than max_acres');
 
   const bbox = one(params, 'bbox');
@@ -154,6 +185,8 @@ export function buildSearchQuery(f, county) {
 
   const layers = [];
   const add = (key, pass, unknown) => layers.push({ key, pass, unknown });
+  // Always on: vacant land only. A NULL building status is unknown, never listed.
+  add('improved', 'improved = 0', 'improved IS NULL');
   if (f.minBuildableAcres !== null) add('buildable', `buildable_acres >= ${p(f.minBuildableAcres)}`, 'buildable_acres IS NULL');
   if (f.minScore !== null) add('score', `score >= ${p(f.minScore)}`, 'score IS NULL');
   if (f.maxSlope !== null) { const c = SLOPE_COLUMNS[f.slopeStat]; add('slope', `${c} <= ${p(f.maxSlope)}`, `${c} IS NULL`); }
@@ -161,7 +194,7 @@ export function buildSearchQuery(f, county) {
   if (f.wetlands === 'exclude_present') add('wetlands', "wetlands_category IN ('none', 'nearby')", "(wetlands_category IS NULL OR wetlands_category NOT IN ('present', 'none', 'nearby'))");
   if (f.homeAllowed) add('home_allowed', `home_allowed_status IN (${f.homeAllowed.map(p).join(', ')})`, "(home_allowed_status IS NULL OR home_allowed_status = 'not_mapped')");
   if (f.manufacturedHomeAllowed) add('manufactured_home_allowed', `manufactured_home_status IN (${f.manufacturedHomeAllowed.map(p).join(', ')})`, "(manufactured_home_status IS NULL OR manufactured_home_status = 'not_mapped')");
-  if (f.improved !== 'any') add('improved', `improved = ${f.improved === 'yes' ? 1 : 0}`, 'improved IS NULL');
+  if (f.landType) add('land_type', `${LAND_TYPE_SQL} = ${p(f.landType[0])}`, `${LAND_TYPE_SQL} = 'unknown'`);
   for (const [key, col, v] of [['public_water', 'public_water', f.publicWater], ['public_sewer', 'public_sewer', f.publicSewer]]) {
     if (v === 'any') continue;
     add(key, v === 'served' ? `${col} = 'served'` : `${col} IN ('served', 'likely')`, `(${col} IS NULL OR ${col} NOT IN ('served', 'likely', 'none'))`);
@@ -178,7 +211,7 @@ export function buildSearchQuery(f, county) {
   const dir = f.dir === 'asc' ? 'ASC' : 'DESC';
   // NULLs sort last both ways (SQLite puts them first in ASC, last in DESC); written without an
   // `IS NULL` term so the (county_key, <sort column>) index can serve the default order.
-  const listSql = `SELECT state, ${RESULT_COLUMNS.join(', ')} FROM parcels WHERE ${where} AND ${allPass} ORDER BY ${sortCol} ${dir}${dir === 'ASC' ? ' NULLS LAST' : ''}, parcel_id ASC LIMIT ${p(f.limit)} OFFSET ${p(f.offset)}`;
+  const listSql = `SELECT state, ${RESULT_COLUMNS.join(', ')}, ${LAND_TYPE_SQL} AS land_type FROM parcels WHERE ${where} AND ${allPass} ORDER BY ${sortCol} ${dir}${dir === 'ASC' ? ' NULLS LAST' : ''}, parcel_id ASC LIMIT ${p(f.limit)} OFFSET ${p(f.offset)}`;
   // limit and offset are the last two values and only the list query uses them.
   return { countSql, listSql, countParams: values.slice(0, -2), params: values, unknownKeys: layers.map(l => l.key) };
 }
@@ -209,6 +242,7 @@ function resultRow(r, state, countyName) {
   for (const c of RESULT_COLUMNS) row[c] = r[c] ?? null;
   row.score_provisional = row.score_provisional === null ? null : Boolean(Number(row.score_provisional));
   row.improved = row.improved === null ? null : Boolean(Number(row.improved));
+  row.land_type = ['raw', 'improved'].includes(r.land_type) ? r.land_type : 'unknown';
   row.state = state ?? null;
   row.county = countyName;
   return row;

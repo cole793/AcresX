@@ -578,7 +578,8 @@ Phase 1 step 3. Code: `src/services/explore.js` (routed from `src/index.js`, not
   `min_score`, `max_slope` + `slope_stat` (`max` default, `p90`, `mean`, `median`; `slope_median_pct`
   is NULL until R7), `flood=none` (share = 0, not NULL), `wetlands=exclude_present` (category
   `none` or `nearby`), `home_allowed` / `manufactured_home_allowed` (comma list of
-  `permitted,limited,conditional`), `improved=yes|no`, `inclusion_reason` (comma list),
+  `permitted,limited,conditional`), `land_type=raw|improved` (see below), `inclusion_reason` (comma list
+  of `rural_acreage,rural_vacant_small,city_acreage`),
   `public_water` / `public_sewer` (`served` or `served_or_likely`), `max_power_line_ft`,
   `bbox=minLat,minLng,maxLat,maxLng` (overlaps the outline's bbox columns, falling back to the
   pin), `sort=score|acres|buildable`, `dir=desc|asc` (NULLs last both ways), `limit` (default 200,
@@ -599,6 +600,38 @@ Phase 1 step 3. Code: `src/services/explore.js` (routed from `src/index.js`, not
   (`index_runs` and `index_meta`).
 - A missing `INDEX_DB` binding, missing tables or any D1 error is a 503 JSON answer.
 - Result rows carry no owner or listing fields (the index stores none).
+
+### Vacant land only (2026-12-03, branch `claude/explore-vacant-only`)
+
+Owner: "The best rated parcel in Kootenai already has a building on it. Ideally we just have
+vacant land, both raw and improved, that's ranked/listed." (Kootenai: 16,128 `improved = 1`,
+11,154 `improved = 0`, 84 NULL; the top 3 by score were improved.)
+
+- **Vacant only.** Every search adds `improved = 0` as an always-on layer filter. Parcels with a
+  building (`improved = 1`) are never listed or ranked; NULL building status is left out and
+  counted in `unknownCounts.improved` (always present), shown as "N parcels with unknown building
+  status were left out." The `improved` filter is gone: `improved=no` is accepted as a no-op, any
+  other value is a 400. `rural_improved` is no longer an `inclusion_reason` choice (400).
+- **`land_type`** on every result row: `raw` | `improved` | `unknown`, computed in SQL
+  (`LAND_TYPE_SQL`; no new column, no D1 write). Columns used: `power_line_distance_ft`,
+  `road_distance_ft`, `road_public` (filled by `pipeline/columns.mjs` from power intelligence
+  `nearestLine` and cost-context `roadAccess`).
+  - *improved*: `power_line_distance_ft <= 300` AND (`road_distance_ft <= 100` OR
+    `road_public = 1`). If the county has no road data at all (no active row with either road
+    column), the power condition alone decides.
+  - *raw*: measured and not improved (power farther than 300 ft, or power near but the nearest
+    road is private/unmarked and farther than 100 ft).
+  - *unknown*: `power_line_distance_ft` NULL, or power within 300 ft but this row has no road data
+    while the county does.
+  - Caveats: `road_distance_ft` is from the parcel's interior point (assumed homesite) to the
+    nearest mapped road of any kind, and `road_public` describes that nearest road; a NULL power
+    distance covers both "lookup failed" and "no line found", so both read as unknown.
+- **Filter** `land_type=raw|improved` (comma list; both, the default, is no filter). A specific
+  choice never matches an unknown; those are counted in `unknownCounts.land_type`.
+- **Page.** Title "Vacant land in <County> County", status "N vacant parcels match in ...", a
+  land-type chip on each row and popup (tooltip: "Improved land: power within 300 ft and road
+  access; no buildings."), and a "Land type" select with that definition under it in place of the
+  "Buildings" select. The score is unchanged.
 
 ## 8. Refactors needed for shared scoring (later PRs)
 
