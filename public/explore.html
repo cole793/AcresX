@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>AcresX Explore</title>
+  <title>AcresX Explore: vacant land</title>
   <!-- Explore (docs/explore-index.md, Phase 1 step 3). Its own page: not in maybeInjectUiPolish(),
        served by src/services/explore.js only while EXPLORE_ENABLED is "true". -->
   <link rel="icon" type="image/png" href="/assets/favicon.png" />
@@ -17,9 +17,10 @@
 <body>
 <header class="ex-top">
   <a class="ex-brand" href="/"><img src="/assets/favicon.png" alt="" width="32" height="32"><span>AcresX</span></a>
-  <div class="ex-title"><span class="ex-eyebrow">Beta</span><h1>Explore parcels</h1></div>
+  <div class="ex-title"><span class="ex-eyebrow">Beta</span><h1 id="pageTitle">Vacant land</h1></div>
 </header>
 
+<p class="ex-intro">Only parcels with no building on them, per the county assessor. Parcels with a building are never listed or ranked.</p>
 <p class="ex-notice" role="note">Screening information only. Every result comes from public GIS data that may be incomplete or out of date. Verify zoning, flood, wetlands, water and access with the responsible agency before you rely on it.</p>
 
 <div class="ex-layout">
@@ -49,9 +50,10 @@
       <label class="ex-field">Manufactured home allowed
         <select name="manufactured_home_allowed"><option value="">Any</option><option value="permitted">Permitted</option><option value="permitted,limited">Permitted or limited</option><option value="permitted,limited,conditional">Permitted, limited or conditional</option></select>
       </label>
-      <label class="ex-field">Buildings
-        <select name="improved"><option value="any">Any</option><option value="no">Vacant only</option><option value="yes">Improved only</option></select>
+      <label class="ex-field">Land type
+        <select name="land_type" aria-describedby="landTypeHelp"><option value="">Raw and improved</option><option value="raw">Raw land only</option><option value="improved">Improved land only</option></select>
       </label>
+      <p class="ex-help" id="landTypeHelp">Improved land: power within 300 ft and road access; no buildings. Raw land: no buildings, and power or road access is farther away.</p>
       <label class="ex-check"><input type="checkbox" name="flood" value="none"> No flood zone on the parcel</label>
       <label class="ex-check"><input type="checkbox" name="wetlands" value="exclude_present"> No mapped wetlands on the parcel</label>
       <label class="ex-check"><input type="checkbox" name="public_water" value="served_or_likely"> Public water (served or likely)</label>

@@ -1,6 +1,7 @@
 // Offline tests for Explore (src/services/explore.js, public/explore.*): the EXPLORE_ENABLED gate,
 // the page served without the polish injection, parameterized read-only SQL, the degraded-layer
-// rule (unknown layers never match, unknownCounts), the 503 answers, the shapes id cap and meta.
+// rule (unknown layers never match, unknownCounts), vacant land only and the raw/improved land
+// type, the 503 answers, the shapes id cap and meta.
 // INDEX_DB is an in-memory SQLite running the real migrations-index/0001_parcel_index.sql
 // (test/fake-d1.js), wrapped to record every statement and its bound values.
 import { test, beforeEach, afterEach } from 'node:test';
@@ -9,7 +10,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
 import worker from '../src/index.js';
 import { fakeD1 } from './fake-d1.js';
-import { buildSearchQuery, parseSearchParams, MAX_LIMIT } from '../src/services/explore.js';
+import { buildSearchQuery, parseSearchParams, MAX_LIMIT, LAND_TYPE_SQL } from '../src/services/explore.js';
 
 const ORIGIN = 'https://acresx.test';
 const publicDir = new URL('../public/', import.meta.url);
@@ -55,7 +56,7 @@ let seq = 0;
 function addParcel(db, values = {}) {
   const row = {
     county_key: 'kootenai', parcel_id: `P${++seq}`, state: 'ID', inclusion_reason: 'rural_acreage',
-    lat: 47.7, lng: -116.8, acres: 10, source_hash: 'h', first_seen_at: '2026-12-01', pulled_at: '2026-12-01', ...values
+    lat: 47.7, lng: -116.8, acres: 10, improved: 0, source_hash: 'h', first_seen_at: '2026-12-01', pulled_at: '2026-12-01', ...values
   };
   row.parcel_id_norm = row.parcel_id.toUpperCase().replace(/[^A-Z0-9]/g, '');
   const cols = Object.keys(row);
@@ -132,7 +133,7 @@ test('production keeps Explore off; previews turn it on', () => {
 test('search binds every user value and never writes it into the SQL text', async () => {
   const db = recordingDb(seed());
   const qs = 'county=kootenai&min_acres=7.25&max_acres=41.5&min_buildable_acres=3.5&min_score=6.5&max_slope=17&slope_stat=p90'
-    + '&flood=none&wetlands=exclude_present&home_allowed=permitted,limited&manufactured_home_allowed=conditional&improved=no'
+    + '&flood=none&wetlands=exclude_present&home_allowed=permitted,limited&manufactured_home_allowed=conditional&improved=no&land_type=raw'
     + '&inclusion_reason=rural_vacant_small&public_water=served&public_sewer=served_or_likely&max_power_line_ft=1234.5'
     + '&bbox=47.1,-117.2,48.3,-116.1&sort=acres&dir=asc&limit=37&offset=11';
   const r = await get(`/api/explore/search?${qs}`, envWith(db));
@@ -145,7 +146,8 @@ test('search binds every user value and never writes it into the SQL text', asyn
     for (const v of ['kootenai', '7.25', '41.5', '3.5', '6.5', '1234.5', 'rural_vacant_small', 'conditional', '47.1', '-117.2', '48.3', '-116.1']) {
       assert.ok(!sql.includes(v), `"${v}" written into SQL: ${sql}`);
     }
-    assert.ok(params.includes('kootenai') && params.includes(7.25) && params.includes(1234.5) && params.includes('conditional'));
+    assert.ok(params.includes('kootenai') && params.includes(7.25) && params.includes(1234.5) && params.includes('conditional') && params.includes('raw'));
+    assert.match(sql, /\(improved = 0\)/, 'vacant land only');
     assert.ok(params.length <= 100, 'D1 allows 100 bound parameters');
     assert.ok(Math.max(...[...sql.matchAll(/\?(\d+)/g)].map(m => Number(m[1]))) <= params.length);
   }
@@ -160,7 +162,9 @@ test('hostile or out-of-range input is refused before any query; huge limits are
     'sort=score;DROP TABLE parcels', "sort=acres' --", 'dir=sideways', "flood=none' OR 1=1", 'slope_stat=slope_max_pct',
     "home_allowed=permitted') OR 1=1 --", 'home_allowed=not_permitted', 'improved=maybe', 'inclusion_reason=everything',
     "county=kootenai'--", 'county=../etc', 'bbox=1,2,3', 'bbox=48,-116,47,-117', 'bbox=1,2,3,DROP', 'limit=-1', 'limit=10;', 'offset=999999999',
-    'min_acres=50&max_acres=10', 'min_acres=1&min_acres=2', 'public_water=yes'
+    'min_acres=50&max_acres=10', 'min_acres=1&min_acres=2', 'public_water=yes',
+    'improved=yes', 'improved=any', 'improved=1', 'improved=no&improved=no', 'inclusion_reason=rural_improved',
+    'land_type=unknown', 'land_type=vacant', "land_type=raw' OR 1=1 --", 'land_type=raw&land_type=improved'
   ];
   for (const qs of hostile) {
     const db = recordingDb(seed());
@@ -186,8 +190,16 @@ test('the query builder keeps sort and slope columns to its whitelist', () => {
   const q = buildSearchQuery(f, 'kootenai');
   assert.match(q.listSql, /slope_median_pct <= \?2/);
   assert.match(q.listSql, /ORDER BY buildable_acres DESC, parcel_id ASC/);
-  assert.deepEqual(q.unknownKeys, ['slope']);
+  assert.deepEqual(q.unknownKeys, ['improved', 'slope']);
   assert.deepEqual(q.params, ['kootenai', 10, 200, 0]);
+  assert.match(q.listSql, /\(improved = 0\)/);
+  assert.match(q.listSql, /AS land_type FROM parcels/);
+  // Both land types is the default: no filter, no unknown count.
+  assert.equal(parseSearchParams(new URLSearchParams('land_type=raw,improved')).landType, null);
+  const lt = buildSearchQuery(parseSearchParams(new URLSearchParams('land_type=improved')), 'kootenai');
+  assert.deepEqual(lt.unknownKeys, ['improved', 'land_type']);
+  assert.deepEqual(lt.countParams, ['kootenai', 'improved']);
+  assert.ok(lt.countSql.includes(`${LAND_TYPE_SQL} = ?2`), 'the chosen land type is bound, not written');
 });
 
 // ---- Degraded-layer rule
@@ -210,7 +222,7 @@ test('unknown layers never match a filter and are counted per filter in unknownC
   assert.equal(r.status, 200);
   assert.equal(body.total, 1);
   assert.deepEqual(body.results.map(x => x.parcel_id), [ok]);
-  assert.deepEqual(body.unknownCounts, { flood: 2, manufactured_home_allowed: 2 });
+  assert.deepEqual(body.unknownCounts, { improved: 0, flood: 2, manufactured_home_allowed: 2 });
 
   // Each status-like layer: its "not measured" values are unknown, never a match.
   const w = seed();
@@ -219,32 +231,136 @@ test('unknown layers never match a filter and are counted per filter in unknownC
   addParcel(w, { wetlands_category: 'none', public_water: 'unavailable' });
   const wb = await (await get('/api/explore/search?wetlands=exclude_present', envWith(recordingDb(w)))).json();
   assert.equal(wb.total, 3);
-  assert.deepEqual(wb.unknownCounts, { wetlands: 2 });
-  const pw = await (await get('/api/explore/search?public_water=served_or_likely&improved=yes', envWith(recordingDb(w)))).json();
+  assert.deepEqual(wb.unknownCounts, { improved: 0, wetlands: 2 });
+  const pw = await (await get('/api/explore/search?public_water=served_or_likely&land_type=improved', envWith(recordingDb(w)))).json();
   assert.equal(pw.total, 0);
-  assert.deepEqual(pw.unknownCounts, { improved: 0, public_water: 0 }, 'a row failing another filter is not counted');
+  assert.deepEqual(pw.unknownCounts, { improved: 0, public_water: 0, land_type: 0 }, 'a row failing another filter is not counted');
 });
 
 test('search results: fields, no owner data, NULL scores last, bbox finds large parcels crossing the edge', async () => {
   const inner = seed();
   addParcel(inner, { parcel_id: 'A1', score: null, acres: 40 });
-  addParcel(inner, { parcel_id: 'B2', score: 9.1, score_rating: 'Excellent', score_provisional: 0, improved: 1, situs_city: 'Rathdrum' });
+  addParcel(inner, { parcel_id: 'B2', score: 9.1, score_rating: 'Excellent', score_provisional: 0, situs_city: 'Rathdrum' });
   addParcel(inner, { parcel_id: 'C3', score: 6, lat: 47.5, lng: -116.5, bbox_min_lat: 47.4, bbox_max_lat: 47.6, bbox_min_lng: -116.6, bbox_max_lng: -116.4 });
   const body = await (await get('/api/explore/search', envWith(recordingDb(inner)))).json();
   assert.deepEqual(body.results.map(r => r.parcel_id), ['B2', 'C3', 'A1']);
   const asc = await (await get('/api/explore/search?sort=score&dir=asc', envWith(recordingDb(inner)))).json();
   assert.deepEqual(asc.results.map(r => r.parcel_id), ['C3', 'B2', 'A1'], 'unscored last in either direction');
   const b2 = body.results[0];
-  assert.equal(b2.score_provisional, false); assert.equal(b2.improved, true); assert.equal(b2.situs_city, 'Rathdrum');
+  assert.equal(b2.score_provisional, false); assert.equal(b2.improved, false); assert.equal(b2.land_type, 'unknown'); assert.equal(b2.situs_city, 'Rathdrum');
   assert.equal(b2.state, 'ID'); assert.equal(b2.county, 'Kootenai');
   assert.equal(body.state, 'ID'); assert.equal(body.countyName, 'Kootenai');
-  for (const key of ['parcel_id', 'lat', 'lng', 'acres', 'buildable_acres', 'score', 'score_rating', 'zoning_code', 'flood_share_pct', 'wetlands_category', 'slope_median_pct', 'septic_grade', 'well_depth_ft', 'public_water', 'power_provider', 'power_line_distance_ft', 'inclusion_reason', 'layers_missing']) {
+  for (const key of ['land_type', 'parcel_id', 'lat', 'lng', 'acres', 'buildable_acres', 'score', 'score_rating', 'zoning_code', 'flood_share_pct', 'wetlands_category', 'slope_median_pct', 'septic_grade', 'well_depth_ft', 'public_water', 'power_provider', 'power_line_distance_ft', 'inclusion_reason', 'layers_missing']) {
     assert.ok(key in b2, key);
   }
   assert.ok(!Object.keys(b2).some(k => /owner|mail|address|list_price/i.test(k)));
   // The view's west edge is at -116.45: C3's pin (-116.5) is outside, its outline is not.
   const bb = await (await get('/api/explore/search?bbox=47.45,-116.45,47.55,-116.3', envWith(recordingDb(inner)))).json();
   assert.deepEqual(bb.results.map(r => r.parcel_id), ['C3']);
+});
+
+// ---- Vacant land only, raw / improved land type
+
+test('parcels with a building or an unknown building status are never listed, ranked or counted', async () => {
+  const inner = seed();
+  addParcel(inner, { parcel_id: 'BUILT1', improved: 1, inclusion_reason: 'rural_improved', score: 9.9 });
+  addParcel(inner, { parcel_id: 'BUILT2', improved: 1, score: 9.8 });
+  addParcel(inner, { parcel_id: 'NULL1', improved: null, score: 9.7 });
+  addParcel(inner, { parcel_id: 'NULL2', improved: null, score: 9.6, flood_share_pct: 0 });
+  addParcel(inner, { parcel_id: 'NULL3', improved: null, score: 9.5, flood_share_pct: 5 });   // fails flood: not counted there
+  addParcel(inner, { parcel_id: 'NULL4', improved: null, acres: 0.5 });                       // outside the acreage
+  addParcel(inner, { parcel_id: 'VAC1', score: 6, flood_share_pct: 0 });
+  addParcel(inner, { parcel_id: 'VAC2', score: 7 });
+  addParcel(inner, { county_key: 'gallatin', state: 'MT', improved: null });
+
+  for (const sort of ['score', 'acres', 'buildable']) {
+    for (const dir of ['desc', 'asc']) {
+      const body = await (await get(`/api/explore/search?min_acres=1&sort=${sort}&dir=${dir}`, envWith(recordingDb(inner)))).json();
+      assert.deepEqual(body.results.map(r => r.parcel_id).sort(), ['VAC1', 'VAC2'], `${sort} ${dir}`);
+      assert.equal(body.total, 2);
+      assert.deepEqual(body.unknownCounts, { improved: 3 });
+      assert.ok(body.results.every(r => r.improved === false));
+    }
+  }
+  const top = await (await get('/api/explore/search', envWith(recordingDb(inner)))).json();
+  assert.deepEqual(top.results.map(r => r.parcel_id), ['VAC2', 'VAC1'], 'the best-rated listed parcel is vacant');
+  assert.deepEqual(top.unknownCounts, { improved: 4 });
+  // With another filter, an unknown building status is counted only when the row passes it.
+  const fl = await (await get('/api/explore/search?flood=none', envWith(recordingDb(inner)))).json();
+  assert.deepEqual(fl.results.map(r => r.parcel_id), ['VAC1']);
+  assert.deepEqual(fl.unknownCounts, { improved: 1, flood: 1 });
+  // improved=no is accepted and changes nothing; the vacant rule is not something to switch off.
+  const no = await (await get('/api/explore/search?improved=no', envWith(recordingDb(inner)))).json();
+  assert.deepEqual(no.results.map(r => r.parcel_id), ['VAC2', 'VAC1']);
+  for (const qs of ['improved=yes', 'improved=any']) {
+    const db = recordingDb(inner);
+    const r = await get(`/api/explore/search?${qs}`, envWith(db));
+    assert.equal(r.status, 400, qs);
+    assert.match((await r.json()).error, /vacant land only/);
+    assert.equal(db.calls.length, 0);
+  }
+});
+
+// Each case: [parcel id, power_line_distance_ft, road_distance_ft, road_public, expected land_type].
+const LAND_CASES = [
+  ['IMP_NEAR_ROAD', 120, 40, 0, 'improved'],          // power <= 300, a road within 100 ft
+  ['IMP_PUBLIC', 300, 900, 1, 'improved'],            // power at the limit, nearest road is public
+  ['IMP_BOTH', 0, 100, 1, 'improved'],                // road at the limit
+  ['RAW_FAR_POWER', 301, 10, 1, 'raw'],               // power just over the limit, good road
+  ['RAW_FAR_POWER_NOROAD', 5000, null, null, 'raw'],  // power far: raw whatever the road data says
+  ['RAW_PRIVATE_FAR', 50, 101, 0, 'raw'],             // power near, nearest road private and 101 ft away
+  ['UNK_NO_POWER', null, 10, 1, 'unknown'],           // power line distance not measured
+  ['UNK_NO_ROAD', 50, null, null, 'unknown']          // power near, this row has no road data
+];
+
+test('land_type: raw, improved or unknown from power line and road access', async () => {
+  const inner = seed();
+  for (const [id, power, road, pub] of LAND_CASES) addParcel(inner, { parcel_id: id, power_line_distance_ft: power, road_distance_ft: road, road_public: pub });
+  const body = await (await get('/api/explore/search?limit=500', envWith(recordingDb(inner)))).json();
+  const got = Object.fromEntries(body.results.map(r => [r.parcel_id, r.land_type]));
+  assert.deepEqual(got, Object.fromEntries(LAND_CASES.map(c => [c[0], c[4]])));
+
+  // A county with no road data at all: the power condition alone decides.
+  const noRoads = seed();
+  addParcel(noRoads, { parcel_id: 'N1', power_line_distance_ft: 200 });
+  addParcel(noRoads, { parcel_id: 'N2', power_line_distance_ft: 400 });
+  addParcel(noRoads, { parcel_id: 'N3', power_line_distance_ft: null });
+  addParcel(noRoads, { parcel_id: 'G1', county_key: 'gallatin', state: 'MT', power_line_distance_ft: 200, road_distance_ft: 5000, road_public: 0 });
+  // A removed row with road data does not count as the county having road data.
+  addParcel(noRoads, { parcel_id: 'X1', index_status: 'removed', road_distance_ft: 10, road_public: 1 });
+  const nb = await (await get('/api/explore/search', envWith(recordingDb(noRoads)))).json();
+  assert.deepEqual(Object.fromEntries(nb.results.map(r => [r.parcel_id, r.land_type])), { N1: 'improved', N2: 'raw', N3: 'unknown' });
+});
+
+test('land_type filter: one choice matches only that type, unknowns are counted, both is the default', async () => {
+  const inner = seed();
+  for (const [id, power, road, pub] of LAND_CASES) addParcel(inner, { parcel_id: id, power_line_distance_ft: power, road_distance_ft: road, road_public: pub });
+  addParcel(inner, { parcel_id: 'UNK_SMALL', power_line_distance_ft: null, acres: 0.5 });         // unknown, fails acreage
+  addParcel(inner, { parcel_id: 'UNK_FLOOD', power_line_distance_ft: null, flood_share_pct: 9 });  // unknown, fails flood only
+  addParcel(inner, { parcel_id: 'IMP_BUILT', improved: 1, power_line_distance_ft: 10, road_public: 1 });
+  const ids = body => body.results.map(r => r.parcel_id).sort();
+  const want = type => LAND_CASES.filter(c => c[4] === type).map(c => c[0]).sort();
+
+  const imp = await (await get('/api/explore/search?land_type=improved&min_acres=1', envWith(recordingDb(inner)))).json();
+  assert.deepEqual(ids(imp), want('improved'));
+  assert.equal(imp.total, 3);
+  assert.deepEqual(imp.unknownCounts, { improved: 0, land_type: 3 }, 'UNK_NO_POWER, UNK_NO_ROAD, UNK_FLOOD');
+  assert.ok(imp.results.every(r => r.land_type === 'improved'));
+
+  const raw = await (await get('/api/explore/search?land_type=raw&min_acres=1', envWith(recordingDb(inner)))).json();
+  assert.deepEqual(ids(raw), want('raw'));
+  assert.ok(raw.results.every(r => r.land_type === 'raw'));
+  assert.deepEqual(raw.unknownCounts, { improved: 0, land_type: 3 });
+  // With the flood filter on, UNK_FLOOD fails flood and is no longer a land type unknown.
+  const rawFlood = await (await get('/api/explore/search?land_type=RAW&min_acres=1&flood=none', envWith(recordingDb(inner)))).json();
+  assert.deepEqual(ids(rawFlood), []);
+  assert.deepEqual(rawFlood.unknownCounts, { improved: 0, flood: 3, land_type: 0 });
+
+  for (const qs of ['', 'land_type=raw,improved', 'land_type=improved,raw']) {
+    const both = await (await get(`/api/explore/search?min_acres=1&limit=500&${qs}`, envWith(recordingDb(inner)))).json();
+    assert.equal(both.total, LAND_CASES.length + 1, `${qs}: every vacant land type, unknown included`);
+    assert.ok(!('land_type' in both.unknownCounts), qs);
+  }
 });
 
 // ---- 503 answers
@@ -320,4 +436,22 @@ test('explore.js links to the report in the deep-link form and words unknown cou
   assert.deepEqual([...ex.unknownMessages({ flood: 312, wetlands: 1, score: 0 })],
     ['312 more parcels have no flood data and were left out.', '1 more parcel has no wetlands data and was left out.']);
   assert.equal(ex.esc('<img onerror=x>'), '&lt;img onerror=x&gt;');
+  assert.deepEqual([...ex.unknownMessages({ improved: 84, land_type: 1 })],
+    ['84 parcels with unknown building status were left out.', '1 more parcel has an unknown land type (no power line or road data) and was left out.']);
+  assert.match(ex.landTypeChip('improved'), /Improved land/);
+  assert.match(ex.landTypeChip('improved'), /title="Improved land: power within 300 ft and road access; no buildings\."/);
+  assert.match(ex.landTypeChip('raw'), /Raw land/);
+  assert.match(ex.landTypeChip(null), /Land type unknown/);
+  assert.equal(ex.statusText(1234, 'Kootenai'), '1,234 vacant parcels match in Kootenai County.');
+  assert.equal(ex.statusText(1, 'Kootenai'), '1 vacant parcel matches in Kootenai County.');
+});
+
+test('the page lists vacant land: no building filter, a land type filter with its definition', () => {
+  const html = read('explore.html');
+  assert.doesNotMatch(html, /name="improved"/);
+  assert.doesNotMatch(html, /rural_improved/);
+  assert.match(html, /<select name="land_type"[^>]*><option value="">Raw and improved<\/option><option value="raw">[^<]+<\/option><option value="improved">/);
+  assert.match(html, /Improved land: power within 300 ft and road access; no buildings\./);
+  assert.match(html, />Vacant land</);
+  assert.match(read('explore.js'), /Vacant land in \$\{state\.countyName\} County/);
 });

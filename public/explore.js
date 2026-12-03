@@ -30,20 +30,34 @@
     wetlands: ['has no wetlands data', 'have no wetlands data'],
     home_allowed: ['has no zoning rule for homes', 'have no zoning rule for homes'],
     manufactured_home_allowed: ['has no zoning rule for manufactured homes', 'have no zoning rule for manufactured homes'],
-    improved: ['has no building record', 'have no building record'],
+    land_type: ['has an unknown land type (no power line or road data)', 'have an unknown land type (no power line or road data)'],
     public_water: ['has no public water data', 'have no public water data'],
     public_sewer: ['has no public sewer data', 'have no public sewer data'],
     power_line: ['has no power line distance', 'have no power line distance']
   };
   // unknownCounts -> ["312 more parcels have no flood data and were left out.", ...]
+  // improved is the always-on vacant-land rule, worded on its own.
   function unknownMessages(counts) {
     return Object.entries(counts || {}).filter(([, n]) => Number(n) > 0).map(([key, n]) => {
+      if (key === 'improved') return Number(n) === 1 ? '1 parcel with unknown building status was left out.' : `${fmt(n, 0)} parcels with unknown building status were left out.`;
       const [one, many] = UNKNOWN_LABELS[key] || ['has no data for this filter', 'have no data for this filter'];
       return Number(n) === 1 ? `1 more parcel ${one} and was left out.` : `${fmt(n, 0)} more parcels ${many} and were left out.`;
     });
   }
 
-  root.AcresXExplore = { reportLink, unknownMessages, scoreColor, esc };
+  const LAND_TYPE_LABELS = { raw: 'Raw land', improved: 'Improved land', unknown: 'Land type unknown' };
+  const LAND_TYPE_HELP = 'Improved land: power within 300 ft and road access; no buildings.';
+  function landTypeChip(type) {
+    const t = LAND_TYPE_LABELS[type] ? type : 'unknown';
+    return `<span class="ex-chip ex-chip-${t}" title="${esc(LAND_TYPE_HELP)}">${esc(LAND_TYPE_LABELS[t])}</span>`;
+  }
+  // "1,234 vacant parcels match in Kootenai County."
+  function statusText(total, countyName) {
+    if (!total) return 'No vacant parcels match these filters.';
+    return `${fmt(total, 0)} vacant parcel${total === 1 ? '' : 's'} match${total === 1 ? 'es' : ''} in ${countyName} County.`;
+  }
+
+  root.AcresXExplore = { reportLink, unknownMessages, scoreColor, esc, landTypeChip, statusText };
   if (!doc || !root.L || !doc.getElementById('map')) return;
 
   // ---- Page
@@ -75,8 +89,7 @@
       fact('Septic', r.septic_grade || null),
       fact('Well depth', fmt(r.well_depth_ft, 0), ' ft'),
       fact('Public water', water),
-      fact('Power line', fmt(r.power_line_distance_ft, 0), ' ft'),
-      fact('Buildings', r.improved === null ? null : r.improved ? 'yes' : 'vacant')
+      fact('Power line', fmt(r.power_line_distance_ft, 0), ' ft')
     ].join('');
   }
   const linkFor = r => reportLink({ state: r.state || state.st, county: r.county || state.countyName, parcel: r.parcel_id });
@@ -84,16 +97,16 @@
   const place = r => [r.situs_city, `${fmt(r.acres, 2)} ac`, r.zoning_name].filter(Boolean).join(' · ');
 
   function popupHtml(r) {
-    return `<div class="ex-popup"><h4>${esc(r.parcel_id)}</h4><p>${esc(place(r))}</p><p>Score: <b>${esc(scoreText(r))}</b> ${esc(r.score_rating || '')}${r.score_provisional ? ' (provisional)' : ''}</p>${r.layers_missing ? `<p>Not checked: ${esc(r.layers_missing.replace(/,/g, ', '))}</p>` : ''}<p><a href="${esc(linkFor(r))}" target="_blank" rel="noopener">Open full report</a></p></div>`;
+    return `<div class="ex-popup"><h4>${esc(r.parcel_id)}</h4><p>${esc(place(r))}</p><p>${landTypeChip(r.land_type)}</p><p>Score: <b>${esc(scoreText(r))}</b> ${esc(r.score_rating || '')}${r.score_provisional ? ' (provisional)' : ''}</p>${r.layers_missing ? `<p>Not checked: ${esc(r.layers_missing.replace(/,/g, ', '))}</p>` : ''}<p><a href="${esc(linkFor(r))}" target="_blank" rel="noopener">Open full report</a></p></div>`;
   }
 
   function renderList() {
     const list = $('list');
     list.innerHTML = state.results.map((r, i) => `<li class="ex-item" tabindex="0" data-i="${i}">
       <div class="ex-score" style="background:${scoreColor(r.score)}">${esc(scoreText(r))}${r.score_provisional ? '<small>prov.</small>' : ''}</div>
-      <div><h3>${esc(r.parcel_id)}</h3><div class="ex-meta">${esc(place(r))}${r.layers_missing ? ` · not checked: ${esc(r.layers_missing.replace(/,/g, ', '))}` : ''}</div>
+      <div><h3>${esc(r.parcel_id)} ${landTypeChip(r.land_type)}</h3><div class="ex-meta">${esc(place(r))}${r.layers_missing ? ` · not checked: ${esc(r.layers_missing.replace(/,/g, ', '))}` : ''}</div>
       <div class="ex-facts">${factsHtml(r)}</div>
-      <a href="${esc(linkFor(r))}" target="_blank" rel="noopener">Open full report</a></div></li>`).join('') || '<li class="ex-meta">No parcels match these filters.</li>';
+      <a href="${esc(linkFor(r))}" target="_blank" rel="noopener">Open full report</a></div></li>`).join('') || '<li class="ex-meta">No vacant parcels match these filters.</li>';
     $('pageInfo').textContent = state.total ? `${fmt(state.offset + 1, 0)}-${fmt(state.offset + state.results.length, 0)} of ${fmt(state.total, 0)}` : '';
     $('prev').disabled = state.offset <= 0;
     $('next').disabled = state.offset + state.results.length >= state.total;
@@ -153,7 +166,8 @@
     if (seq !== state.seq) return;
     Object.assign(state, { total: body.total || 0, results: body.results || [], county: body.county, countyName: body.countyName || '', st: body.state || '' });
     state.shapes.clear(); outlines.clearLayers();
-    setStatus(state.total ? `${fmt(state.total, 0)} parcel${state.total === 1 ? '' : 's'} match in ${state.countyName} County.` : 'No parcels match these filters.');
+    setStatus(statusText(state.total, state.countyName));
+    if (state.countyName) { $('pageTitle').textContent = `Vacant land in ${state.countyName} County`; doc.title = `AcresX Explore: vacant land in ${state.countyName} County`; }
     renderUnknown(body.unknownCounts);
     renderList();
     renderPins(fit && !$('inView').checked);
