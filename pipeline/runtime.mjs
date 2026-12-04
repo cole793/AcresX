@@ -7,7 +7,7 @@
 //     the flood, wetlands and slope answers of the same parcel as it does in production. In Node
 //     `caches` is otherwise undefined and every handler fetches again (src/shared/edge-cache.js).
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { USER_AGENT, RATE_LIMIT_BACKOFF_MS, MEMORY_CACHE_ENTRIES, HOST_BUDGET_DEFAULT, HOST_BUDGETS, LOCAL_GOVERNMENT_HOSTS, MAX_RESPONSE_BYTES } from './config.mjs';
+import { USER_AGENT, RATE_LIMIT_BACKOFF_MS, MEMORY_CACHE_ENTRIES, HOST_BUDGET_DEFAULT, HOST_BUDGETS, HOST_MIN_INTERVAL_MS, LOCAL_GOVERNMENT_HOSTS, NEVER_FETCH_HOSTS, MAX_RESPONSE_BYTES } from './config.mjs';
 
 export const requestScope = new AsyncLocalStorage();
 
@@ -97,25 +97,43 @@ export async function inMemory(response, { maxBytes = MAX_RESPONSE_BYTES } = {})
 //     from a host stops every further request to that host for the run; from a county or city
 //     host (LOCAL_GOVERNMENT_HOSTS) any HTTP 403 does, JSON 403s included (coordinator,
 //     2026-12-01); federal and shared hosts keep the challenge-only rule;
-//   - paused hosts (pipeline/config.mjs PAUSED_HOSTS, applied by the command lines) get no request.
+//   - paused hosts (pipeline/config.mjs PAUSED_HOSTS, applied by the command lines) get no request;
+//   - link-only hosts (NEVER_FETCH_HOSTS, always applied, no override) get no request;
+//   - paced hosts (HOST_MIN_INTERVAL_MS) get at most one request per interval, process-wide
+//     (guard.pace(), called before admit()).
 // A refused request throws HostRefused before anything is sent, so the handler degrades that one
 // layer exactly as it does on a network error. guard.report() lists what was stopped and why.
 export class HostRefused extends Error {
   constructor(host, reason) { super(`${host}: request not sent (${reason})`); this.name = 'HostRefused'; this.host = host; this.reason = reason; }
 }
 
-export function hostGuard({ budgets = HOST_BUDGETS, defaultBudget = HOST_BUDGET_DEFAULT, paused = [], localHosts = LOCAL_GOVERNMENT_HOSTS } = {}) {
+export function hostGuard({ budgets = HOST_BUDGETS, defaultBudget = HOST_BUDGET_DEFAULT, paused = [], localHosts = LOCAL_GOVERNMENT_HOSTS, neverFetch = NEVER_FETCH_HOSTS, intervals = HOST_MIN_INTERVAL_MS, sleepImpl = sleep, nowImpl = () => Date.now() } = {}) {
   const local = new Set(localHosts.map(h => String(h).toLowerCase()));
-  const used = {}, stopped = {}, refused = {};
+  const used = {}, stopped = {}, refused = {}, paced = {};
   const pausedSet = new Set(paused.map(h => String(h).toLowerCase()));
+  const neverSet = new Set(neverFetch.map(h => String(h).toLowerCase()));
   const budgetOf = host => (Object.prototype.hasOwnProperty.call(budgets, host) ? budgets[host] : defaultBudget);
+  const intervalOf = host => (Object.prototype.hasOwnProperty.call(intervals, host) ? Number(intervals[host]) || 0 : 0);
+  const nextAt = {};
   return {
-    used, stopped, refused,
+    used, stopped, refused, paced,
+    // Waits for the host's next free slot (HOST_MIN_INTERVAL_MS). Slots are reserved in call
+    // order, so concurrent callers are spaced out too. No wait for a host that will be refused.
+    async pace(host) {
+      const h = String(host).toLowerCase();
+      const ms = intervalOf(h);
+      if (!ms || pausedSet.has(h) || neverSet.has(h) || stopped[h]) return;
+      const now = nowImpl();
+      const at = Math.max(now, nextAt[h] || 0);
+      nextAt[h] = at + ms;
+      if (at > now) { paced[h] = (paced[h] || 0) + 1; await sleepImpl(at - now); }
+    },
     // Throws HostRefused when the host may not be asked; else counts the request.
     admit(host) {
       const h = String(host).toLowerCase();
       let reason = null;
-      if (pausedSet.has(h)) reason = 'paused';
+      if (neverSet.has(h)) reason = 'link-only host, never fetched';
+      else if (pausedSet.has(h)) reason = 'paused';
       else if (stopped[h]) reason = `stopped after ${stopped[h].status} challenge`;
       else if ((used[h] || 0) >= budgetOf(h)) reason = `budget of ${budgetOf(h)} requests used`;
       if (reason) { refused[h] = (refused[h] || 0) + 1; throw new HostRefused(h, reason); }
@@ -134,7 +152,7 @@ export function hostGuard({ budgets = HOST_BUDGETS, defaultBudget = HOST_BUDGET_
       if (!stopped[h]) stopped[h] = { status: response.status, at: new Date().toISOString(), url: String(url || '').split('?')[0], mitigated, rule: mitigated || challengeText ? 'challenge' : localForbidden && !html ? 'county_403' : 'html_403' };
       return true;
     },
-    report() { return { used: { ...used }, stopped: { ...stopped }, refused: { ...refused }, paused: [...pausedSet] }; }
+    report() { return { used: { ...used }, stopped: { ...stopped }, refused: { ...refused }, paused: [...pausedSet], paced: { ...paced } }; }
   };
 }
 
@@ -142,6 +160,7 @@ export function hostGuard({ budgets = HOST_BUDGETS, defaultBudget = HOST_BUDGET_
 // guard: hostGuard() (budgets, challenge stop, paused hosts); one is made when none is given.
 export function politeFetch(fetchImpl, { global = newCounter(), backoff = retryAfterMs, guard = hostGuard() } = {}) {
   const send = async (input, options, counter, host) => {
+    await guard.pace?.(host);
     guard.admit(host);
     count(counter, host);
     let response;
@@ -232,11 +251,11 @@ export function quietHandlerLogs({ verbose = false } = {}) {
 // pausedHosts / budgets: the host guard's settings (the command lines pass PAUSED_HOSTS).
 // intercept(liveFetch): returns the fetch the handlers see, in front of the live one (the local
 // data store, pipeline/store/interceptor.mjs); requests it answers are never counted as requests.
-export function installRuntime({ fetchImpl = globalThis.fetch, cache = true, pausedHosts = [], budgets, defaultBudget, intercept } = {}) {
+export function installRuntime({ fetchImpl = globalThis.fetch, cache = true, pausedHosts = [], budgets, defaultBudget, intervals, intercept } = {}) {
   const previousFetch = globalThis.fetch;
   const hadCaches = Object.prototype.hasOwnProperty.call(globalThis, 'caches');
   const previousCaches = globalThis.caches;
-  const guard = hostGuard({ paused: pausedHosts, ...(budgets ? { budgets } : {}), ...(defaultBudget ? { defaultBudget } : {}) });
+  const guard = hostGuard({ paused: pausedHosts, ...(budgets ? { budgets } : {}), ...(defaultBudget ? { defaultBudget } : {}), ...(intervals ? { intervals } : {}) });
   const fetch = politeFetch(fetchImpl, { guard });
   globalThis.fetch = intercept ? intercept(fetch) : fetch;
   const memory = cache ? new MemoryCache() : null;

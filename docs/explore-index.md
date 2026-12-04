@@ -427,17 +427,28 @@ Why the five stay live:
 ### Host guard (coordinator rule, 2026-12-01)
 
 `pipeline/runtime.mjs` refuses requests before they are sent when:
-- the host's request budget for the run is spent (gismo 3,000; others 20,000);
+- the host's request budget for the run is spent (gismo 1,500 since 2026-12-04, was 3,000;
+  map.kcgov.us 3,000; others 20,000);
 - the host already answered with a challenge (`cf-mitigated: challenge` or an HTML 403/429/503;
-  the first one stops the host for the rest of the run, and the run notes report it);
-- the host is in `PAUSED_HOSTS` (currently gismo.spokanecounty.org; `--allow-paused` lifts it for
-  one run).
+  from a county or city host any 403, JSON included; the first one stops the host for the rest of
+  the run, and the run notes report it);
+- the host is in `PAUSED_HOSTS` (empty since 2026-12-04; `--allow-paused` lifts it for one run);
+- the host is in `NEVER_FETCH_HOSTS` (cp.spokanecounty.org, the SCOUT site the report only links
+  to; no option lifts it).
 
-### Blocked (2026-12-01)
+It also paces hosts in `HOST_MIN_INTERVAL_MS` (gismo: at least 500 ms between two requests,
+process-wide), and a stop from a host in `STOP_RUN_HOSTS` (gismo) ends the whole run: no further
+parcels, nothing marked removed, the run recorded as `stopped` with the host and status in its notes.
 
-gismo.spokanecounty.org answers this container and the production Worker with a Cloudflare
-"Just a moment" challenge (HTTP 403). The coordinator paused it, so the Spokane bulk pull, the
-30-parcel parity sample and the Spokane runtime measurement were not run.
+### Blocked (2026-12-01), unblocked 2026-12-04
+
+gismo.spokanecounty.org answered this container and the production Worker with a Cloudflare
+"Just a moment" challenge (HTTP 403) from about 2026-12-01. The coordinator paused it, so the
+Spokane bulk pull, the 30-parcel parity sample and the Spokane runtime measurement were not run.
+On 2026-12-04 it answered again (services root HTTP 200, production parcel data back), and the
+owner approved un-pausing it carefully: it left `PAUSED_HOSTS` (the list stays), its budget went
+from 3,000 to 1,500, and pacing and the run stop above were added (branch
+`claude/spokane-unpause`). Measured that day: "Spokane measured (2026-12-04)" below.
 
 What was measured instead, small samples on other hosts only:
 - WA DOH water service areas (129 features, 0.7 MB) and Ecology WRIA (7 features, 1.6 MB):
@@ -455,6 +466,33 @@ pages: about 108 for the 214,711-row parcel layer, plus 2-3 per other county lay
 GeometryServer) stay at about 4 per parcel, about 240k for 60k parcels. Overpass adds about 60k.
 Wall time per parcel was not measured. It is bounded by those live calls and the page's 12.5 s
 well-terrain wait, so the speed-up is unknown until gismo answers again.
+
+### Spokane measured (2026-12-04, owner-approved small check)
+
+One store pull plus `build-index.mjs --county spokane --limit 10` from a cloud session, with the
+new guard (1,500 budget, 500 ms pacing). No 403 or challenge from any host.
+
+- **Store pull**: 37 layers, 519 requests, 824 MB, 223 s; 0 failed.
+  - gismo.spokanecounty.org 201 (85 of them waited for a pacing slot); the parcel layer alone is
+    110 requests (214,850 features, 336 MB, 218 s).
+  - Others: services3 109 (Avista 106), services.arcgis.com 91, NWI 62, arcgis.spokanevalley.org
+    34, services1 10, FEMA 4, services2/6/8 3 each.
+  - BPPublic/5 (permits, report only, not scored) came back with 0 features (returnIdsOnly); not
+    yet checked whether the layer is empty or refuses the ids query.
+- **10 parcels**: every county layer a parcel touches came from the store. Per parcel: **0 gismo
+  requests**, 0 fall-throughs, ~40 local answers; live median 10 requests (SDA 1.1, 3DEP 1,
+  NLCD 1, Overpass 1, GeometryServer 0.4, first-use terrain tiles 5.7). Median 6.1 s per parcel.
+  No layer missing on any parcel (property tax and listing are `not_checked` by design).
+  - Run-level gismo: 109 = 108 assessor attribute pages (LandCapacityAnalysis/0, 214,846 rows,
+    2,000 per page) + 1 city-limits download (full geometry, a variant the store does not hold).
+    The 64,259 candidates' outline batches are answered from the stored parcel layer.
+- **Against the deployed Worker** (`parity-check --against live`, 3 of the 10): 3/3 identical
+  score and every compared input (zoning, flood, wetlands, slope, buildable acres, septic, well
+  depth, water, sewer, power).
+- **Per full run**: about 310 gismo requests when the weekly store refresh is due (201 pull + 108
+  attribute pages + 1), about 110 when the store is fresh, against a 1,500 budget; 0 per parcel.
+  Per-parcel assessor values come from the bulk attribute pages, not per-parcel requests, so no
+  layer had to be skipped.
 
 ### Kootenai proof (2026-12-01, owner-approved test)
 
@@ -518,8 +556,9 @@ Each workflow fails at its first step with a clear message when the secret is em
 full rebuild and a full re-push, which D1 answers without rewriting rows it already holds (see
 below), so the cost is run time and rows read, not rows written.
 
-**Host guard.** The workflow never lifts `PAUSED_HOSTS` (gismo.spokanecounty.org stays paused), so
-a Spokane build degrades the county layers instead of calling gismo.
+**Host guard.** The workflow never lifts `PAUSED_HOSTS` (empty since 2026-12-04; gismo was paused
+from 2026-12-01 to 2026-12-04, see section 7a). A Spokane build calls gismo within its 1,500-request
+budget and 500 ms pacing, and stops the run on any 403 or challenge from it.
 
 **`pipeline/push-d1.mjs`**
 

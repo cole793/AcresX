@@ -1,9 +1,9 @@
 // The pipeline runtime's host guard (pipeline/runtime.mjs hostGuard): per-host request budget,
-// stop on the first challenge page, paused hosts. Offline: the inner fetch is a stub.
+// stop on the first challenge page, paused hosts, link-only hosts, pacing. Offline: the inner fetch is a stub.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { politeFetch, hostGuard, HostRefused, newCounter, requestScope, installRuntime } from '../pipeline/runtime.mjs';
-import { PAUSED_HOSTS, HOST_BUDGETS } from '../pipeline/config.mjs';
+import { PAUSED_HOSTS, HOST_BUDGETS, HOST_MIN_INTERVAL_MS, STOP_RUN_HOSTS, NEVER_FETCH_HOSTS, LOCAL_GOVERNMENT_HOSTS } from '../pipeline/config.mjs';
 import { parseArgs } from '../pipeline/build-index.mjs';
 
 const CHALLENGE_HTML = '<!DOCTYPE html><html><head><title>Just a moment...</title></head><body>challenge-platform</body></html>';
@@ -85,11 +85,52 @@ test('paused hosts get no request at all', async () => {
   assert.equal(runtime.guard.report().refused['gismo.spokanecounty.org'], 1);
 });
 
-test('gismo.spokanecounty.org is paused and budgeted by default; --allow-paused is the override', () => {
-  assert.ok(PAUSED_HOSTS.includes('gismo.spokanecounty.org'));
-  assert.ok(HOST_BUDGETS['gismo.spokanecounty.org'] > 0);
+test('gismo.spokanecounty.org is un-paused (2026-12-04) but budgeted lower and paced; the pause list and --allow-paused stay', () => {
+  assert.ok(Array.isArray(PAUSED_HOSTS), 'the pause mechanism stays in place');
+  assert.ok(!PAUSED_HOSTS.includes('gismo.spokanecounty.org'));
+  assert.ok(HOST_BUDGETS['gismo.spokanecounty.org'] > 0 && HOST_BUDGETS['gismo.spokanecounty.org'] <= 1500);
+  assert.ok(HOST_MIN_INTERVAL_MS['gismo.spokanecounty.org'] >= 250);
+  assert.ok(STOP_RUN_HOSTS.includes('gismo.spokanecounty.org'));
+  assert.ok(LOCAL_GOVERNMENT_HOSTS.includes('gismo.spokanecounty.org'), 'any 403 from gismo stops it');
   assert.equal(parseArgs([]).allowPaused, undefined);
   assert.equal(parseArgs(['--allow-paused']).allowPaused, true);
+});
+
+test('cp.spokanecounty.org (SCOUT, links only) is never fetched, even with no paused hosts', async () => {
+  assert.ok(NEVER_FETCH_HOSTS.includes('cp.spokanecounty.org'));
+  const inner = stub({});
+  const runtime = installRuntime({ fetchImpl: inner, cache: false, pausedHosts: [] });
+  try {
+    await assert.rejects(globalThis.fetch('https://cp.spokanecounty.org/SCOUT/propertyinformation/Summary.aspx?PID=23123.9051'), err => err instanceof HostRefused && /link-only/.test(err.reason));
+    await globalThis.fetch('https://gismo.spokanecounty.org/arcgis/rest/services?f=json');
+  } finally { runtime.restore(); }
+  assert.deepEqual(inner.calls, ['https://gismo.spokanecounty.org/arcgis/rest/services?f=json']);
+  assert.equal(runtime.guard.report().refused['cp.spokanecounty.org'], 1);
+});
+
+test('paced hosts: requests are spaced by the interval, concurrent ones included; other hosts are not paced', async () => {
+  let clock = 0;
+  const waits = [];
+  const guard = hostGuard({ intervals: { 'gismo.spokanecounty.org': 500 }, nowImpl: () => clock, sleepImpl: async ms => { waits.push(ms); } });
+  const inner = stub({});
+  const fetch = politeFetch(inner, { guard });
+  await Promise.all([1, 2, 3].map(i => fetch(`https://gismo.spokanecounty.org/arcgis/rest/services/A/MapServer/0/query?n=${i}`)));
+  await fetch('https://services.arcgis.com/x');
+  assert.deepEqual(waits, [500, 1000], 'the 2nd and 3rd requests wait for their slots');
+  clock = 5000;
+  await fetch('https://gismo.spokanecounty.org/later');
+  assert.deepEqual(waits, [500, 1000], 'no wait once the interval has passed');
+  assert.equal(guard.report().paced['gismo.spokanecounty.org'], 2);
+  assert.equal(inner.calls.length, 5);
+});
+
+test('a gismo JSON 403 stops gismo for the rest of the run (no retry, nothing more sent)', async () => {
+  const inner = stub({ 'gismo.spokanecounty.org': () => new Response('{"error":{"code":403,"message":"Forbidden"}}', { status: 403, headers: { 'Content-Type': 'application/json' } }) });
+  const fetch = politeFetch(inner, { backoff: () => 0, guard: hostGuard({ intervals: {} }) });
+  await fetch('https://gismo.spokanecounty.org/arcgis/rest/services/SCOUT/ZoningLookup/MapServer/3/query');
+  await assert.rejects(fetch('https://gismo.spokanecounty.org/arcgis/rest/services/SCOUT/ZoningLookup/MapServer/2/query'), err => err instanceof HostRefused && /stopped after 403/.test(err.message));
+  assert.equal(inner.calls.length, 1);
+  assert.equal(fetch.guard.report().stopped['gismo.spokanecounty.org'].rule, 'county_403');
 });
 
 test('any 403 from a county or city host stops it, JSON included; federal hosts keep the challenge rule', async () => {
