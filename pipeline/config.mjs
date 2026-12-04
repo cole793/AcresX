@@ -30,11 +30,20 @@ export const PAGE_RETRY_BACKOFF_MS = [2000, 6000, 15000];
 // HTTP 429 / 503 from any host: wait (Retry-After when given, else this) before the next try.
 export const RATE_LIMIT_BACKOFF_MS = 5000;
 // Host guard (pipeline/runtime.mjs hostGuard). A hard request budget per host for one run: once
-// used up, further requests to that host are not sent and the layer degrades. The county server
-// gets less than the rest: with the local data store a full Spokane run needs a few hundred
-// requests there (bulk pages), and without it about 23 per parcel.
+// used up, further requests to that host are not sent and the layer degrades. The county servers
+// get less than the rest: with the local data store a full run needs a few hundred requests there
+// (bulk pages) and none per parcel. gismo.spokanecounty.org gets half of map.kcgov.us's budget
+// since it was un-paused on 2026-12-04 (coordinator: "carefully").
 export const HOST_BUDGET_DEFAULT = 20000;
-export const HOST_BUDGETS = Object.freeze({ 'gismo.spokanecounty.org': 3000, 'map.kcgov.us': 3000 });
+export const HOST_BUDGETS = Object.freeze({ 'gismo.spokanecounty.org': 1500, 'map.kcgov.us': 3000 });
+// Pacing: at least this many milliseconds between two requests to the host, across the whole
+// process (bulk pages and parcels alike). Hosts not listed are not paced here (the bulk pull's
+// PAGE_DELAY_MS and src/shared/upstream.js's 4-in-flight cap still apply).
+export const HOST_MIN_INTERVAL_MS = Object.freeze({ 'gismo.spokanecounty.org': 500 });
+// A stop (any 403 or challenge page, see LOCAL_GOVERNMENT_HOSTS) from one of these hosts ends the
+// whole run, not only that host's layers: no further parcels are scored, nothing is marked
+// removed, and the run is recorded as 'stopped' with the host in its notes.
+export const STOP_RUN_HOSTS = Object.freeze(['gismo.spokanecounty.org']);
 // County and city GIS servers: any HTTP 403 from one (JSON or HTML) stops it for the run. Federal
 // and shared hosts (FEMA, USGS, USDA, *.arcgis.com, ...) stop only on a challenge page. Every
 // county store source's own server is listed (test/index-host-guard.test.js checks).
@@ -43,9 +52,15 @@ export const LOCAL_GOVERNMENT_HOSTS = Object.freeze([
   'map.kcgov.us', 'gis.cdaid.org', 'gis.postfalls.gov'
 ]);
 // Hosts the command lines send nothing to until this list changes (--allow-paused overrides it for
-// one run). gismo.spokanecounty.org: Cloudflare challenge to the job and to the production Worker
-// since 2026-12-01; paused by the coordinator, do not try to get past the challenge.
-export const PAUSED_HOSTS = Object.freeze(['gismo.spokanecounty.org']);
+// one run). Empty since 2026-12-04: gismo.spokanecounty.org served Cloudflare challenges to the job
+// and the production Worker from about 2026-12-01 and was paused; it answered again on
+// 2026-12-04 and the owner approved un-pausing it with the lower budget, pacing and run stop above.
+// Do not try to get past a challenge: put the host back here instead.
+export const PAUSED_HOSTS = Object.freeze([]);
+// Hosts the job never fetches, whatever the options (--allow-paused does not lift this). The
+// Spokane SCOUT site is only ever a link in the report (src/counties/spokane-tax.js,
+// src/counties/spokane-assessor.js); the property-tax handler that reads it is not run by the job.
+export const NEVER_FETCH_HOSTS = Object.freeze(['cp.spokanecounty.org']);
 // Local data store (pipeline/store/): one SQLite file per county in this gitignored folder, and
 // at most this many layer downloads in flight per host.
 export const STORE_DIR = 'data-cache';

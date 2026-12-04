@@ -147,13 +147,15 @@ function attributesOf([pid, acres, code, exmp, improved]) {
 }
 
 // Stubbed county servers. Records every request body (to check the fields asked for).
-function countyFetch({ failCity = false } = {}) {
+// forbid: a regex on the path answered with an ArcGIS-style JSON HTTP 403 (gismo refusing the job).
+function countyFetch({ failCity = false, forbid = null } = {}) {
   const seen = [];
   const fn = async (input, init = {}) => {
     const url = new URL(typeof input === 'string' ? input : input.url);
     const params = new URLSearchParams(init.body ? String(init.body) : url.search);
     seen.push({ host: url.host, path: url.pathname, outFields: params.get('outFields'), userAgent: new Headers(init.headers).get('User-Agent') });
     const ok = body => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (forbid && forbid.test(url.pathname)) return new Response('{"error":{"code":403,"message":"Forbidden"}}', { status: 403, headers: { 'Content-Type': 'application/json' } });
     if (url.pathname.includes('/ISDSDE/LandCapacityAnalysis/MapServer/0/query')) {
       if (params.get('returnCountOnly')) return ok({ count: PARCELS.length });
       const where = params.get('where') || '';
@@ -207,7 +209,7 @@ let tick = 0;
 const clock = () => new Date(Date.parse(ISO) + (tick++) * 1000).toISOString();
 
 async function run(db, { fetchImpl = countyFetch(), api, ...rest } = {}) {
-  const options = { ...parseArgs([]), db, fetchImpl, api: api || fixtureApi({ parcelFor: syntheticParcel }), assembleOptions: FAST, log: () => {}, now: clock, gitSha: 'test', cache: true, ...rest };
+  const options = { ...parseArgs([]), db, fetchImpl, api: api || fixtureApi({ parcelFor: syntheticParcel }), assembleOptions: FAST, log: () => {}, now: clock, gitSha: 'test', cache: true, hostIntervals: {} /* no gismo pacing in tests */, ...rest };
   return runIndex(options);
 }
 async function syntheticParcelAsync(pid) { return (await spokane.fetchOutlines([pid])).get(pid); }
@@ -303,6 +305,41 @@ test('a failed city-limits layer keeps parcels on the acreage test with in_city 
   assert.equal(rows.some(r => r.parcel_id === '10001.0002'), false, 'small parcels need the city test');
   const layer = db.raw.prepare("SELECT status FROM parcel_layers WHERE layer = 'city_limits' AND parcel_id = '10001.0001'").get();
   assert.equal(layer.status, 'unavailable');
+  db.close();
+});
+
+test('a gismo 403 before scoring stops the run: nothing scored, nothing removed, recorded as stopped', async () => {
+  await loadParcelFeatures();
+  const db = openIndexDb(':memory:');
+  const fetchImpl = countyFetch({ forbid: /\/SCOUT\/PermittingLookup\/MapServer\/0\/query$/ });
+  const result = await run(db, { fetchImpl });
+  assert.equal(result.status, 'stopped', result.notes.join('; '));
+  assert.match(result.notes.join('; '), /stopped: gismo\.spokanecounty\.org answered HTTP 403 \(county_403\)/);
+  assert.equal(result.stats.hosts.stopped['gismo.spokanecounty.org'].status, 403);
+  const gismo = fetchImpl.seen.filter(r => r.host === 'gismo.spokanecounty.org');
+  assert.match(gismo.at(-1).path, /PermittingLookup/, 'nothing was sent to gismo after the 403');
+  assert.equal(db.raw.prepare('SELECT COUNT(*) AS n FROM parcels').get().n, 0);
+  assert.equal(db.raw.prepare('SELECT status FROM index_runs').get().status, 'stopped');
+  db.close();
+});
+
+test('a gismo 403 while scoring stops the run after the parcels in flight', async () => {
+  await loadParcelFeatures();
+  const db = openIndexDb(':memory:');
+  const fetchImpl = countyFetch({ forbid: /\/SCOUT\/ZoningLookup\/MapServer\/3\/query$/ });
+  const inner = fixtureApi({ parcelFor: syntheticParcel });
+  // The zoning handler asks gismo (as /api/zoning-permits does when the store cannot answer).
+  const api = async (path, body) => {
+    if (path === '/api/zoning-permits') { try { await globalThis.fetch('https://gismo.spokanecounty.org/arcgis/rest/services/SCOUT/ZoningLookup/MapServer/3/query', { method: 'POST' }); } catch { /* degraded */ } }
+    return inner(path, body);
+  };
+  const result = await run(db, { fetchImpl, api, concurrency: 1 });
+  assert.equal(result.status, 'stopped', result.notes.join('; '));
+  assert.match(result.notes.join('; '), /gismo\.spokanecounty\.org answered HTTP 403/);
+  assert.equal(result.stats.scored, 1, 'only the parcel in flight is written');
+  assert.ok(Object.keys(EXPECTED).length > 1);
+  assert.equal(fetchImpl.seen.filter(r => /ZoningLookup/.test(r.path)).length, 1, 'the 403 was not retried');
+  assert.equal(result.stats.removed, 0);
   db.close();
 });
 

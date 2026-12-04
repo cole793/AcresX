@@ -49,7 +49,7 @@ import { parcelSamples } from './overlay.mjs';
 import { scoreParcel, failedParcel, sourceHash, headlineAcres } from './score-parcel.mjs';
 import { scoreOf, scoreColumns, rehydrateInputs } from './columns.mjs';
 import { loadScoreCore } from './browser-scripts.mjs';
-import { INCLUDE_MIN_ACRES, MIN_VACANT_ACRES, DEFAULT_CONCURRENCY, MAX_AGE_DAYS, PAUSED_HOSTS, STORE_DIR } from './config.mjs';
+import { INCLUDE_MIN_ACRES, MIN_VACANT_ACRES, DEFAULT_CONCURRENCY, MAX_AGE_DAYS, PAUSED_HOSTS, STORE_DIR, STOP_RUN_HOSTS, NEVER_FETCH_HOSTS } from './config.mjs';
 import { join } from 'node:path';
 import { openStore } from './store/store.mjs';
 import { storeFetch, newStoreStats } from './store/interceptor.mjs';
@@ -59,6 +59,10 @@ import { COUNTIES } from './counties/index.mjs';
 
 export { COUNTIES };
 const OUTLINE_BATCH = 100;
+
+// Thrown between steps when a STOP_RUN_HOSTS host was stopped by the host guard (any 403 or a
+// challenge page): the run ends as 'stopped', not 'failed'.
+class RunStopped extends Error { constructor(reason) { super(reason); this.name = 'RunStopped'; } }
 
 const idHash = id => createHash('sha1').update(String(id)).digest();
 const shardOf = (id, n) => idHash(id).readUInt32BE(0) % n;
@@ -116,8 +120,13 @@ export async function runIndex(options) {
   const storeStats = newStoreStats();
   const runtime = installRuntime({
     fetchImpl: options.fetchImpl || globalThis.fetch, cache: options.cache !== false, pausedHosts: options.pausedHosts || [],
-    intercept: store ? live => storeFetch(store, live, { stats: storeStats }) : undefined
+    intercept: store ? live => storeFetch(store, live, { stats: storeStats }) : undefined,
+    ...(options.hostIntervals ? { intervals: options.hostIntervals } : {})
   });
+  // The first STOP_RUN_HOSTS host the guard has stopped, as a stop reason; null while none is.
+  const stopRunHosts = (options.stopRunHosts || STOP_RUN_HOSTS).map(h => String(h).toLowerCase());
+  const hostStop = () => { const h = stopRunHosts.find(x => runtime.guard.stopped[x]); return h ? `${h} answered HTTP ${runtime.guard.stopped[h].status} (${runtime.guard.stopped[h].rule})` : null; };
+  const checkHostStop = () => { const why = hostStop(); if (why) throw new RunStopped(why); };
   const db = options.db && typeof options.db === 'object' ? options.db : openIndexDb(options.db);
   const ownsDb = !(options.db && typeof options.db === 'object');
   const clock = options.now || (() => new Date().toISOString());
@@ -151,7 +160,7 @@ export async function runIndex(options) {
     stats.hosts = runtime.guard.report();
     if (store) { try { stats.store = { ...(stats.store || {}), interceptor: storeStats, tiles: store.tileStats() }; } catch { /* store closed */ } }
     for (const [host, h] of Object.entries(stats.hosts.stopped)) notes.push(`${host} answered with a ${h.status} challenge; no further requests sent to it this run`);
-    for (const [host, n] of Object.entries(stats.hosts.refused)) if (!stats.hosts.stopped[host]) notes.push(`${n} requests to ${host} not sent (${stats.hosts.paused.includes(host) ? 'paused host' : 'request budget'})`);
+    for (const [host, n] of Object.entries(stats.hosts.refused)) if (!stats.hosts.stopped[host]) notes.push(`${n} requests to ${host} not sent (${NEVER_FETCH_HOSTS.includes(host) ? 'link-only host' : stats.hosts.paused.includes(host) ? 'paused host' : 'request budget'})`);
     const finished = clock();
     try {
       db.finishRun({ runId, status, finishedAt: finished, pulled: stats.pulled, included: stats.included, scored: stats.scored + stats.rescored, partial: stats.partial, removed: stats.removed, excluded: stats.excluded, layerFailures: stats.layerFailures, notes: notes.join('; ') || null });
@@ -180,18 +189,21 @@ export async function runIndex(options) {
       stats.store = { ms: Date.now() - tStore, downloaded: layers.filter(l => l.action === 'downloaded').length, fresh: layers.filter(l => l.action === 'fresh').length, failed: layers.filter(l => l.action === 'failed').map(l => `${l.id}: ${l.error}`), paused: layers.filter(l => l.action === 'paused').map(l => l.id), bytes: sum('bytes'), requests: sum('requests'), layers };
       log(`data store: ${stats.store.downloaded} downloaded, ${stats.store.fresh} fresh, ${stats.store.failed.length} failed, ${stats.store.paused.length} paused (${Math.round(stats.store.ms / 1000)} s, ${(stats.store.bytes / 1e6).toFixed(1)} MB)`);
       if (stats.store.failed.length) notes.push(`data store: ${stats.store.failed.length} layers failed to download (their queries go live)`);
+      checkHostStop();
     }
     // (1) Attributes.
     let rows;
     if (options.ids?.length) rows = (await county.pullAttributesById?.(options.ids)) ?? (await county.pullAttributes()).filter(r => options.ids.includes(r.pid));
     else rows = await county.pullAttributes({ onPage: ({ offset }) => { if (offset % 20000 === 0) log(`assessor rows from ${offset}`); } });
     if (result) throw new Error('run ended by a fatal error');
+    checkHostStop();
     stats.pulled = rows.length;
     log(`${rows.length} assessor rows (${Math.round((Date.now() - t0) / 1000)} s)`);
     // (2) Overlays, once. A failed city-limits layer keeps parcels with in_city NULL.
     let cityLimits = null, publicLand = null;
     try { cityLimits = await county.fetchCityLimits(); } catch (error) { notes.push(`city limits unavailable: ${error.message}`); log(`city limits unavailable: ${error.message}`); }
     try { publicLand = await county.fetchPublicLand(cityLimits?.countyBbox || county.COUNTY_BBOX); } catch (error) { notes.push(`PAD-US Fee unavailable: ${error.message}`); log(`PAD-US Fee unavailable: ${error.message}`); }
+    checkHostStop();
     const now = clock();
     cityLimitsOk = Boolean(cityLimits);
     const cityLayer = cityLimits ? { status: 'ok', source: county.LABELS.cityLimits } : { status: 'unavailable', source: county.LABELS.cityLimits, error: 'city-limits layer failed; acreage test only' };
@@ -237,6 +249,7 @@ export async function runIndex(options) {
     const iterator = included();
     let handed = 0;
     const take = async () => {
+      if (!stopReason) { const why = hostStop(); if (why) stopReason = why; }
       if (result || stopReason || handed >= options.limit) return null;
       if (Date.now() > deadline) { stopReason = 'time_budget'; return null; }
       const n = await iterator.next();
@@ -301,9 +314,15 @@ export async function runIndex(options) {
       }
     }
   } catch (error) {
-    status = 'failed';
-    notes.push(String(error?.message || error).slice(0, 300));
-    log(`run failed: ${error?.stack || error}`);
+    if (error instanceof RunStopped) {
+      status = 'stopped';
+      notes.push(`stopped: ${error.message}`);
+      log(`run stopped: ${error.message}`);
+    } else {
+      status = 'failed';
+      notes.push(String(error?.message || error).slice(0, 300));
+      log(`run failed: ${error?.stack || error}`);
+    }
   } finally {
     activeRuns.delete(finish);
     finish();
