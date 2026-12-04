@@ -2,8 +2,8 @@
   "county": "Stevens",
   "state": "WA",
   "baseUrl": "https://acresx.cole-groshens.workers.dev",
-  "startedAt": "2026-12-03T16:02:21.714Z",
-  "finishedAt": "2026-12-03T16:22:58.761Z",
+  "startedAt": "2026-12-04T21:37:54.666Z",
+  "finishedAt": "2026-12-04T21:44:41.764Z",
   "results": [
     {
       "parcelId": "8974701",
@@ -13,7 +13,7 @@
         "parcel": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 3225,
+          "ms": 2134,
           "status": "ok",
           "detail": "parcel 8974701, 0.75 ac (mapped)",
           "values": {
@@ -28,20 +28,20 @@
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 360,
+          "ms": 214,
           "status": "ok",
           "detail": "241 well record(s), 5 of nearest 5 report depth",
           "values": {
             "wellCount": 241,
             "nearestDepthsCount": 5,
             "nearestMi": 0.53,
-            "medianDepthFt": 45
+            "medianDepthFt": 18.5
           }
         },
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 763,
+          "ms": 406,
           "status": "ok",
           "detail": "AVISTA CORP",
           "values": {
@@ -53,794 +53,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 11573,
-          "status": "ok",
-          "detail": "no mapped FEMA zone (via FEMA NFHL)",
-          "values": {
-            "high": false,
-            "intersects": false,
-            "zones": [],
-            "category": "not_mapped",
-            "provider": "FEMA NFHL",
-            "coverage": null,
-            "emptyResult": null
-          }
-        },
-        "wetlands": {
-          "route": "/api/hazards",
-          "httpStatus": 200,
-          "ms": 5857,
-          "status": "ok",
-          "detail": "no NWI wetlands",
-          "values": {
-            "intersects": false,
-            "count": 0,
-            "coveragePct": 0
-          }
-        },
-        "zoning": {
-          "route": "/api/zoning-permits",
-          "httpStatus": 200,
-          "ms": 20452,
-          "status": "unavailable",
-          "detail": "Stevens County zoning lookup unavailable",
-          "values": {
-            "code": null,
-            "jurisdiction": "Stevens County",
-            "countyStatus": "stevens-official-adapter-v1",
-            "zoningStatus": "unavailable",
-            "allowedBuildings": null,
-            "permitHistoryStatus": "not_configured",
-            "source": "primary",
-            "sourceAsOf": null,
-            "overlays": null,
-            "overlayTypes": null,
-            "overlaysUnavailable": null
-          },
-          "mismatches": [
-            {
-              "key": "zoning.code",
-              "layer": "zoning",
-              "expected": "RA-5",
-              "actual": null
-            }
-          ]
-        },
-        "publicUtilities": {
-          "route": "/api/public-utilities",
-          "httpStatus": 200,
-          "ms": 14450,
-          "status": "unavailable",
-          "detail": "water unavailable; sewer unavailable",
-          "values": {
-            "water": "unavailable",
-            "sewer": "unavailable",
-            "waterProvider": null,
-            "sewerProvider": null,
-            "waterProviders": [],
-            "sewerProviders": [],
-            "waterPublic": false,
-            "sewerPublic": false,
-            "waterDistanceM": null,
-            "sewerDistanceM": null,
-            "failedLayers": [
-              "stevens-city-limits"
-            ]
-          },
-          "mismatches": [
-            {
-              "key": "publicUtilities.water",
-              "layer": "publicUtilities",
-              "expected": "not_found",
-              "actual": "unavailable"
-            },
-            {
-              "key": "publicUtilities.sewer",
-              "layer": "publicUtilities",
-              "expected": "not_found",
-              "actual": "unavailable"
-            }
-          ]
-        },
-        "soil": {
-          "route": "/api/land-analysis",
-          "httpStatus": 200,
-          "ms": 5056,
-          "status": "ok",
-          "detail": "favorable (Dart loamy coarse sand, 0 to 8 percent slopes)",
-          "values": {
-            "feasibility": "favorable",
-            "mapUnit": "Dart loamy coarse sand, 0 to 8 percent slopes",
-            "hydrologicGroup": "A",
-            "drainage": "Somewhat excessively drained",
-            "soilSlopePct": 4,
-            "source": "USDA NRCS Soil Data Access",
-            "backup": false
-          }
-        },
-        "terrain": {
-          "route": "/api/land-analysis",
-          "httpStatus": 200,
-          "ms": 5056,
-          "status": "ok",
-          "detail": "avg grade 2.8%, max 8.1%",
-          "values": {
-            "gradePct": 2.8,
-            "maxGradePct": 8.1,
-            "reliefFt": 4,
-            "sampleCount": 9
-          }
-        },
-        "existingWell": {
-          "route": "/api/existing-well",
-          "httpStatus": 200,
-          "ms": 145,
-          "status": "unavailable",
-          "detail": "Existing-well matching is not configured for this county yet.",
-          "values": {
-            "status": "not_supported"
-          }
-        },
-        "assessment": {
-          "route": "/api/property-assessment",
-          "httpStatus": 200,
-          "ms": 16471,
-          "status": "error",
-          "detail": "Stevens County Assessor timed out",
-          "values": {},
-          "mismatches": [
-            {
-              "key": "assessment.propertyClass",
-              "layer": "assessment",
-              "expected": "99",
-              "actual": null
-            }
-          ]
-        },
-        "tax": {
-          "route": "/api/property-tax",
-          "httpStatus": 200,
-          "ms": 16432,
-          "status": "unavailable",
-          "detail": "unavailable: property tax not available",
-          "values": {
-            "taxStatus": "unavailable"
-          }
-        },
-        "listing": {
-          "route": "/api/reso-listings",
-          "httpStatus": 200,
-          "ms": 1631,
-          "status": "unavailable",
-          "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
-          "values": {
-            "matchCount": 500,
-            "confidence": "insufficient",
-            "listingStatus": null
-          }
-        },
-        "power": {
-          "route": "/api/power-intelligence",
-          "httpStatus": 200,
-          "ms": 1185,
-          "status": "ok",
-          "detail": "AVISTA CORP, ~1499 ft to mapped power",
-          "values": {
-            "provider": "AVISTA CORP",
-            "distanceFt": 1499,
-            "confidence": "low",
-            "distributionStatus": "utility_published_proximity"
-          }
-        },
-        "zoningRules": {
-          "status": "unavailable",
-          "detail": "not requested: no zoning code returned (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null,
-          "mismatches": [
-            {
-              "key": "zoningRules.code",
-              "layer": "zoningRules",
-              "expected": "RA-5",
-              "actual": null
-            }
-          ]
-        },
-        "slope": {
-          "route": "/api/slope-grid",
-          "httpStatus": 200,
-          "ms": 1271,
-          "status": "ok",
-          "detail": "16 cells, avg 3.1%",
-          "values": {
-            "cellCount": 16,
-            "avgSlopePct": 3.1,
-            "maxSlopePct": 7.4,
-            "partial": false
-          }
-        }
-      },
-      "mismatches": [
-        {
-          "key": "zoning.code",
-          "layer": "zoning",
-          "expected": "RA-5",
-          "actual": null
-        },
-        {
-          "key": "zoningRules.code",
-          "layer": "zoningRules",
-          "expected": "RA-5",
-          "actual": null
-        },
-        {
-          "key": "assessment.propertyClass",
-          "layer": "assessment",
-          "expected": "99",
-          "actual": null
-        },
-        {
-          "key": "publicUtilities.water",
-          "layer": "publicUtilities",
-          "expected": "not_found",
-          "actual": "unavailable"
-        },
-        {
-          "key": "publicUtilities.sewer",
-          "layer": "publicUtilities",
-          "expected": "not_found",
-          "actual": "unavailable"
-        }
-      ]
-    },
-    {
-      "parcelId": "0763202",
-      "label": "Nine Mile Falls, 0.92 ac, Lake Spokane UGA, R-1",
-      "why": "Small unincorporated lot in the Lake Spokane urban growth area (picked by discovery 2026-11-02, seed 42). County layer: zoning=0, type R-1 Residential, zoning_nam Lake Spokane R-1 Residential at -117.644634,47.839242 (https://gis.stevenscountywa.gov/server/rest/services/Stevens_County_Zoning_Data/MapServer/1/query?f=json&geometry=-117.644634,47.839242&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=zoning,zoningtext,name,type,zoning_nam&returnGeometry=false). It is on the UGA layer (MapServer/9: Name Lake Spokane, Type R-1 Residential), not the LAMIRD layer (MapServer/8). Before the Stevens adapter AcresX returned code 0 and zoning rules zone_not_mapped; it now returns R-1. Checked 2026-11-04.",
-      "layers": {
-        "parcel": {
-          "route": "/api/arcgis",
-          "httpStatus": 200,
-          "ms": 2298,
-          "status": "ok",
-          "detail": "parcel 0763202, 0.92 ac (mapped)",
-          "values": {
-            "parcelId": "0763202",
-            "acres": 0.92,
-            "address": "6474 SHENEEN CT, NINE MILE FALLS, 99026",
-            "lat": 47.839242,
-            "lon": -117.644634,
-            "acresSource": "mapped outline"
-          }
-        },
-        "wells": {
-          "route": "/api/arcgis",
-          "httpStatus": 200,
-          "ms": 387,
-          "status": "ok",
-          "detail": "141 well record(s), 5 of nearest 5 report depth",
-          "values": {
-            "wellCount": 141,
-            "nearestDepthsCount": 5,
-            "nearestMi": 0.12,
-            "medianDepthFt": 143
-          }
-        },
-        "utility": {
-          "route": "/api/utility-territory",
-          "httpStatus": 200,
-          "ms": 705,
-          "status": "unavailable",
-          "detail": "No mapped retail electric service territory intersected the parcel center.",
-          "values": {
-            "providers": []
-          }
-        },
-        "flood": {
-          "route": "/api/hazards",
-          "httpStatus": 200,
-          "ms": 8674,
-          "status": "ok",
-          "detail": "no high/moderate-risk zone mapped (via Esri USA Flood Hazard Areas, high/moderate-risk zones only)",
-          "values": {
-            "high": false,
-            "intersects": false,
-            "zones": [],
-            "category": "limited",
-            "provider": "Esri USA Flood Hazard Areas",
-            "coverage": "high-and-moderate-risk-only",
-            "emptyResult": true
-          }
-        },
-        "wetlands": {
-          "route": "/api/hazards",
-          "httpStatus": 200,
-          "ms": 6146,
-          "status": "ok",
-          "detail": "no NWI wetlands",
-          "values": {
-            "intersects": false,
-            "count": 0,
-            "coveragePct": 0
-          }
-        },
-        "zoning": {
-          "route": "/api/zoning-permits",
-          "httpStatus": 200,
-          "ms": 20468,
-          "status": "unavailable",
-          "detail": "Stevens County zoning lookup unavailable",
-          "values": {
-            "code": null,
-            "jurisdiction": "Stevens County",
-            "countyStatus": "stevens-official-adapter-v1",
-            "zoningStatus": "unavailable",
-            "allowedBuildings": null,
-            "permitHistoryStatus": "not_configured",
-            "source": "primary",
-            "sourceAsOf": null,
-            "overlays": null,
-            "overlayTypes": null,
-            "overlaysUnavailable": null
-          },
-          "mismatches": [
-            {
-              "key": "zoning.code",
-              "layer": "zoning",
-              "expected": "R-1",
-              "actual": null
-            }
-          ]
-        },
-        "publicUtilities": {
-          "route": "/api/public-utilities",
-          "httpStatus": 200,
-          "ms": 14466,
-          "status": "unavailable",
-          "detail": "water likely (Stevens Co Pud - Suncrest); sewer unavailable",
-          "values": {
-            "water": "likely",
-            "sewer": "unavailable",
-            "waterProvider": "Stevens Co Pud - Suncrest",
-            "sewerProvider": null,
-            "waterProviders": [
-              "Stevens Co Pud - Suncrest"
-            ],
-            "sewerProviders": [],
-            "waterPublic": true,
-            "sewerPublic": false,
-            "waterDistanceM": null,
-            "sewerDistanceM": null,
-            "failedLayers": [
-              "stevens-city-limits"
-            ]
-          }
-        },
-        "soil": {
-          "route": "/api/land-analysis",
-          "httpStatus": 200,
-          "ms": 2265,
-          "status": "ok",
-          "detail": "favorable (Dart loamy coarse sand, 0 to 8 percent slopes)",
-          "values": {
-            "feasibility": "favorable",
-            "mapUnit": "Dart loamy coarse sand, 0 to 8 percent slopes",
-            "hydrologicGroup": "A",
-            "drainage": "Somewhat excessively drained",
-            "soilSlopePct": 4,
-            "source": "USDA NRCS Soil Data Access",
-            "backup": false
-          }
-        },
-        "terrain": {
-          "route": "/api/land-analysis",
-          "httpStatus": 200,
-          "ms": 2265,
-          "status": "ok",
-          "detail": "avg grade 0.6%, max 2.3%",
-          "values": {
-            "gradePct": 0.6,
-            "maxGradePct": 2.3,
-            "reliefFt": 1,
-            "sampleCount": 9
-          }
-        },
-        "existingWell": {
-          "route": "/api/existing-well",
-          "httpStatus": 200,
-          "ms": 139,
-          "status": "unavailable",
-          "detail": "Existing-well matching is not configured for this county yet.",
-          "values": {
-            "status": "not_supported"
-          }
-        },
-        "assessment": {
-          "route": "/api/property-assessment",
-          "httpStatus": 200,
-          "ms": 16440,
-          "status": "error",
-          "detail": "Stevens County Assessor timed out",
-          "values": {}
-        },
-        "tax": {
-          "route": "/api/property-tax",
-          "httpStatus": 200,
-          "ms": 16443,
-          "status": "unavailable",
-          "detail": "unavailable: property tax not available",
-          "values": {
-            "taxStatus": "unavailable"
-          }
-        },
-        "listing": {
-          "route": "/api/reso-listings",
-          "httpStatus": 200,
-          "ms": 1759,
-          "status": "unavailable",
-          "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
-          "values": {
-            "matchCount": 500,
-            "confidence": "insufficient",
-            "listingStatus": null
-          }
-        },
-        "power": {
-          "status": "unavailable",
-          "detail": "not requested: no utility provider identified (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null
-        },
-        "zoningRules": {
-          "status": "unavailable",
-          "detail": "not requested: no zoning code returned (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null,
-          "mismatches": [
-            {
-              "key": "zoningRules.code",
-              "layer": "zoningRules",
-              "expected": "R-1",
-              "actual": null
-            }
-          ]
-        },
-        "slope": {
-          "route": "/api/slope-grid",
-          "httpStatus": 200,
-          "ms": 6168,
-          "status": "ok",
-          "detail": "16 cells, avg 0.4%",
-          "values": {
-            "cellCount": 16,
-            "avgSlopePct": 0.4,
-            "maxSlopePct": 1.3,
-            "partial": false
-          }
-        }
-      },
-      "mismatches": [
-        {
-          "key": "zoning.code",
-          "layer": "zoning",
-          "expected": "R-1",
-          "actual": null
-        },
-        {
-          "key": "zoningRules.code",
-          "layer": "zoningRules",
-          "expected": "R-1",
-          "actual": null
-        }
-      ]
-    },
-    {
-      "parcelId": "0231200",
-      "label": "City of Chewelah, 0.12 ac",
-      "why": "Small lot inside Chewelah city limits (picked by discovery 2026-11-02, seed 42). Stevens Cities layer at -117.72695,48.276834 returns Chewelah (https://gis.stevenscountywa.gov/server/rest/services/Stevens_County_Zoning_Data/MapServer/0/query?f=json&geometry=-117.72695,48.276834&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=name&returnGeometry=false); the county zoning layer has no polygon there. Chewelah zoning layer (MapServer/2) at that point: name 'R1 - Residential' (https://gis.stevenscountywa.gov/server/rest/services/Stevens_County_Zoning_Data/MapServer/2/query?f=json&geometry=-117.72695,48.276834&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=name&returnGeometry=false). Before the Stevens adapter AcresX said 'Stevens County (unincorporated areas)' and no zoning; it now returns City of Chewelah R1. City codes get no county rules. Checked 2026-11-04. Assessor land use code (property_u) 11, Household, single family units, tax year 2026 (https://gis.stevenscountywa.gov/server/rest/services/RealPropertyParcels_Public/MapServer/0/query?f=json&where=PARCELN%3D%270231200%27&outFields=PARCELN,property_u,year&returnGeometry=false); a tax category, not zoning. Checked 2026-11-04.",
-      "layers": {
-        "parcel": {
-          "route": "/api/arcgis",
-          "httpStatus": 200,
-          "ms": 2076,
-          "status": "ok",
-          "detail": "parcel 0231200, 0.12 ac (mapped)",
-          "values": {
-            "parcelId": "0231200",
-            "acres": 0.12,
-            "address": "107 N BERNARD ST, CHEWELAH, 99109",
-            "lat": 48.276834,
-            "lon": -117.72695,
-            "acresSource": "mapped outline"
-          }
-        },
-        "wells": {
-          "route": "/api/arcgis",
-          "httpStatus": 200,
-          "ms": 463,
-          "status": "ok",
-          "detail": "178 well record(s), 5 of nearest 5 report depth",
-          "values": {
-            "wellCount": 178,
-            "nearestDepthsCount": 5,
-            "nearestMi": 0.43,
-            "medianDepthFt": 10
-          }
-        },
-        "utility": {
-          "route": "/api/utility-territory",
-          "httpStatus": 200,
-          "ms": 845,
-          "status": "ok",
-          "detail": "CITY OF CHEWELAH",
-          "values": {
-            "providers": [
-              "CITY OF CHEWELAH"
-            ]
-          }
-        },
-        "flood": {
-          "route": "/api/hazards",
-          "httpStatus": 200,
-          "ms": 11501,
-          "status": "ok",
-          "detail": "no mapped FEMA zone (via FEMA NFHL)",
-          "values": {
-            "high": false,
-            "intersects": false,
-            "zones": [],
-            "category": "not_mapped",
-            "provider": "FEMA NFHL",
-            "coverage": null,
-            "emptyResult": null
-          }
-        },
-        "wetlands": {
-          "route": "/api/hazards",
-          "httpStatus": 200,
-          "ms": 4215,
-          "status": "ok",
-          "detail": "no NWI wetlands",
-          "values": {
-            "intersects": false,
-            "count": 0,
-            "coveragePct": 0
-          }
-        },
-        "zoning": {
-          "route": "/api/zoning-permits",
-          "httpStatus": 200,
-          "ms": 20436,
-          "status": "unavailable",
-          "detail": "Stevens County zoning lookup unavailable",
-          "values": {
-            "code": null,
-            "jurisdiction": "Stevens County",
-            "countyStatus": "stevens-official-adapter-v1",
-            "zoningStatus": "unavailable",
-            "allowedBuildings": null,
-            "permitHistoryStatus": "not_configured",
-            "source": "primary",
-            "sourceAsOf": null,
-            "overlays": null,
-            "overlayTypes": null,
-            "overlaysUnavailable": null
-          },
-          "mismatches": [
-            {
-              "key": "zoning.code",
-              "layer": "zoning",
-              "expected": "R1",
-              "actual": null
-            }
-          ]
-        },
-        "publicUtilities": {
-          "route": "/api/public-utilities",
-          "httpStatus": 200,
-          "ms": 14426,
-          "status": "unavailable",
-          "detail": "water likely (Chewelah Water Dept South); sewer unavailable",
-          "values": {
-            "water": "likely",
-            "sewer": "unavailable",
-            "waterProvider": "Chewelah Water Dept South",
-            "sewerProvider": null,
-            "waterProviders": [
-              "Chewelah Water Dept South"
-            ],
-            "sewerProviders": [],
-            "waterPublic": true,
-            "sewerPublic": false,
-            "waterDistanceM": null,
-            "sewerDistanceM": null,
-            "failedLayers": [
-              "stevens-city-limits"
-            ]
-          }
-        },
-        "soil": {
-          "route": "/api/land-analysis",
-          "httpStatus": 200,
-          "ms": 6125,
-          "status": "ok",
-          "detail": "limited (Chewelah fine sandy loam)",
-          "values": {
-            "feasibility": "limited",
-            "mapUnit": "Chewelah fine sandy loam",
-            "hydrologicGroup": "C",
-            "drainage": "Somewhat poorly drained",
-            "soilSlopePct": 2,
-            "source": "USDA NRCS Soil Data Access",
-            "backup": false
-          }
-        },
-        "terrain": {
-          "route": "/api/land-analysis",
-          "httpStatus": 200,
-          "ms": 6125,
-          "status": "ok",
-          "detail": "avg grade 1.1%, max 1.4%",
-          "values": {
-            "gradePct": 1.1,
-            "maxGradePct": 1.4,
-            "reliefFt": 1,
-            "sampleCount": 9
-          }
-        },
-        "existingWell": {
-          "route": "/api/existing-well",
-          "httpStatus": 200,
-          "ms": 119,
-          "status": "unavailable",
-          "detail": "Existing-well matching is not configured for this county yet.",
-          "values": {
-            "status": "not_supported"
-          }
-        },
-        "assessment": {
-          "route": "/api/property-assessment",
-          "httpStatus": 200,
-          "ms": 16436,
-          "status": "error",
-          "detail": "Stevens County Assessor timed out",
-          "values": {},
-          "mismatches": [
-            {
-              "key": "assessment.propertyClass",
-              "layer": "assessment",
-              "expected": "11",
-              "actual": null
-            }
-          ]
-        },
-        "tax": {
-          "route": "/api/property-tax",
-          "httpStatus": 200,
-          "ms": 16444,
-          "status": "unavailable",
-          "detail": "unavailable: property tax not available",
-          "values": {
-            "taxStatus": "unavailable"
-          }
-        },
-        "listing": {
-          "route": "/api/reso-listings",
-          "httpStatus": 200,
-          "ms": 1638,
-          "status": "unavailable",
-          "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
-          "values": {
-            "matchCount": 500,
-            "confidence": "insufficient",
-            "listingStatus": null
-          }
-        },
-        "power": {
-          "route": "/api/power-intelligence",
-          "httpStatus": 200,
-          "ms": 430,
-          "status": "ok",
-          "detail": "CITY OF CHEWELAH",
-          "values": {
-            "provider": "CITY OF CHEWELAH",
-            "distanceFt": null,
-            "confidence": "low",
-            "distributionStatus": "no_verified_distance"
-          }
-        },
-        "zoningRules": {
-          "status": "unavailable",
-          "detail": "not requested: no zoning code returned (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null
-        },
-        "slope": {
-          "route": "/api/slope-grid",
-          "httpStatus": 200,
-          "ms": 6124,
-          "status": "ok",
-          "detail": "16 cells, avg 1.1%",
-          "values": {
-            "cellCount": 16,
-            "avgSlopePct": 1.1,
-            "maxSlopePct": 1.5,
-            "partial": false
-          }
-        }
-      },
-      "mismatches": [
-        {
-          "key": "zoning.code",
-          "layer": "zoning",
-          "expected": "R1",
-          "actual": null
-        },
-        {
-          "key": "assessment.propertyClass",
-          "layer": "assessment",
-          "expected": "11",
-          "actual": null
-        }
-      ]
-    },
-    {
-      "parcelId": "0000500",
-      "label": "City of Colville, 0.16 ac",
-      "why": "Small lot inside Colville city limits (315 N Main St). Stevens Cities layer at -117.9063,48.54675 returns Colville (https://gis.stevenscountywa.gov/server/rest/services/Stevens_County_Zoning_Data/MapServer/0/query?f=json&geometry=-117.9063,48.54675&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=name&returnGeometry=false). Colville zoning layer (MapServer/3) at that point: ZONING C-2, NAME Central Business (https://gis.stevenscountywa.gov/server/rest/services/Stevens_County_Zoning_Data/MapServer/3/query?f=json&geometry=-117.9063,48.54675&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ZONING,NAME&returnGeometry=false); AcresX now labels the jurisdiction City of Colville (before: 'Stevens County (unincorporated areas)'). Checked 2026-11-02 and 2026-11-04. Assessor land use code (property_u) 55, Retail trade - Automotive, marine craft, aircraft, and accessories, tax year 2026 (https://gis.stevenscountywa.gov/server/rest/services/RealPropertyParcels_Public/MapServer/0/query?f=json&where=PARCELN%3D%270000500%27&outFields=PARCELN,property_u,year&returnGeometry=false); a tax category, not zoning. Checked 2026-11-04. Public water/sewer hand-checked 2026-11-09 (read-only queries of the layers themselves, not through AcresX): WA DOH 'COLVILLE WATER DEPARTMENT' (Group A, Comm, Active); inside Colville (Cities layer 0), which publishes no sewer map.",
-      "layers": {
-        "parcel": {
-          "route": "/api/arcgis",
-          "httpStatus": 200,
-          "ms": 3527,
-          "status": "ok",
-          "detail": "parcel 0000500, 0.16 ac (mapped)",
-          "values": {
-            "parcelId": "0000500",
-            "acres": 0.16,
-            "address": "315 N MAIN ST, COLVILLE, 99114",
-            "lat": 48.546746,
-            "lon": -117.906299,
-            "acresSource": "mapped outline"
-          }
-        },
-        "wells": {
-          "route": "/api/arcgis",
-          "httpStatus": 200,
-          "ms": 247,
-          "status": "ok",
-          "detail": "393 well record(s), 5 of nearest 5 report depth",
-          "values": {
-            "wellCount": 393,
-            "nearestDepthsCount": 5,
-            "nearestMi": 0.11,
-            "medianDepthFt": 16
-          }
-        },
-        "utility": {
-          "route": "/api/utility-territory",
-          "httpStatus": 200,
-          "ms": 427,
-          "status": "ok",
-          "detail": "AVISTA CORP",
-          "values": {
-            "providers": [
-              "AVISTA CORP"
-            ]
-          }
-        },
-        "flood": {
-          "route": "/api/hazards",
-          "httpStatus": 200,
-          "ms": 1087,
+          "ms": 1579,
           "status": "ok",
           "detail": "zones X (via Stevens County digitized FEMA FIRM)",
           "values": {
@@ -858,7 +71,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 3029,
+          "ms": 3728,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -870,7 +83,719 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 13896,
+          "ms": 12421,
+          "status": "ok",
+          "detail": "RA-5 (Stevens County)",
+          "values": {
+            "code": "RA-5",
+            "jurisdiction": "Stevens County",
+            "countyStatus": "stevens-official-adapter-v1",
+            "zoningStatus": "gis_match",
+            "allowedBuildings": null,
+            "permitHistoryStatus": "not_configured",
+            "source": "primary",
+            "sourceAsOf": null,
+            "overlays": null,
+            "overlayTypes": null,
+            "overlaysUnavailable": null
+          }
+        },
+        "publicUtilities": {
+          "route": "/api/public-utilities",
+          "httpStatus": 200,
+          "ms": 302,
+          "status": "ok",
+          "detail": "water not_found; sewer not_found",
+          "values": {
+            "water": "not_found",
+            "sewer": "not_found",
+            "waterProvider": null,
+            "sewerProvider": null,
+            "waterProviders": [],
+            "sewerProviders": [],
+            "waterPublic": false,
+            "sewerPublic": false,
+            "waterDistanceM": null,
+            "sewerDistanceM": null,
+            "failedLayers": []
+          }
+        },
+        "soil": {
+          "route": "/api/land-analysis",
+          "httpStatus": 200,
+          "ms": 6028,
+          "status": "ok",
+          "detail": "favorable (Dart loamy coarse sand, 0 to 8 percent slopes)",
+          "values": {
+            "feasibility": "favorable",
+            "mapUnit": "Dart loamy coarse sand, 0 to 8 percent slopes",
+            "hydrologicGroup": "A",
+            "drainage": "Somewhat excessively drained",
+            "soilSlopePct": 4,
+            "source": "USDA NRCS Soil Data Access",
+            "backup": false
+          }
+        },
+        "terrain": {
+          "route": "/api/land-analysis",
+          "httpStatus": 200,
+          "ms": 6028,
+          "status": "ok",
+          "detail": "avg grade 2.8%, max 8.1%",
+          "values": {
+            "gradePct": 2.8,
+            "maxGradePct": 8.1,
+            "reliefFt": 4,
+            "sampleCount": 9
+          }
+        },
+        "existingWell": {
+          "route": "/api/existing-well",
+          "httpStatus": 200,
+          "ms": 14,
+          "status": "unavailable",
+          "detail": "Existing-well matching is not configured for this county yet.",
+          "values": {
+            "status": "not_supported"
+          }
+        },
+        "assessment": {
+          "route": "/api/property-assessment",
+          "httpStatus": 200,
+          "ms": 157,
+          "status": "ok",
+          "detail": "assessed n/a, class 99 Other undeveloped land, no tax amount",
+          "values": {
+            "assessedValue": null,
+            "landValue": null,
+            "improvementValue": null,
+            "taxPresent": false,
+            "netValue": null,
+            "homeownerExemption": null,
+            "taxYear": 2026,
+            "propertyClass": "99",
+            "propertyClassDescription": "Other undeveloped land",
+            "source": "Stevens County Assessor (RealPropertyParcels_Public)"
+          }
+        },
+        "tax": {
+          "route": "/api/property-tax",
+          "httpStatus": 200,
+          "ms": 394,
+          "status": "unavailable",
+          "detail": "not_found: The property search lists no tax statement for this parcel.",
+          "values": {
+            "taxStatus": "not_found"
+          }
+        },
+        "listing": {
+          "route": "/api/reso-listings",
+          "httpStatus": 200,
+          "ms": 1268,
+          "status": "unavailable",
+          "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
+          "values": {
+            "matchCount": 500,
+            "confidence": "insufficient",
+            "listingStatus": null
+          }
+        },
+        "power": {
+          "route": "/api/power-intelligence",
+          "httpStatus": 200,
+          "ms": 1064,
+          "status": "ok",
+          "detail": "AVISTA CORP, ~1499 ft to mapped power",
+          "values": {
+            "provider": "AVISTA CORP",
+            "distanceFt": 1499,
+            "confidence": "low",
+            "distributionStatus": "utility_published_proximity"
+          }
+        },
+        "zoningRules": {
+          "route": "/api/zoning-rules",
+          "httpStatus": 200,
+          "ms": 15,
+          "status": "ok",
+          "detail": "RA-5: Rural (6 uses)",
+          "values": {
+            "code": "RA-5",
+            "family": "Rural",
+            "useCount": 6
+          }
+        },
+        "slope": {
+          "route": "/api/slope-grid",
+          "httpStatus": 200,
+          "ms": 6051,
+          "status": "ok",
+          "detail": "16 cells, avg 2.9%",
+          "values": {
+            "cellCount": 16,
+            "avgSlopePct": 2.9,
+            "maxSlopePct": 7.2,
+            "partial": false
+          }
+        }
+      },
+      "mismatches": []
+    },
+    {
+      "parcelId": "0763202",
+      "label": "Nine Mile Falls, 0.92 ac, Lake Spokane UGA, R-1",
+      "why": "Small unincorporated lot in the Lake Spokane urban growth area (picked by discovery 2026-11-02, seed 42). County layer: zoning=0, type R-1 Residential, zoning_nam Lake Spokane R-1 Residential at -117.644634,47.839242 (https://gis.stevenscountywa.gov/server/rest/services/Stevens_County_Zoning_Data/MapServer/1/query?f=json&geometry=-117.644634,47.839242&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=zoning,zoningtext,name,type,zoning_nam&returnGeometry=false). It is on the UGA layer (MapServer/9: Name Lake Spokane, Type R-1 Residential), not the LAMIRD layer (MapServer/8). Before the Stevens adapter AcresX returned code 0 and zoning rules zone_not_mapped; it now returns R-1. Checked 2026-11-04.",
+      "layers": {
+        "parcel": {
+          "route": "/api/arcgis",
+          "httpStatus": 200,
+          "ms": 1602,
+          "status": "ok",
+          "detail": "parcel 0763202, 0.92 ac (mapped)",
+          "values": {
+            "parcelId": "0763202",
+            "acres": 0.92,
+            "address": "6474 SHENEEN CT, NINE MILE FALLS, 99026",
+            "lat": 47.839242,
+            "lon": -117.644634,
+            "acresSource": "mapped outline"
+          }
+        },
+        "wells": {
+          "route": "/api/arcgis",
+          "httpStatus": 200,
+          "ms": 176,
+          "status": "ok",
+          "detail": "141 well record(s), 5 of nearest 5 report depth",
+          "values": {
+            "wellCount": 141,
+            "nearestDepthsCount": 5,
+            "nearestMi": 0.12,
+            "medianDepthFt": 143
+          }
+        },
+        "utility": {
+          "route": "/api/utility-territory",
+          "httpStatus": 200,
+          "ms": 801,
+          "status": "unavailable",
+          "detail": "No mapped retail electric service territory intersected the parcel center.",
+          "values": {
+            "providers": []
+          }
+        },
+        "flood": {
+          "route": "/api/hazards",
+          "httpStatus": 200,
+          "ms": 620,
+          "status": "ok",
+          "detail": "zones X (via Stevens County digitized FEMA FIRM)",
+          "values": {
+            "high": false,
+            "intersects": true,
+            "zones": [
+              "X"
+            ],
+            "category": "minimal",
+            "provider": "Stevens County digitized FEMA FIRM",
+            "coverage": "paper-firm-copy",
+            "emptyResult": null
+          }
+        },
+        "wetlands": {
+          "route": "/api/hazards",
+          "httpStatus": 200,
+          "ms": 3907,
+          "status": "ok",
+          "detail": "no NWI wetlands",
+          "values": {
+            "intersects": false,
+            "count": 0,
+            "coveragePct": 0
+          }
+        },
+        "zoning": {
+          "route": "/api/zoning-permits",
+          "httpStatus": 200,
+          "ms": 234,
+          "status": "ok",
+          "detail": "R-1 (Stevens County)",
+          "values": {
+            "code": "R-1",
+            "jurisdiction": "Stevens County",
+            "countyStatus": "stevens-official-adapter-v1",
+            "zoningStatus": "gis_match",
+            "allowedBuildings": null,
+            "permitHistoryStatus": "not_configured",
+            "source": "primary",
+            "sourceAsOf": null,
+            "overlays": null,
+            "overlayTypes": null,
+            "overlaysUnavailable": null
+          }
+        },
+        "publicUtilities": {
+          "route": "/api/public-utilities",
+          "httpStatus": 200,
+          "ms": 265,
+          "status": "ok",
+          "detail": "water likely (Stevens Co Pud - Suncrest); sewer not_found",
+          "values": {
+            "water": "likely",
+            "sewer": "not_found",
+            "waterProvider": "Stevens Co Pud - Suncrest",
+            "sewerProvider": null,
+            "waterProviders": [
+              "Stevens Co Pud - Suncrest"
+            ],
+            "sewerProviders": [],
+            "waterPublic": true,
+            "sewerPublic": false,
+            "waterDistanceM": null,
+            "sewerDistanceM": null,
+            "failedLayers": []
+          }
+        },
+        "soil": {
+          "route": "/api/land-analysis",
+          "httpStatus": 200,
+          "ms": 6060,
+          "status": "ok",
+          "detail": "favorable (Dart loamy coarse sand, 0 to 8 percent slopes)",
+          "values": {
+            "feasibility": "favorable",
+            "mapUnit": "Dart loamy coarse sand, 0 to 8 percent slopes",
+            "hydrologicGroup": "A",
+            "drainage": "Somewhat excessively drained",
+            "soilSlopePct": 4,
+            "source": "USDA NRCS Soil Data Access",
+            "backup": false
+          }
+        },
+        "terrain": {
+          "route": "/api/land-analysis",
+          "httpStatus": 200,
+          "ms": 6060,
+          "status": "ok",
+          "detail": "avg grade 0.6%, max 2.3%",
+          "values": {
+            "gradePct": 0.6,
+            "maxGradePct": 2.3,
+            "reliefFt": 1,
+            "sampleCount": 9
+          }
+        },
+        "existingWell": {
+          "route": "/api/existing-well",
+          "httpStatus": 200,
+          "ms": 55,
+          "status": "unavailable",
+          "detail": "Existing-well matching is not configured for this county yet.",
+          "values": {
+            "status": "not_supported"
+          }
+        },
+        "assessment": {
+          "route": "/api/property-assessment",
+          "httpStatus": 200,
+          "ms": 108,
+          "status": "ok",
+          "detail": "assessed $67,500, class 18 All other residential not elsewhere coded, no tax amount",
+          "values": {
+            "assessedValue": 67500,
+            "landValue": 67500,
+            "improvementValue": 0,
+            "taxPresent": false,
+            "netValue": 67500,
+            "homeownerExemption": null,
+            "taxYear": 2026,
+            "propertyClass": "18",
+            "propertyClassDescription": "All other residential not elsewhere coded",
+            "source": "Stevens County Assessor (RealPropertyParcels_Public)"
+          }
+        },
+        "tax": {
+          "route": "/api/property-tax",
+          "httpStatus": 200,
+          "ms": 1476,
+          "status": "ok",
+          "detail": "billed 2026 tax $645.21",
+          "values": {
+            "taxTotal": 645.21,
+            "taxYear": 2026,
+            "taxBasis": "billed",
+            "taxSource": "Stevens County Treasurer (property search hosted by True Automation)"
+          }
+        },
+        "listing": {
+          "route": "/api/reso-listings",
+          "httpStatus": 200,
+          "ms": 1196,
+          "status": "unavailable",
+          "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
+          "values": {
+            "matchCount": 500,
+            "confidence": "insufficient",
+            "listingStatus": null
+          }
+        },
+        "power": {
+          "status": "unavailable",
+          "detail": "not requested: no utility provider identified (the browser skips this call too)",
+          "values": {},
+          "route": null,
+          "httpStatus": null,
+          "ms": null
+        },
+        "zoningRules": {
+          "route": "/api/zoning-rules",
+          "httpStatus": 200,
+          "ms": 21,
+          "status": "ok",
+          "detail": "R-1: Residential (6 uses)",
+          "values": {
+            "code": "R-1",
+            "family": "Residential",
+            "useCount": 6
+          }
+        },
+        "slope": {
+          "route": "/api/slope-grid",
+          "httpStatus": 200,
+          "ms": 6054,
+          "status": "ok",
+          "detail": "16 cells, avg 0.4%",
+          "values": {
+            "cellCount": 16,
+            "avgSlopePct": 0.4,
+            "maxSlopePct": 1.3,
+            "partial": false
+          }
+        }
+      },
+      "mismatches": []
+    },
+    {
+      "parcelId": "0231200",
+      "label": "City of Chewelah, 0.12 ac",
+      "why": "Small lot inside Chewelah city limits (picked by discovery 2026-11-02, seed 42). Stevens Cities layer at -117.72695,48.276834 returns Chewelah (https://gis.stevenscountywa.gov/server/rest/services/Stevens_County_Zoning_Data/MapServer/0/query?f=json&geometry=-117.72695,48.276834&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=name&returnGeometry=false); the county zoning layer has no polygon there. Chewelah zoning layer (MapServer/2) at that point: name 'R1 - Residential' (https://gis.stevenscountywa.gov/server/rest/services/Stevens_County_Zoning_Data/MapServer/2/query?f=json&geometry=-117.72695,48.276834&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=name&returnGeometry=false). Before the Stevens adapter AcresX said 'Stevens County (unincorporated areas)' and no zoning; it now returns City of Chewelah R1. City codes get no county rules. Checked 2026-11-04. Assessor land use code (property_u) 11, Household, single family units, tax year 2026 (https://gis.stevenscountywa.gov/server/rest/services/RealPropertyParcels_Public/MapServer/0/query?f=json&where=PARCELN%3D%270231200%27&outFields=PARCELN,property_u,year&returnGeometry=false); a tax category, not zoning. Checked 2026-11-04.",
+      "layers": {
+        "parcel": {
+          "route": "/api/arcgis",
+          "httpStatus": 200,
+          "ms": 2564,
+          "status": "ok",
+          "detail": "parcel 0231200, 0.12 ac (mapped)",
+          "values": {
+            "parcelId": "0231200",
+            "acres": 0.12,
+            "address": "107 N BERNARD ST, CHEWELAH, 99109",
+            "lat": 48.276834,
+            "lon": -117.72695,
+            "acresSource": "mapped outline"
+          }
+        },
+        "wells": {
+          "route": "/api/arcgis",
+          "httpStatus": 200,
+          "ms": 165,
+          "status": "ok",
+          "detail": "178 well record(s), 5 of nearest 5 report depth",
+          "values": {
+            "wellCount": 178,
+            "nearestDepthsCount": 5,
+            "nearestMi": 0.43,
+            "medianDepthFt": 10
+          }
+        },
+        "utility": {
+          "route": "/api/utility-territory",
+          "httpStatus": 200,
+          "ms": 322,
+          "status": "ok",
+          "detail": "CITY OF CHEWELAH",
+          "values": {
+            "providers": [
+              "CITY OF CHEWELAH"
+            ]
+          }
+        },
+        "flood": {
+          "route": "/api/hazards",
+          "httpStatus": 200,
+          "ms": 723,
+          "status": "ok",
+          "detail": "zones X (via Stevens County digitized FEMA FIRM)",
+          "values": {
+            "high": false,
+            "intersects": true,
+            "zones": [
+              "X"
+            ],
+            "category": "minimal",
+            "provider": "Stevens County digitized FEMA FIRM",
+            "coverage": "paper-firm-copy",
+            "emptyResult": null
+          }
+        },
+        "wetlands": {
+          "route": "/api/hazards",
+          "httpStatus": 200,
+          "ms": 7321,
+          "status": "ok",
+          "detail": "no NWI wetlands",
+          "values": {
+            "intersects": false,
+            "count": 0,
+            "coveragePct": 0
+          }
+        },
+        "zoning": {
+          "route": "/api/zoning-permits",
+          "httpStatus": 200,
+          "ms": 227,
+          "status": "ok",
+          "detail": "R1 (City of Chewelah)",
+          "values": {
+            "code": "R1",
+            "jurisdiction": "City of Chewelah",
+            "countyStatus": "stevens-official-adapter-v1",
+            "zoningStatus": "gis_match",
+            "allowedBuildings": null,
+            "permitHistoryStatus": "not_configured",
+            "source": "primary",
+            "sourceAsOf": null,
+            "overlays": null,
+            "overlayTypes": null,
+            "overlaysUnavailable": null
+          }
+        },
+        "publicUtilities": {
+          "route": "/api/public-utilities",
+          "httpStatus": 200,
+          "ms": 189,
+          "status": "ok",
+          "detail": "water served (Chewelah Water Dept South); sewer likely (City of Chewelah)",
+          "values": {
+            "water": "served",
+            "sewer": "likely",
+            "waterProvider": "Chewelah Water Dept South",
+            "sewerProvider": "City of Chewelah",
+            "waterProviders": [
+              "Chewelah Water Dept South",
+              "City of Chewelah"
+            ],
+            "sewerProviders": [
+              "City of Chewelah"
+            ],
+            "waterPublic": true,
+            "sewerPublic": true,
+            "waterDistanceM": null,
+            "sewerDistanceM": null,
+            "failedLayers": []
+          }
+        },
+        "soil": {
+          "route": "/api/land-analysis",
+          "httpStatus": 200,
+          "ms": 9957,
+          "status": "ok",
+          "detail": "limited (Chewelah fine sandy loam)",
+          "values": {
+            "feasibility": "limited",
+            "mapUnit": "Chewelah fine sandy loam",
+            "hydrologicGroup": "C",
+            "drainage": "Somewhat poorly drained",
+            "soilSlopePct": 2,
+            "source": "USDA NRCS Soil Data Access",
+            "backup": false
+          }
+        },
+        "terrain": {
+          "route": "/api/land-analysis",
+          "httpStatus": 200,
+          "ms": 9957,
+          "status": "ok",
+          "detail": "avg grade 1.1%, max 1.4%",
+          "values": {
+            "gradePct": 1.1,
+            "maxGradePct": 1.4,
+            "reliefFt": 1,
+            "sampleCount": 9
+          }
+        },
+        "existingWell": {
+          "route": "/api/existing-well",
+          "httpStatus": 200,
+          "ms": 10,
+          "status": "unavailable",
+          "detail": "Existing-well matching is not configured for this county yet.",
+          "values": {
+            "status": "not_supported"
+          }
+        },
+        "assessment": {
+          "route": "/api/property-assessment",
+          "httpStatus": 200,
+          "ms": 106,
+          "status": "ok",
+          "detail": "assessed $90,567, class 11 Household, single family units, no tax amount",
+          "values": {
+            "assessedValue": 90567,
+            "landValue": 27000,
+            "improvementValue": 63567,
+            "taxPresent": false,
+            "netValue": 90567,
+            "homeownerExemption": null,
+            "taxYear": 2026,
+            "propertyClass": "11",
+            "propertyClassDescription": "Household, single family units",
+            "source": "Stevens County Assessor (RealPropertyParcels_Public)"
+          }
+        },
+        "tax": {
+          "route": "/api/property-tax",
+          "httpStatus": 200,
+          "ms": 908,
+          "status": "ok",
+          "detail": "billed 2026 tax $622.56",
+          "values": {
+            "taxTotal": 622.56,
+            "taxYear": 2026,
+            "taxBasis": "billed",
+            "taxSource": "Stevens County Treasurer (property search hosted by True Automation)"
+          }
+        },
+        "listing": {
+          "route": "/api/reso-listings",
+          "httpStatus": 200,
+          "ms": 1094,
+          "status": "unavailable",
+          "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
+          "values": {
+            "matchCount": 500,
+            "confidence": "insufficient",
+            "listingStatus": null
+          }
+        },
+        "power": {
+          "route": "/api/power-intelligence",
+          "httpStatus": 200,
+          "ms": 1108,
+          "status": "ok",
+          "detail": "CITY OF CHEWELAH",
+          "values": {
+            "provider": "CITY OF CHEWELAH",
+            "distanceFt": null,
+            "confidence": "low",
+            "distributionStatus": "no_verified_distance"
+          }
+        },
+        "zoningRules": {
+          "route": "/api/zoning-rules",
+          "httpStatus": 200,
+          "ms": 12,
+          "status": "unavailable",
+          "detail": "zone_not_mapped",
+          "values": {
+            "status": "zone_not_mapped"
+          }
+        },
+        "slope": {
+          "route": "/api/slope-grid",
+          "httpStatus": 200,
+          "ms": 6043,
+          "status": "ok",
+          "detail": "16 cells, avg 1.1%",
+          "values": {
+            "cellCount": 16,
+            "avgSlopePct": 1.1,
+            "maxSlopePct": 1.5,
+            "partial": false
+          }
+        }
+      },
+      "mismatches": []
+    },
+    {
+      "parcelId": "0000500",
+      "label": "City of Colville, 0.16 ac",
+      "why": "Small lot inside Colville city limits (315 N Main St). Stevens Cities layer at -117.9063,48.54675 returns Colville (https://gis.stevenscountywa.gov/server/rest/services/Stevens_County_Zoning_Data/MapServer/0/query?f=json&geometry=-117.9063,48.54675&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=name&returnGeometry=false). Colville zoning layer (MapServer/3) at that point: ZONING C-2, NAME Central Business (https://gis.stevenscountywa.gov/server/rest/services/Stevens_County_Zoning_Data/MapServer/3/query?f=json&geometry=-117.9063,48.54675&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ZONING,NAME&returnGeometry=false); AcresX now labels the jurisdiction City of Colville (before: 'Stevens County (unincorporated areas)'). Checked 2026-11-02 and 2026-11-04. Assessor land use code (property_u) 55, Retail trade - Automotive, marine craft, aircraft, and accessories, tax year 2026 (https://gis.stevenscountywa.gov/server/rest/services/RealPropertyParcels_Public/MapServer/0/query?f=json&where=PARCELN%3D%270000500%27&outFields=PARCELN,property_u,year&returnGeometry=false); a tax category, not zoning. Checked 2026-11-04. Public water/sewer hand-checked 2026-11-09 (read-only queries of the layers themselves, not through AcresX): WA DOH 'COLVILLE WATER DEPARTMENT' (Group A, Comm, Active); inside Colville (Cities layer 0), which publishes no sewer map.",
+      "layers": {
+        "parcel": {
+          "route": "/api/arcgis",
+          "httpStatus": 200,
+          "ms": 2193,
+          "status": "ok",
+          "detail": "parcel 0000500, 0.16 ac (mapped)",
+          "values": {
+            "parcelId": "0000500",
+            "acres": 0.16,
+            "address": "315 N MAIN ST, COLVILLE, 99114",
+            "lat": 48.546746,
+            "lon": -117.906299,
+            "acresSource": "mapped outline"
+          }
+        },
+        "wells": {
+          "route": "/api/arcgis",
+          "httpStatus": 200,
+          "ms": 132,
+          "status": "ok",
+          "detail": "393 well record(s), 5 of nearest 5 report depth",
+          "values": {
+            "wellCount": 393,
+            "nearestDepthsCount": 5,
+            "nearestMi": 0.11,
+            "medianDepthFt": 16
+          }
+        },
+        "utility": {
+          "route": "/api/utility-territory",
+          "httpStatus": 200,
+          "ms": 450,
+          "status": "ok",
+          "detail": "AVISTA CORP",
+          "values": {
+            "providers": [
+              "AVISTA CORP"
+            ]
+          }
+        },
+        "flood": {
+          "route": "/api/hazards",
+          "httpStatus": 200,
+          "ms": 298,
+          "status": "ok",
+          "detail": "zones X (via Stevens County digitized FEMA FIRM)",
+          "values": {
+            "high": false,
+            "intersects": true,
+            "zones": [
+              "X"
+            ],
+            "category": "minimal",
+            "provider": "Stevens County digitized FEMA FIRM",
+            "coverage": "paper-firm-copy",
+            "emptyResult": null
+          }
+        },
+        "wetlands": {
+          "route": "/api/hazards",
+          "httpStatus": 200,
+          "ms": 6540,
+          "status": "ok",
+          "detail": "no NWI wetlands",
+          "values": {
+            "intersects": false,
+            "count": 0,
+            "coveragePct": 0
+          }
+        },
+        "zoning": {
+          "route": "/api/zoning-permits",
+          "httpStatus": 200,
+          "ms": 200,
           "status": "ok",
           "detail": "C-2 (City of Colville)",
           "values": {
@@ -890,7 +815,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 412,
+          "ms": 158,
           "status": "ok",
           "detail": "water served (Colville Water Department); sewer likely (City of Colville)",
           "values": {
@@ -915,7 +840,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6097,
+          "ms": 5075,
           "status": "ok",
           "detail": "moderate (Hodgson silt loam, 3 to 15 percent slopes)",
           "values": {
@@ -931,7 +856,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6097,
+          "ms": 5075,
           "status": "ok",
           "detail": "avg grade 1.4%, max 1.7%",
           "values": {
@@ -944,7 +869,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 257,
+          "ms": 22,
           "status": "unavailable",
           "detail": "Existing-well matching is not configured for this county yet.",
           "values": {
@@ -954,7 +879,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 235,
+          "ms": 103,
           "status": "ok",
           "detail": "assessed $279,262, class 55 Retail trade - Automotive, marine craft, aircraft, and accessories, no tax amount",
           "values": {
@@ -973,7 +898,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 1340,
+          "ms": 708,
           "status": "ok",
           "detail": "billed 2026 tax $1,861.39",
           "values": {
@@ -986,7 +911,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 882,
+          "ms": 1136,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -998,7 +923,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1600,
+          "ms": 1532,
           "status": "ok",
           "detail": "AVISTA CORP, ~2 ft to mapped power",
           "values": {
@@ -1011,7 +936,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 102,
+          "ms": 23,
           "status": "unavailable",
           "detail": "zone_not_mapped",
           "values": {
@@ -1021,7 +946,7 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6117,
+          "ms": 6028,
           "status": "ok",
           "detail": "16 cells, avg 1.4%",
           "values": {
@@ -1042,7 +967,7 @@
         "parcel": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 1972,
+          "ms": 2158,
           "status": "ok",
           "detail": "parcel 2371220, 4.43 ac (mapped)",
           "values": {
@@ -1057,7 +982,7 @@
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 319,
+          "ms": 164,
           "status": "ok",
           "detail": "67 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -1070,7 +995,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 650,
+          "ms": 425,
           "status": "ok",
           "detail": "AVISTA CORP",
           "values": {
@@ -1082,31 +1007,26 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 10630,
+          "ms": 319,
           "status": "ok",
-          "detail": "no mapped FEMA zone (via FEMA NFHL)",
+          "detail": "high-risk zone (X, AE) (via Stevens County digitized FEMA FIRM)",
           "values": {
-            "high": false,
-            "intersects": false,
-            "zones": [],
-            "category": "not_mapped",
-            "provider": "FEMA NFHL",
-            "coverage": null,
+            "high": true,
+            "intersects": true,
+            "zones": [
+              "X",
+              "AE"
+            ],
+            "category": "high",
+            "provider": "Stevens County digitized FEMA FIRM",
+            "coverage": "paper-firm-copy",
             "emptyResult": null
-          },
-          "mismatches": [
-            {
-              "key": "flood.high",
-              "layer": "flood",
-              "expected": true,
-              "actual": false
-            }
-          ]
+          }
         },
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 502,
-          "ms": 1354,
+          "ms": 645,
           "status": "error",
           "detail": "HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503",
           "values": {}
@@ -1114,14 +1034,14 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 20433,
-          "status": "unavailable",
-          "detail": "Stevens County zoning lookup unavailable",
+          "ms": 94,
+          "status": "ok",
+          "detail": "RA-10 (Stevens County)",
           "values": {
-            "code": null,
+            "code": "RA-10",
             "jurisdiction": "Stevens County",
             "countyStatus": "stevens-official-adapter-v1",
-            "zoningStatus": "unavailable",
+            "zoningStatus": "gis_match",
             "allowedBuildings": null,
             "permitHistoryStatus": "not_configured",
             "source": "primary",
@@ -1129,25 +1049,17 @@
             "overlays": null,
             "overlayTypes": null,
             "overlaysUnavailable": null
-          },
-          "mismatches": [
-            {
-              "key": "zoning.code",
-              "layer": "zoning",
-              "expected": "RA-10",
-              "actual": null
-            }
-          ]
+          }
         },
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 14448,
-          "status": "unavailable",
-          "detail": "water unavailable; sewer unavailable",
+          "ms": 254,
+          "status": "ok",
+          "detail": "water not_found; sewer not_found",
           "values": {
-            "water": "unavailable",
-            "sewer": "unavailable",
+            "water": "not_found",
+            "sewer": "not_found",
             "waterProvider": null,
             "sewerProvider": null,
             "waterProviders": [],
@@ -1156,15 +1068,13 @@
             "sewerPublic": false,
             "waterDistanceM": null,
             "sewerDistanceM": null,
-            "failedLayers": [
-              "stevens-city-limits"
-            ]
+            "failedLayers": []
           }
         },
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6127,
+          "ms": 4137,
           "status": "ok",
           "detail": "favorable (Springdale sandy loam, 0 to 15 percent slopes)",
           "values": {
@@ -1180,7 +1090,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6127,
+          "ms": 4137,
           "status": "ok",
           "detail": "avg grade 24%, max 61.8%",
           "values": {
@@ -1193,7 +1103,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 125,
+          "ms": 16,
           "status": "unavailable",
           "detail": "Existing-well matching is not configured for this county yet.",
           "values": {
@@ -1203,25 +1113,39 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 16444,
-          "status": "error",
-          "detail": "Stevens County Assessor timed out",
-          "values": {}
+          "ms": 81,
+          "status": "ok",
+          "detail": "assessed $439,033, class 11 Household, single family units, no tax amount",
+          "values": {
+            "assessedValue": 439033,
+            "landValue": 52800,
+            "improvementValue": 386233,
+            "taxPresent": false,
+            "netValue": 439033,
+            "homeownerExemption": null,
+            "taxYear": 2026,
+            "propertyClass": "11",
+            "propertyClassDescription": "Household, single family units",
+            "source": "Stevens County Assessor (RealPropertyParcels_Public)"
+          }
         },
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 16470,
-          "status": "unavailable",
-          "detail": "unavailable: property tax not available",
+          "ms": 934,
+          "status": "ok",
+          "detail": "billed 2026 tax $2,962.61",
           "values": {
-            "taxStatus": "unavailable"
+            "taxTotal": 2962.61,
+            "taxYear": 2026,
+            "taxBasis": "billed",
+            "taxSource": "Stevens County Treasurer (property search hosted by True Automation)"
           }
         },
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 1644,
+          "ms": 587,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -1233,7 +1157,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 526,
+          "ms": 553,
           "status": "ok",
           "detail": "AVISTA CORP, ~57 ft to mapped power",
           "values": {
@@ -1244,55 +1168,32 @@
           }
         },
         "zoningRules": {
-          "status": "unavailable",
-          "detail": "not requested: no zoning code returned (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null,
-          "mismatches": [
-            {
-              "key": "zoningRules.code",
-              "layer": "zoningRules",
-              "expected": "RA-10",
-              "actual": null
-            }
-          ]
+          "route": "/api/zoning-rules",
+          "httpStatus": 200,
+          "ms": 12,
+          "status": "ok",
+          "detail": "RA-10: Rural (6 uses)",
+          "values": {
+            "code": "RA-10",
+            "family": "Rural",
+            "useCount": 6
+          }
         },
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6135,
+          "ms": 5130,
           "status": "ok",
-          "detail": "16 cells, avg 21.3%",
+          "detail": "16 cells, avg 20.6%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 21.3,
+            "avgSlopePct": 20.6,
             "maxSlopePct": 31.2,
             "partial": false
           }
         }
       },
-      "mismatches": [
-        {
-          "key": "zoning.code",
-          "layer": "zoning",
-          "expected": "RA-10",
-          "actual": null
-        },
-        {
-          "key": "zoningRules.code",
-          "layer": "zoningRules",
-          "expected": "RA-10",
-          "actual": null
-        },
-        {
-          "key": "flood.high",
-          "layer": "flood",
-          "expected": true,
-          "actual": false
-        }
-      ]
+      "mismatches": []
     },
     {
       "parcelId": "2378200",
@@ -1302,7 +1203,7 @@
         "parcel": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 3403,
+          "ms": 2138,
           "status": "ok",
           "detail": "parcel 2378200, 2.27 ac (mapped)",
           "values": {
@@ -1317,7 +1218,7 @@
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 374,
+          "ms": 102,
           "status": "ok",
           "detail": "75 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -1330,7 +1231,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 547,
+          "ms": 327,
           "status": "ok",
           "detail": "AVISTA CORP",
           "values": {
@@ -1342,42 +1243,40 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 9579,
+          "ms": 333,
           "status": "ok",
-          "detail": "no high/moderate-risk zone mapped (via Esri USA Flood Hazard Areas, high/moderate-risk zones only)",
+          "detail": "zones X (via Stevens County digitized FEMA FIRM)",
           "values": {
             "high": false,
-            "intersects": false,
-            "zones": [],
-            "category": "limited",
-            "provider": "Esri USA Flood Hazard Areas",
-            "coverage": "high-and-moderate-risk-only",
-            "emptyResult": true
+            "intersects": true,
+            "zones": [
+              "X"
+            ],
+            "category": "minimal",
+            "provider": "Stevens County digitized FEMA FIRM",
+            "coverage": "paper-firm-copy",
+            "emptyResult": null
           }
         },
         "wetlands": {
           "route": "/api/hazards",
-          "httpStatus": 200,
-          "ms": 6997,
-          "status": "ok",
-          "detail": "1 NWI feature(s)",
-          "values": {
-            "intersects": true,
-            "count": 1,
-            "coveragePct": 1
-          }
+          "httpStatus": 502,
+          "ms": 6590,
+          "status": "error",
+          "detail": "HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry timeout after 6s",
+          "values": {}
         },
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 20430,
-          "status": "unavailable",
-          "detail": "Stevens County zoning lookup unavailable",
+          "ms": 161,
+          "status": "ok",
+          "detail": "RA-10 (Stevens County)",
           "values": {
-            "code": null,
+            "code": "RA-10",
             "jurisdiction": "Stevens County",
             "countyStatus": "stevens-official-adapter-v1",
-            "zoningStatus": "unavailable",
+            "zoningStatus": "gis_match",
             "allowedBuildings": null,
             "permitHistoryStatus": "not_configured",
             "source": "primary",
@@ -1390,12 +1289,12 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 14434,
-          "status": "unavailable",
-          "detail": "water unavailable; sewer unavailable",
+          "ms": 119,
+          "status": "ok",
+          "detail": "water not_found; sewer not_found",
           "values": {
-            "water": "unavailable",
-            "sewer": "unavailable",
+            "water": "not_found",
+            "sewer": "not_found",
             "waterProvider": null,
             "sewerProvider": null,
             "waterProviders": [],
@@ -1404,15 +1303,13 @@
             "sewerPublic": false,
             "waterDistanceM": null,
             "sewerDistanceM": null,
-            "failedLayers": [
-              "stevens-city-limits"
-            ]
+            "failedLayers": []
           }
         },
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6167,
+          "ms": 6030,
           "status": "ok",
           "detail": "limited (Stevens channery silt loam, 8 to 25 percent slopes)",
           "values": {
@@ -1428,7 +1325,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6167,
+          "ms": 6030,
           "status": "ok",
           "detail": "avg grade 15.5%, max 52.9%",
           "values": {
@@ -1441,7 +1338,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 157,
+          "ms": 22,
           "status": "unavailable",
           "detail": "Existing-well matching is not configured for this county yet.",
           "values": {
@@ -1451,25 +1348,39 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 16458,
-          "status": "error",
-          "detail": "Stevens County Assessor timed out",
-          "values": {}
+          "ms": 121,
+          "status": "ok",
+          "detail": "assessed $61,606, class 11 Household, single family units, no tax amount",
+          "values": {
+            "assessedValue": 61606,
+            "landValue": 45000,
+            "improvementValue": 16606,
+            "taxPresent": false,
+            "netValue": 61606,
+            "homeownerExemption": null,
+            "taxYear": 2026,
+            "propertyClass": "11",
+            "propertyClassDescription": "Household, single family units",
+            "source": "Stevens County Assessor (RealPropertyParcels_Public)"
+          }
         },
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 16465,
-          "status": "unavailable",
-          "detail": "unavailable: property tax not available",
+          "ms": 839,
+          "status": "ok",
+          "detail": "billed 2026 tax $467.31",
           "values": {
-            "taxStatus": "unavailable"
+            "taxTotal": 467.31,
+            "taxYear": 2026,
+            "taxBasis": "billed",
+            "taxSource": "Stevens County Treasurer (property search hosted by True Automation)"
           }
         },
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 1622,
+          "ms": 1128,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -1481,7 +1392,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 914,
+          "ms": 1541,
           "status": "ok",
           "detail": "AVISTA CORP, ~1 ft to mapped power",
           "values": {
@@ -1492,23 +1403,27 @@
           }
         },
         "zoningRules": {
-          "status": "unavailable",
-          "detail": "not requested: no zoning code returned (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null
+          "route": "/api/zoning-rules",
+          "httpStatus": 200,
+          "ms": 23,
+          "status": "ok",
+          "detail": "RA-10: Rural (6 uses)",
+          "values": {
+            "code": "RA-10",
+            "family": "Rural",
+            "useCount": 6
+          }
         },
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6137,
+          "ms": 3797,
           "status": "ok",
           "detail": "16 cells, avg 14.2%",
           "values": {
             "cellCount": 16,
             "avgSlopePct": 14.2,
-            "maxSlopePct": 33.2,
+            "maxSlopePct": 34,
             "partial": false
           }
         }
@@ -1523,7 +1438,7 @@
         "parcel": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 2340,
+          "ms": 3627,
           "status": "ok",
           "detail": "parcel 2214900, 1.01 ac (mapped)",
           "values": {
@@ -1538,7 +1453,7 @@
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 510,
+          "ms": 154,
           "status": "ok",
           "detail": "94 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -1551,7 +1466,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 603,
+          "ms": 453,
           "status": "ok",
           "detail": "AVISTA CORP",
           "values": {
@@ -1563,23 +1478,25 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 8726,
+          "ms": 398,
           "status": "ok",
-          "detail": "no high/moderate-risk zone mapped (via Esri USA Flood Hazard Areas, high/moderate-risk zones only)",
+          "detail": "zones X (via Stevens County digitized FEMA FIRM)",
           "values": {
             "high": false,
-            "intersects": false,
-            "zones": [],
-            "category": "limited",
-            "provider": "Esri USA Flood Hazard Areas",
-            "coverage": "high-and-moderate-risk-only",
-            "emptyResult": true
+            "intersects": true,
+            "zones": [
+              "X"
+            ],
+            "category": "minimal",
+            "provider": "Stevens County digitized FEMA FIRM",
+            "coverage": "paper-firm-copy",
+            "emptyResult": null
           }
         },
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 5355,
+          "ms": 7087,
           "status": "ok",
           "detail": "2 NWI feature(s)",
           "values": {
@@ -1591,14 +1508,14 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 20426,
-          "status": "unavailable",
-          "detail": "Stevens County zoning lookup unavailable",
+          "ms": 146,
+          "status": "ok",
+          "detail": "RA-5 (Stevens County)",
           "values": {
-            "code": null,
+            "code": "RA-5",
             "jurisdiction": "Stevens County",
             "countyStatus": "stevens-official-adapter-v1",
-            "zoningStatus": "unavailable",
+            "zoningStatus": "gis_match",
             "allowedBuildings": null,
             "permitHistoryStatus": "not_configured",
             "source": "primary",
@@ -1611,12 +1528,12 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 14441,
-          "status": "unavailable",
-          "detail": "water unavailable; sewer unavailable",
+          "ms": 162,
+          "status": "ok",
+          "detail": "water not_found; sewer not_found",
           "values": {
-            "water": "unavailable",
-            "sewer": "unavailable",
+            "water": "not_found",
+            "sewer": "not_found",
             "waterProvider": null,
             "sewerProvider": null,
             "waterProviders": [],
@@ -1625,15 +1542,13 @@
             "sewerPublic": false,
             "waterDistanceM": null,
             "sewerDistanceM": null,
-            "failedLayers": [
-              "stevens-city-limits"
-            ]
+            "failedLayers": []
           }
         },
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6124,
+          "ms": 5541,
           "status": "ok",
           "detail": "favorable (Aits loam, 0 to 15 percent slopes)",
           "values": {
@@ -1649,7 +1564,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6124,
+          "ms": 5541,
           "status": "ok",
           "detail": "avg grade 8.8%, max 16.7%",
           "values": {
@@ -1662,7 +1577,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 135,
+          "ms": 15,
           "status": "unavailable",
           "detail": "Existing-well matching is not configured for this county yet.",
           "values": {
@@ -1672,25 +1587,39 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 16426,
-          "status": "error",
-          "detail": "Stevens County Assessor timed out",
-          "values": {}
+          "ms": 103,
+          "status": "ok",
+          "detail": "assessed $187,814, class 11 Household, single family units, no tax amount",
+          "values": {
+            "assessedValue": 187814,
+            "landValue": 28000,
+            "improvementValue": 159814,
+            "taxPresent": false,
+            "netValue": 187814,
+            "homeownerExemption": null,
+            "taxYear": 2026,
+            "propertyClass": "11",
+            "propertyClassDescription": "Household, single family units",
+            "source": "Stevens County Assessor (RealPropertyParcels_Public)"
+          }
         },
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 16454,
-          "status": "unavailable",
-          "detail": "unavailable: property tax not available",
+          "ms": 939,
+          "status": "ok",
+          "detail": "billed 2026 tax $1,414.69",
           "values": {
-            "taxStatus": "unavailable"
+            "taxTotal": 1414.69,
+            "taxYear": 2026,
+            "taxBasis": "billed",
+            "taxSource": "Stevens County Treasurer (property search hosted by True Automation)"
           }
         },
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 1566,
+          "ms": 1205,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -1702,7 +1631,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 423,
+          "ms": 1120,
           "status": "ok",
           "detail": "AVISTA CORP, ~106 ft to mapped power",
           "values": {
@@ -1713,23 +1642,27 @@
           }
         },
         "zoningRules": {
-          "status": "unavailable",
-          "detail": "not requested: no zoning code returned (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null
+          "route": "/api/zoning-rules",
+          "httpStatus": 200,
+          "ms": 59,
+          "status": "ok",
+          "detail": "RA-5: Rural (6 uses)",
+          "values": {
+            "code": "RA-5",
+            "family": "Rural",
+            "useCount": 6
+          }
         },
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6125,
+          "ms": 307,
           "status": "ok",
-          "detail": "16 cells, avg 8.5%",
+          "detail": "16 cells, avg 8.9%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 8.5,
-            "maxSlopePct": 14.6,
+            "avgSlopePct": 8.9,
+            "maxSlopePct": 21.4,
             "partial": false
           }
         }
@@ -1744,7 +1677,7 @@
         "parcel": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 1984,
+          "ms": 2424,
           "status": "ok",
           "detail": "parcel 2611300, 5.94 ac (mapped)",
           "values": {
@@ -1759,7 +1692,7 @@
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 302,
+          "ms": 176,
           "status": "ok",
           "detail": "114 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -1772,7 +1705,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 398,
+          "ms": 338,
           "status": "ok",
           "detail": "AVISTA CORP",
           "values": {
@@ -1784,38 +1717,40 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 11857,
+          "ms": 6639,
           "status": "ok",
-          "detail": "no mapped FEMA zone (via FEMA NFHL)",
+          "detail": "zones X (via Stevens County digitized FEMA FIRM)",
           "values": {
             "high": false,
-            "intersects": false,
-            "zones": [],
-            "category": "not_mapped",
-            "provider": "FEMA NFHL",
-            "coverage": null,
+            "intersects": true,
+            "zones": [
+              "X"
+            ],
+            "category": "minimal",
+            "provider": "Stevens County digitized FEMA FIRM",
+            "coverage": "paper-firm-copy",
             "emptyResult": null
           }
         },
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 502,
-          "ms": 950,
+          "ms": 6718,
           "status": "error",
-          "detail": "HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503",
+          "detail": "HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry timeout after 6s",
           "values": {}
         },
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 20441,
-          "status": "unavailable",
-          "detail": "Stevens County zoning lookup unavailable",
+          "ms": 165,
+          "status": "ok",
+          "detail": "RA-5 (Stevens County)",
           "values": {
-            "code": null,
+            "code": "RA-5",
             "jurisdiction": "Stevens County",
             "countyStatus": "stevens-official-adapter-v1",
-            "zoningStatus": "unavailable",
+            "zoningStatus": "gis_match",
             "allowedBuildings": null,
             "permitHistoryStatus": "not_configured",
             "source": "primary",
@@ -1828,12 +1763,12 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 14438,
-          "status": "unavailable",
-          "detail": "water unavailable; sewer unavailable",
+          "ms": 201,
+          "status": "ok",
+          "detail": "water not_found; sewer not_found",
           "values": {
-            "water": "unavailable",
-            "sewer": "unavailable",
+            "water": "not_found",
+            "sewer": "not_found",
             "waterProvider": null,
             "sewerProvider": null,
             "waterProviders": [],
@@ -1842,15 +1777,13 @@
             "sewerPublic": false,
             "waterDistanceM": null,
             "sewerDistanceM": null,
-            "failedLayers": [
-              "stevens-city-limits"
-            ]
+            "failedLayers": []
           }
         },
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6125,
+          "ms": 6046,
           "status": "ok",
           "detail": "moderate (Martella ashy silt loam, 5 to 15 percent slopes)",
           "values": {
@@ -1866,7 +1799,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6125,
+          "ms": 6046,
           "status": "ok",
           "detail": "avg grade 8.8%, max 23%",
           "values": {
@@ -1879,7 +1812,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 125,
+          "ms": 32,
           "status": "unavailable",
           "detail": "Existing-well matching is not configured for this county yet.",
           "values": {
@@ -1889,25 +1822,39 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 16439,
-          "status": "error",
-          "detail": "Stevens County Assessor timed out",
-          "values": {}
+          "ms": 87,
+          "status": "ok",
+          "detail": "assessed $319,918, class 11 Household, single family units, no tax amount",
+          "values": {
+            "assessedValue": 319918,
+            "landValue": 65000,
+            "improvementValue": 254918,
+            "taxPresent": false,
+            "netValue": 319918,
+            "homeownerExemption": null,
+            "taxYear": 2026,
+            "propertyClass": "11",
+            "propertyClassDescription": "Household, single family units",
+            "source": "Stevens County Assessor (RealPropertyParcels_Public)"
+          }
         },
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 16440,
-          "status": "unavailable",
-          "detail": "unavailable: property tax not available",
+          "ms": 1536,
+          "status": "ok",
+          "detail": "billed 2026 tax $2,551.63",
           "values": {
-            "taxStatus": "unavailable"
+            "taxTotal": 2551.63,
+            "taxYear": 2026,
+            "taxBasis": "billed",
+            "taxSource": "Stevens County Treasurer (property search hosted by True Automation)"
           }
         },
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 1527,
+          "ms": 1116,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -1919,7 +1866,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 490,
+          "ms": 1521,
           "status": "ok",
           "detail": "AVISTA CORP, ~0 ft to mapped power",
           "values": {
@@ -1930,17 +1877,21 @@
           }
         },
         "zoningRules": {
-          "status": "unavailable",
-          "detail": "not requested: no zoning code returned (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null
+          "route": "/api/zoning-rules",
+          "httpStatus": 200,
+          "ms": 12,
+          "status": "ok",
+          "detail": "RA-5: Rural (6 uses)",
+          "values": {
+            "code": "RA-5",
+            "family": "Rural",
+            "useCount": 6
+          }
         },
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6123,
+          "ms": 6021,
           "status": "ok",
           "detail": "16 cells, avg 7.9%",
           "values": {
@@ -1961,7 +1912,7 @@
         "parcel": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 2016,
+          "ms": 2593,
           "status": "ok",
           "detail": "parcel 8673053, 17.04 ac (mapped)",
           "values": {
@@ -1976,7 +1927,7 @@
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 303,
+          "ms": 158,
           "status": "ok",
           "detail": "84 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -1989,7 +1940,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 634,
+          "ms": 436,
           "status": "ok",
           "detail": "AVISTA CORP",
           "values": {
@@ -2001,50 +1952,41 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 12039,
+          "ms": 476,
           "status": "ok",
-          "detail": "no mapped FEMA zone (via FEMA NFHL)",
+          "detail": "high-risk zone (X, A) (via Stevens County digitized FEMA FIRM)",
           "values": {
-            "high": false,
-            "intersects": false,
-            "zones": [],
-            "category": "not_mapped",
-            "provider": "FEMA NFHL",
-            "coverage": null,
+            "high": true,
+            "intersects": true,
+            "zones": [
+              "X",
+              "A"
+            ],
+            "category": "high",
+            "provider": "Stevens County digitized FEMA FIRM",
+            "coverage": "paper-firm-copy",
             "emptyResult": null
-          },
-          "mismatches": [
-            {
-              "key": "flood.high",
-              "layer": "flood",
-              "expected": true,
-              "actual": false
-            }
-          ]
+          }
         },
         "wetlands": {
           "route": "/api/hazards",
-          "httpStatus": 200,
-          "ms": 5304,
-          "status": "ok",
-          "detail": "11 NWI feature(s)",
-          "values": {
-            "intersects": true,
-            "count": 11,
-            "coveragePct": 33.5
-          }
+          "httpStatus": 502,
+          "ms": 8689,
+          "status": "error",
+          "detail": "HTTP 502: Wetland data unavailable: USFWS NWI timeout after 8s; retry returned 503",
+          "values": {}
         },
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 20454,
-          "status": "unavailable",
-          "detail": "Stevens County zoning lookup unavailable",
+          "ms": 182,
+          "status": "ok",
+          "detail": "RA-5 (Stevens County)",
           "values": {
-            "code": null,
+            "code": "RA-5",
             "jurisdiction": "Stevens County",
             "countyStatus": "stevens-official-adapter-v1",
-            "zoningStatus": "unavailable",
+            "zoningStatus": "gis_match",
             "allowedBuildings": null,
             "permitHistoryStatus": "not_configured",
             "source": "primary",
@@ -2057,12 +1999,12 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 14440,
-          "status": "unavailable",
-          "detail": "water unavailable; sewer unavailable",
+          "ms": 166,
+          "status": "ok",
+          "detail": "water not_found; sewer not_found",
           "values": {
-            "water": "unavailable",
-            "sewer": "unavailable",
+            "water": "not_found",
+            "sewer": "not_found",
             "waterProvider": null,
             "sewerProvider": null,
             "waterProviders": [],
@@ -2071,15 +2013,13 @@
             "sewerPublic": false,
             "waterDistanceM": null,
             "sewerDistanceM": null,
-            "failedLayers": [
-              "stevens-city-limits"
-            ]
+            "failedLayers": []
           }
         },
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6119,
+          "ms": 6020,
           "status": "ok",
           "detail": "limited (Hodgson silt loam, 15 to 25 percent slopes)",
           "values": {
@@ -2095,7 +2035,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6119,
+          "ms": 6020,
           "status": "ok",
           "detail": "avg grade 4.9%, max 21.1%",
           "values": {
@@ -2108,7 +2048,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 155,
+          "ms": 13,
           "status": "unavailable",
           "detail": "Existing-well matching is not configured for this county yet.",
           "values": {
@@ -2118,25 +2058,39 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 16438,
-          "status": "error",
-          "detail": "Stevens County Assessor timed out",
-          "values": {}
+          "ms": 141,
+          "status": "ok",
+          "detail": "assessed n/a, class 99 Other undeveloped land, no tax amount",
+          "values": {
+            "assessedValue": null,
+            "landValue": null,
+            "improvementValue": null,
+            "taxPresent": false,
+            "netValue": null,
+            "homeownerExemption": null,
+            "taxYear": 2026,
+            "propertyClass": "99",
+            "propertyClassDescription": "Other undeveloped land",
+            "source": "Stevens County Assessor (RealPropertyParcels_Public)"
+          }
         },
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 16423,
-          "status": "unavailable",
-          "detail": "unavailable: property tax not available",
+          "ms": 1353,
+          "status": "ok",
+          "detail": "billed 2026 tax $0.00",
           "values": {
-            "taxStatus": "unavailable"
+            "taxTotal": 0,
+            "taxYear": 2026,
+            "taxBasis": "billed",
+            "taxSource": "Stevens County Treasurer (property search hosted by True Automation)"
           }
         },
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 1619,
+          "ms": 1226,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -2148,7 +2102,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 639,
+          "ms": 527,
           "status": "ok",
           "detail": "AVISTA CORP, ~30 ft to mapped power",
           "values": {
@@ -2159,17 +2113,21 @@
           }
         },
         "zoningRules": {
-          "status": "unavailable",
-          "detail": "not requested: no zoning code returned (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null
+          "route": "/api/zoning-rules",
+          "httpStatus": 200,
+          "ms": 13,
+          "status": "ok",
+          "detail": "RA-5: Rural (6 uses)",
+          "values": {
+            "code": "RA-5",
+            "family": "Rural",
+            "useCount": 6
+          }
         },
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6127,
+          "ms": 6020,
           "status": "ok",
           "detail": "16 cells, avg 8.8%",
           "values": {
@@ -2180,14 +2138,7 @@
           }
         }
       },
-      "mismatches": [
-        {
-          "key": "flood.high",
-          "layer": "flood",
-          "expected": true,
-          "actual": false
-        }
-      ]
+      "mismatches": []
     },
     {
       "parcelId": "2342700",
@@ -2197,7 +2148,7 @@
         "parcel": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 2024,
+          "ms": 1890,
           "status": "ok",
           "detail": "parcel 2342700, 290.23 ac (mapped)",
           "values": {
@@ -2212,7 +2163,7 @@
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 337,
+          "ms": 141,
           "status": "ok",
           "detail": "61 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -2225,7 +2176,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 763,
+          "ms": 474,
           "status": "ok",
           "detail": "AVISTA CORP",
           "values": {
@@ -2237,23 +2188,25 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 13742,
+          "ms": 238,
           "status": "ok",
-          "detail": "no high/moderate-risk zone mapped (via Esri USA Flood Hazard Areas, high/moderate-risk zones only)",
+          "detail": "zones X (via Stevens County digitized FEMA FIRM)",
           "values": {
             "high": false,
-            "intersects": false,
-            "zones": [],
-            "category": "limited",
-            "provider": "Esri USA Flood Hazard Areas",
-            "coverage": "high-and-moderate-risk-only",
-            "emptyResult": true
+            "intersects": true,
+            "zones": [
+              "X"
+            ],
+            "category": "minimal",
+            "provider": "Stevens County digitized FEMA FIRM",
+            "coverage": "paper-firm-copy",
+            "emptyResult": null
           }
         },
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 5641,
+          "ms": 2855,
           "status": "ok",
           "detail": "4 NWI feature(s)",
           "values": {
@@ -2265,14 +2218,14 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 20429,
-          "status": "unavailable",
-          "detail": "Stevens County zoning lookup unavailable",
+          "ms": 130,
+          "status": "ok",
+          "detail": "AR-10 (Stevens County)",
           "values": {
-            "code": null,
+            "code": "AR-10",
             "jurisdiction": "Stevens County",
             "countyStatus": "stevens-official-adapter-v1",
-            "zoningStatus": "unavailable",
+            "zoningStatus": "gis_match",
             "allowedBuildings": null,
             "permitHistoryStatus": "not_configured",
             "source": "primary",
@@ -2280,25 +2233,17 @@
             "overlays": null,
             "overlayTypes": null,
             "overlaysUnavailable": null
-          },
-          "mismatches": [
-            {
-              "key": "zoning.code",
-              "layer": "zoning",
-              "expected": "AR-10",
-              "actual": null
-            }
-          ]
+          }
         },
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 14460,
-          "status": "unavailable",
-          "detail": "water unavailable; sewer unavailable",
+          "ms": 164,
+          "status": "ok",
+          "detail": "water not_found; sewer not_found",
           "values": {
-            "water": "unavailable",
-            "sewer": "unavailable",
+            "water": "not_found",
+            "sewer": "not_found",
             "waterProvider": null,
             "sewerProvider": null,
             "waterProviders": [],
@@ -2307,15 +2252,13 @@
             "sewerPublic": false,
             "waterDistanceM": null,
             "sewerDistanceM": null,
-            "failedLayers": [
-              "stevens-city-limits"
-            ]
+            "failedLayers": []
           }
         },
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6137,
+          "ms": 6022,
           "status": "ok",
           "detail": "limited (Aits loam, 15 to 25 percent slopes)",
           "values": {
@@ -2331,7 +2274,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6137,
+          "ms": 6022,
           "status": "ok",
           "detail": "avg grade 18.5%, max 64.3%",
           "values": {
@@ -2344,7 +2287,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 156,
+          "ms": 13,
           "status": "unavailable",
           "detail": "Existing-well matching is not configured for this county yet.",
           "values": {
@@ -2354,33 +2297,39 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 16428,
-          "status": "error",
-          "detail": "Stevens County Assessor timed out",
-          "values": {},
-          "mismatches": [
-            {
-              "key": "assessment.propertyClass",
-              "layer": "assessment",
-              "expected": "88",
-              "actual": null
-            }
-          ]
+          "ms": 93,
+          "status": "ok",
+          "detail": "assessed $26,794, class 88 Designated forest land under chapter 84.33 RCW, no tax amount",
+          "values": {
+            "assessedValue": 26794,
+            "landValue": 12794,
+            "improvementValue": 14000,
+            "taxPresent": false,
+            "netValue": 26794,
+            "homeownerExemption": null,
+            "taxYear": 2026,
+            "propertyClass": "88",
+            "propertyClassDescription": "Designated forest land under chapter 84.33 RCW",
+            "source": "Stevens County Assessor (RealPropertyParcels_Public)"
+          }
         },
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 16439,
-          "status": "unavailable",
-          "detail": "unavailable: property tax not available",
+          "ms": 848,
+          "status": "ok",
+          "detail": "billed 2026 tax $291.33",
           "values": {
-            "taxStatus": "unavailable"
+            "taxTotal": 291.33,
+            "taxYear": 2026,
+            "taxBasis": "billed",
+            "taxSource": "Stevens County Treasurer (property search hosted by True Automation)"
           }
         },
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 1561,
+          "ms": 1043,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -2392,7 +2341,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 740,
+          "ms": 1523,
           "status": "ok",
           "detail": "AVISTA CORP, ~6 ft to mapped power",
           "values": {
@@ -2403,55 +2352,32 @@
           }
         },
         "zoningRules": {
-          "status": "unavailable",
-          "detail": "not requested: no zoning code returned (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null,
-          "mismatches": [
-            {
-              "key": "zoningRules.code",
-              "layer": "zoningRules",
-              "expected": "AR-10",
-              "actual": null
-            }
-          ]
+          "route": "/api/zoning-rules",
+          "httpStatus": 200,
+          "ms": 13,
+          "status": "ok",
+          "detail": "AR-10: Resource (6 uses)",
+          "values": {
+            "code": "AR-10",
+            "family": "Resource",
+            "useCount": 6
+          }
         },
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6126,
+          "ms": 4853,
           "status": "ok",
-          "detail": "16 cells, avg 13.9%",
+          "detail": "16 cells, avg 13.4%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 13.9,
-            "maxSlopePct": 30.3,
+            "avgSlopePct": 13.4,
+            "maxSlopePct": 30.4,
             "partial": false
           }
         }
       },
-      "mismatches": [
-        {
-          "key": "zoning.code",
-          "layer": "zoning",
-          "expected": "AR-10",
-          "actual": null
-        },
-        {
-          "key": "zoningRules.code",
-          "layer": "zoningRules",
-          "expected": "AR-10",
-          "actual": null
-        },
-        {
-          "key": "assessment.propertyClass",
-          "layer": "assessment",
-          "expected": "88",
-          "actual": null
-        }
-      ]
+      "mismatches": []
     },
     {
       "parcelId": "5320900",
@@ -2461,7 +2387,7 @@
         "parcel": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 2174,
+          "ms": 1574,
           "status": "ok",
           "detail": "parcel 5320900, 189.94 ac (mapped)",
           "values": {
@@ -2476,7 +2402,7 @@
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 338,
+          "ms": 119,
           "status": "ok",
           "detail": "42 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -2489,7 +2415,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 613,
+          "ms": 829,
           "status": "ok",
           "detail": "AVISTA CORP",
           "values": {
@@ -2501,31 +2427,26 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 10555,
+          "ms": 368,
           "status": "ok",
-          "detail": "no mapped FEMA zone (via FEMA NFHL)",
+          "detail": "high-risk zone (X, A) (via Stevens County digitized FEMA FIRM)",
           "values": {
-            "high": false,
-            "intersects": false,
-            "zones": [],
-            "category": "not_mapped",
-            "provider": "FEMA NFHL",
-            "coverage": null,
+            "high": true,
+            "intersects": true,
+            "zones": [
+              "X",
+              "A"
+            ],
+            "category": "high",
+            "provider": "Stevens County digitized FEMA FIRM",
+            "coverage": "paper-firm-copy",
             "emptyResult": null
-          },
-          "mismatches": [
-            {
-              "key": "flood.high",
-              "layer": "flood",
-              "expected": true,
-              "actual": false
-            }
-          ]
+          }
         },
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 3844,
+          "ms": 5602,
           "status": "ok",
           "detail": "15 NWI feature(s)",
           "values": {
@@ -2537,14 +2458,14 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 20437,
-          "status": "unavailable",
-          "detail": "Stevens County zoning lookup unavailable",
+          "ms": 196,
+          "status": "ok",
+          "detail": "RA-10 (Stevens County)",
           "values": {
-            "code": null,
+            "code": "RA-10",
             "jurisdiction": "Stevens County",
             "countyStatus": "stevens-official-adapter-v1",
-            "zoningStatus": "unavailable",
+            "zoningStatus": "gis_match",
             "allowedBuildings": null,
             "permitHistoryStatus": "not_configured",
             "source": "primary",
@@ -2552,25 +2473,17 @@
             "overlays": null,
             "overlayTypes": null,
             "overlaysUnavailable": null
-          },
-          "mismatches": [
-            {
-              "key": "zoning.code",
-              "layer": "zoning",
-              "expected": "RA-10",
-              "actual": null
-            }
-          ]
+          }
         },
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 14434,
-          "status": "unavailable",
-          "detail": "water unavailable; sewer unavailable",
+          "ms": 185,
+          "status": "ok",
+          "detail": "water not_found; sewer not_found",
           "values": {
-            "water": "unavailable",
-            "sewer": "unavailable",
+            "water": "not_found",
+            "sewer": "not_found",
             "waterProvider": null,
             "sewerProvider": null,
             "waterProviders": [],
@@ -2579,15 +2492,13 @@
             "sewerPublic": false,
             "waterDistanceM": null,
             "sewerDistanceM": null,
-            "failedLayers": [
-              "stevens-city-limits"
-            ]
+            "failedLayers": []
           }
         },
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6155,
+          "ms": 5463,
           "status": "ok",
           "detail": "limited (Bridgeson silt loam, drained)",
           "values": {
@@ -2603,7 +2514,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6155,
+          "ms": 5463,
           "status": "ok",
           "detail": "avg grade 23.8%, max 112.6%",
           "values": {
@@ -2616,7 +2527,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 123,
+          "ms": 49,
           "status": "unavailable",
           "detail": "Existing-well matching is not configured for this county yet.",
           "values": {
@@ -2626,33 +2537,39 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 16436,
-          "status": "error",
-          "detail": "Stevens County Assessor timed out",
-          "values": {},
-          "mismatches": [
-            {
-              "key": "assessment.propertyClass",
-              "layer": "assessment",
-              "expected": "88",
-              "actual": null
-            }
-          ]
+          "ms": 101,
+          "status": "ok",
+          "detail": "assessed $313,685, class 88 Designated forest land under chapter 84.33 RCW, no tax amount",
+          "values": {
+            "assessedValue": 313685,
+            "landValue": 137277,
+            "improvementValue": 176408,
+            "taxPresent": false,
+            "netValue": 313685,
+            "homeownerExemption": null,
+            "taxYear": 2026,
+            "propertyClass": "88",
+            "propertyClassDescription": "Designated forest land under chapter 84.33 RCW",
+            "source": "Stevens County Assessor (RealPropertyParcels_Public)"
+          }
         },
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 16455,
-          "status": "unavailable",
-          "detail": "unavailable: property tax not available",
+          "ms": 986,
+          "status": "ok",
+          "detail": "billed 2026 tax $1,778.89",
           "values": {
-            "taxStatus": "unavailable"
+            "taxTotal": 1778.89,
+            "taxYear": 2026,
+            "taxBasis": "billed",
+            "taxSource": "Stevens County Treasurer (property search hosted by True Automation)"
           }
         },
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 1567,
+          "ms": 1143,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -2664,7 +2581,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 817,
+          "ms": 1534,
           "status": "ok",
           "detail": "AVISTA CORP, ~35 ft to mapped power",
           "values": {
@@ -2675,25 +2592,21 @@
           }
         },
         "zoningRules": {
-          "status": "unavailable",
-          "detail": "not requested: no zoning code returned (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null,
-          "mismatches": [
-            {
-              "key": "zoningRules.code",
-              "layer": "zoningRules",
-              "expected": "RA-10",
-              "actual": null
-            }
-          ]
+          "route": "/api/zoning-rules",
+          "httpStatus": 200,
+          "ms": 44,
+          "status": "ok",
+          "detail": "RA-10: Rural (6 uses)",
+          "values": {
+            "code": "RA-10",
+            "family": "Rural",
+            "useCount": 6
+          }
         },
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6124,
+          "ms": 6061,
           "status": "ok",
           "detail": "16 cells, avg 15.6%",
           "values": {
@@ -2704,32 +2617,7 @@
           }
         }
       },
-      "mismatches": [
-        {
-          "key": "zoning.code",
-          "layer": "zoning",
-          "expected": "RA-10",
-          "actual": null
-        },
-        {
-          "key": "zoningRules.code",
-          "layer": "zoningRules",
-          "expected": "RA-10",
-          "actual": null
-        },
-        {
-          "key": "flood.high",
-          "layer": "flood",
-          "expected": true,
-          "actual": false
-        },
-        {
-          "key": "assessment.propertyClass",
-          "layer": "assessment",
-          "expected": "88",
-          "actual": null
-        }
-      ]
+      "mismatches": []
     },
     {
       "parcelId": "5317201",
@@ -2739,7 +2627,7 @@
         "parcel": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 3077,
+          "ms": 1730,
           "status": "ok",
           "detail": "parcel 5317201, 54.8 ac (mapped)",
           "values": {
@@ -2754,7 +2642,7 @@
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 313,
+          "ms": 143,
           "status": "ok",
           "detail": "77 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -2767,7 +2655,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 636,
+          "ms": 536,
           "status": "ok",
           "detail": "AVISTA CORP",
           "values": {
@@ -2779,38 +2667,44 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 10572,
+          "ms": 1743,
           "status": "ok",
-          "detail": "no mapped FEMA zone (via FEMA NFHL)",
+          "detail": "zones X (via Stevens County digitized FEMA FIRM)",
           "values": {
             "high": false,
-            "intersects": false,
-            "zones": [],
-            "category": "not_mapped",
-            "provider": "FEMA NFHL",
-            "coverage": null,
+            "intersects": true,
+            "zones": [
+              "X"
+            ],
+            "category": "minimal",
+            "provider": "Stevens County digitized FEMA FIRM",
+            "coverage": "paper-firm-copy",
             "emptyResult": null
           }
         },
         "wetlands": {
           "route": "/api/hazards",
-          "httpStatus": 502,
-          "ms": 979,
-          "status": "error",
-          "detail": "HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503",
-          "values": {}
+          "httpStatus": 200,
+          "ms": 2884,
+          "status": "ok",
+          "detail": "2 NWI feature(s)",
+          "values": {
+            "intersects": true,
+            "count": 2,
+            "coveragePct": 1.5
+          }
         },
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 20442,
-          "status": "unavailable",
-          "detail": "Stevens County zoning lookup unavailable",
+          "ms": 138,
+          "status": "ok",
+          "detail": "RA-5 (Stevens County)",
           "values": {
-            "code": null,
+            "code": "RA-5",
             "jurisdiction": "Stevens County",
             "countyStatus": "stevens-official-adapter-v1",
-            "zoningStatus": "unavailable",
+            "zoningStatus": "gis_match",
             "allowedBuildings": null,
             "permitHistoryStatus": "not_configured",
             "source": "primary",
@@ -2823,12 +2717,12 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 14425,
-          "status": "unavailable",
-          "detail": "water unavailable; sewer unavailable",
+          "ms": 137,
+          "status": "ok",
+          "detail": "water not_found; sewer not_found",
           "values": {
-            "water": "unavailable",
-            "sewer": "unavailable",
+            "water": "not_found",
+            "sewer": "not_found",
             "waterProvider": null,
             "sewerProvider": null,
             "waterProviders": [],
@@ -2837,15 +2731,13 @@
             "sewerPublic": false,
             "waterDistanceM": null,
             "sewerDistanceM": null,
-            "failedLayers": [
-              "stevens-city-limits"
-            ]
+            "failedLayers": []
           }
         },
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6127,
+          "ms": 10810,
           "status": "ok",
           "detail": "limited (Aits stony loam, 40 to 65 percent slopes)",
           "values": {
@@ -2861,7 +2753,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6127,
+          "ms": 10810,
           "status": "ok",
           "detail": "avg grade 13%, max 103.8%",
           "values": {
@@ -2874,7 +2766,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 167,
+          "ms": 13,
           "status": "unavailable",
           "detail": "Existing-well matching is not configured for this county yet.",
           "values": {
@@ -2884,25 +2776,39 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 16426,
-          "status": "error",
-          "detail": "Stevens County Assessor timed out",
-          "values": {}
+          "ms": 120,
+          "status": "ok",
+          "detail": "assessed $196,984, class 88 Designated forest land under chapter 84.33 RCW, no tax amount",
+          "values": {
+            "assessedValue": 196984,
+            "landValue": 102962,
+            "improvementValue": 94022,
+            "taxPresent": false,
+            "netValue": 196984,
+            "homeownerExemption": null,
+            "taxYear": 2026,
+            "propertyClass": "88",
+            "propertyClassDescription": "Designated forest land under chapter 84.33 RCW",
+            "source": "Stevens County Assessor (RealPropertyParcels_Public)"
+          }
         },
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 16441,
-          "status": "unavailable",
-          "detail": "unavailable: property tax not available",
+          "ms": 1265,
+          "status": "ok",
+          "detail": "billed 2026 tax $1,556.27",
           "values": {
-            "taxStatus": "unavailable"
+            "taxTotal": 1556.27,
+            "taxYear": 2026,
+            "taxBasis": "billed",
+            "taxSource": "Stevens County Treasurer (property search hosted by True Automation)"
           }
         },
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 1726,
+          "ms": 1197,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -2914,7 +2820,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 690,
+          "ms": 1069,
           "status": "ok",
           "detail": "AVISTA CORP, ~22 ft to mapped power",
           "values": {
@@ -2925,17 +2831,21 @@
           }
         },
         "zoningRules": {
-          "status": "unavailable",
-          "detail": "not requested: no zoning code returned (the browser skips this call too)",
-          "values": {},
-          "route": null,
-          "httpStatus": null,
-          "ms": null
+          "route": "/api/zoning-rules",
+          "httpStatus": 200,
+          "ms": 17,
+          "status": "ok",
+          "detail": "RA-5: Rural (6 uses)",
+          "values": {
+            "code": "RA-5",
+            "family": "Rural",
+            "useCount": 6
+          }
         },
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6133,
+          "ms": 6033,
           "status": "ok",
           "detail": "16 cells, avg 23%",
           "values": {
@@ -2951,12 +2861,12 @@
   ],
   "summary": {
     "parcels": 12,
-    "failed": 11,
+    "failed": 4,
     "layerCounts": {
-      "ok": 104,
-      "unavailable": 59,
-      "error": 10,
-      "mismatch": 19,
+      "ok": 159,
+      "unavailable": 29,
+      "error": 4,
+      "mismatch": 0,
       "skipped": 0
     }
   }

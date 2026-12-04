@@ -1,225 +1,50 @@
 {
-  "runId": "47144397831",
+  "runId": "47429234950",
   "county": "Stevens",
   "alerting": true,
   "aboveThreshold": true,
   "changed": true,
-  "title": "Validation: Stevens — 5 layers broken",
-  "body": "The scheduled county validation for Stevens, WA found broken layers (run 2026-12-03T16:02:21.714Z).\n\n- Run: https://github.com/cole793/AcresX/actions/runs/47144397831\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/stevens.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/stevens-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n\n## Broken layers\n\n| Layer | Parcels broken | Why it alerts | Parcel | Status | Detail |\n|---|---|---|---|---|---|\n| Flood | 3 of 12 | broken for 3 of 12 parcels in this run | 2371220 | mismatch | flood.high: expected true, got false |\n|  |  |  | 8673053 | mismatch | flood.high: expected true, got false |\n|  |  |  | 5320900 | mismatch | flood.high: expected true, got false |\n| Wetlands | 3 of 12 | broken for 3 of 12 parcels in this run | 2371220 | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n|  |  |  | 2611300 | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n|  |  |  | 5317201 | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n| Zoning | 6 of 12 | broken for 6 of 12 parcels in this run | 8974701 | mismatch | zoning.code: expected \"RA-5\", got null |\n|  |  |  | 0763202 | mismatch | zoning.code: expected \"R-1\", got null |\n|  |  |  | 0231200 | mismatch | zoning.code: expected \"R1\", got null |\n|  |  |  | 2371220 | mismatch | zoning.code: expected \"RA-10\", got null |\n|  |  |  | 2342700 | mismatch | zoning.code: expected \"AR-10\", got null |\n|  |  |  | 5320900 | mismatch | zoning.code: expected \"RA-10\", got null |\n| Zoning rules | 5 of 12 | broken for 5 of 12 parcels in this run | 8974701 | mismatch | zoningRules.code: expected \"RA-5\", got null |\n|  |  |  | 0763202 | mismatch | zoningRules.code: expected \"R-1\", got null |\n|  |  |  | 2371220 | mismatch | zoningRules.code: expected \"RA-10\", got null |\n|  |  |  | 2342700 | mismatch | zoningRules.code: expected \"AR-10\", got null |\n|  |  |  | 5320900 | mismatch | zoningRules.code: expected \"RA-10\", got null |\n| Assessment | 11 of 12 | broken for 11 of 12 parcels in this run | 8974701 | mismatch | assessment.propertyClass: expected \"99\", got null |\n|  |  |  | 0763202 | error | Stevens County Assessor timed out |\n|  |  |  | 0231200 | mismatch | assessment.propertyClass: expected \"11\", got null |\n|  |  |  | 2371220 | error | Stevens County Assessor timed out |\n|  |  |  | 2378200 | error | Stevens County Assessor timed out |\n|  |  |  | 2214900 | error | Stevens County Assessor timed out |\n|  |  |  | 2611300 | error | Stevens County Assessor timed out |\n|  |  |  | 8673053 | error | Stevens County Assessor timed out |\n|  |  |  | 2342700 | mismatch | assessment.propertyClass: expected \"88\", got null |\n|  |  |  | 5320900 | mismatch | assessment.propertyClass: expected \"88\", got null |\n|  |  |  | 5317201 | error | Stevens County Assessor timed out |\n\nAlso failing, below the alert threshold or waiting for a second run:\n\n- Public water/sewer: 1 of 12 (8974701)\n\nAlert rule: a layer alerts when it is broken (error or mismatch) for at least 3 parcels in one run, or when it meets the threshold (3 parcels, or any parcel for the parcel lookup) in two consecutive runs. This issue closes when no layer meets the threshold.\n\n## Changes since the previous run\n\nParcel x layer cells: newly broken 29, still broken 0, recovered 0, newly unavailable 30.\n\n### Newly broken\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 8974701 | Public water/sewer | ok | mismatch | publicUtilities.water: expected \"not\\_found\", got \"unavailable\"; publicUtilities.sewer: expected \"not\\_found\", got \"unavailable\" |\n| 8974701 | Zoning | ok | mismatch | zoning.code: expected \"RA-5\", got null |\n| 8974701 | Zoning rules | ok | mismatch | zoningRules.code: expected \"RA-5\", got null |\n| 8974701 | Assessment | ok | mismatch | assessment.propertyClass: expected \"99\", got null |\n| 0763202 | Zoning | ok | mismatch | zoning.code: expected \"R-1\", got null |\n| 0763202 | Zoning rules | ok | mismatch | zoningRules.code: expected \"R-1\", got null |\n| 0763202 | Assessment | ok | error | Stevens County Assessor timed out |\n| 0231200 | Zoning | ok | mismatch | zoning.code: expected \"R1\", got null |\n| 0231200 | Assessment | ok | mismatch | assessment.propertyClass: expected \"11\", got null |\n| 2371220 | Flood | ok | mismatch | flood.high: expected true, got false |\n| 2371220 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n| 2371220 | Zoning | ok | mismatch | zoning.code: expected \"RA-10\", got null |\n| 2371220 | Zoning rules | ok | mismatch | zoningRules.code: expected \"RA-10\", got null |\n| 2371220 | Assessment | ok | error | Stevens County Assessor timed out |\n| 2378200 | Assessment | ok | error | Stevens County Assessor timed out |\n| 2214900 | Assessment | ok | error | Stevens County Assessor timed out |\n| 2611300 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n| 2611300 | Assessment | ok | error | Stevens County Assessor timed out |\n| 8673053 | Flood | ok | mismatch | flood.high: expected true, got false |\n| 8673053 | Assessment | ok | error | Stevens County Assessor timed out |\n| 2342700 | Zoning | ok | mismatch | zoning.code: expected \"AR-10\", got null |\n| 2342700 | Zoning rules | ok | mismatch | zoningRules.code: expected \"AR-10\", got null |\n| 2342700 | Assessment | ok | mismatch | assessment.propertyClass: expected \"88\", got null |\n| 5320900 | Flood | ok | mismatch | flood.high: expected true, got false |\n| 5320900 | Zoning | ok | mismatch | zoning.code: expected \"RA-10\", got null |\n| 5320900 | Zoning rules | ok | mismatch | zoningRules.code: expected \"RA-10\", got null |\n| 5320900 | Assessment | ok | mismatch | assessment.propertyClass: expected \"88\", got null |\n| 5317201 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n| 5317201 | Assessment | ok | error | Stevens County Assessor timed out |\n\n### Newly unavailable\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 0763202 | Public water/sewer | ok | unavailable | water likely \\(Stevens Co Pud - Suncrest\\); sewer unavailable |\n| 0763202 | Property tax | ok | unavailable | unavailable: property tax not available |\n| 0231200 | Public water/sewer | ok | unavailable | water likely \\(Chewelah Water Dept South\\); sewer unavailable |\n| 0231200 | Property tax | ok | unavailable | unavailable: property tax not available |\n| 2371220 | Public water/sewer | ok | unavailable | water unavailable; sewer unavailable |\n| 2371220 | Property tax | ok | unavailable | unavailable: property tax not available |\n| 2378200 | Public water/sewer | ok | unavailable | water unavailable; sewer unavailable |\n| 2378200 | Zoning | ok | unavailable | Stevens County zoning lookup unavailable |\n| 2378200 | Zoning rules | ok | unavailable | not requested: no zoning code returned \\(the browser skips this call too\\) |\n| 2378200 | Property tax | ok | unavailable | unavailable: property tax not available |\n| 2214900 | Public water/sewer | ok | unavailable | water unavailable; sewer unavailable |\n| 2214900 | Zoning | ok | unavailable | Stevens County zoning lookup unavailable |\n| 2214900 | Zoning rules | ok | unavailable | not requested: no zoning code returned \\(the browser skips this call too\\) |\n| 2214900 | Property tax | ok | unavailable | unavailable: property tax not available |\n| 2611300 | Public water/sewer | ok | unavailable | water unavailable; sewer unavailable |\n| 2611300 | Zoning | ok | unavailable | Stevens County zoning lookup unavailable |\n| 2611300 | Zoning rules | ok | unavailable | not requested: no zoning code returned \\(the browser skips this call too\\) |\n| 2611300 | Property tax | ok | unavailable | unavailable: property tax not available |\n| 8673053 | Public water/sewer | ok | unavailable | water unavailable; sewer unavailable |\n| 8673053 | Zoning | ok | unavailable | Stevens County zoning lookup unavailable |\n| 8673053 | Zoning rules | ok | unavailable | not requested: no zoning code returned \\(the browser skips this call too\\) |\n| 8673053 | Property tax | ok | unavailable | unavailable: property tax not available |\n| 2342700 | Public water/sewer | ok | unavailable | water unavailable; sewer unavailable |\n| 2342700 | Property tax | ok | unavailable | unavailable: property tax not available |\n| 5320900 | Public water/sewer | ok | unavailable | water unavailable; sewer unavailable |\n| 5320900 | Property tax | ok | unavailable | unavailable: property tax not available |\n| 5317201 | Public water/sewer | ok | unavailable | water unavailable; sewer unavailable |\n| 5317201 | Zoning | ok | unavailable | Stevens County zoning lookup unavailable |\n| 5317201 | Zoning rules | ok | unavailable | not requested: no zoning code returned \\(the browser skips this call too\\) |\n| 5317201 | Property tax | ok | unavailable | unavailable: property tax not available |\n\nResults are screening checks of the deployed site against county and state servers. Verify a failure in the results before changing code.\n",
-  "updateComment": "Still broken in run 2026-12-03T16:02:21.714Z: Flood 3 of 12, Wetlands 3 of 12, Zoning 6 of 12, Zoning rules 5 of 12, Assessment 11 of 12.\n\n- Run: https://github.com/cole793/AcresX/actions/runs/47144397831\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/stevens.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/stevens-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n\n| Layer | Parcels broken | Why it alerts | Parcel | Status | Detail |\n|---|---|---|---|---|---|\n| Flood | 3 of 12 | broken for 3 of 12 parcels in this run | 2371220 | mismatch | flood.high: expected true, got false |\n|  |  |  | 8673053 | mismatch | flood.high: expected true, got false |\n|  |  |  | 5320900 | mismatch | flood.high: expected true, got false |\n| Wetlands | 3 of 12 | broken for 3 of 12 parcels in this run | 2371220 | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n|  |  |  | 2611300 | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n|  |  |  | 5317201 | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n| Zoning | 6 of 12 | broken for 6 of 12 parcels in this run | 8974701 | mismatch | zoning.code: expected \"RA-5\", got null |\n|  |  |  | 0763202 | mismatch | zoning.code: expected \"R-1\", got null |\n|  |  |  | 0231200 | mismatch | zoning.code: expected \"R1\", got null |\n|  |  |  | 2371220 | mismatch | zoning.code: expected \"RA-10\", got null |\n|  |  |  | 2342700 | mismatch | zoning.code: expected \"AR-10\", got null |\n|  |  |  | 5320900 | mismatch | zoning.code: expected \"RA-10\", got null |\n| Zoning rules | 5 of 12 | broken for 5 of 12 parcels in this run | 8974701 | mismatch | zoningRules.code: expected \"RA-5\", got null |\n|  |  |  | 0763202 | mismatch | zoningRules.code: expected \"R-1\", got null |\n|  |  |  | 2371220 | mismatch | zoningRules.code: expected \"RA-10\", got null |\n|  |  |  | 2342700 | mismatch | zoningRules.code: expected \"AR-10\", got null |\n|  |  |  | 5320900 | mismatch | zoningRules.code: expected \"RA-10\", got null |\n| Assessment | 11 of 12 | broken for 11 of 12 parcels in this run | 8974701 | mismatch | assessment.propertyClass: expected \"99\", got null |\n|  |  |  | 0763202 | error | Stevens County Assessor timed out |\n|  |  |  | 0231200 | mismatch | assessment.propertyClass: expected \"11\", got null |\n|  |  |  | 2371220 | error | Stevens County Assessor timed out |\n|  |  |  | 2378200 | error | Stevens County Assessor timed out |\n|  |  |  | 2214900 | error | Stevens County Assessor timed out |\n|  |  |  | 2611300 | error | Stevens County Assessor timed out |\n|  |  |  | 8673053 | error | Stevens County Assessor timed out |\n|  |  |  | 2342700 | mismatch | assessment.propertyClass: expected \"88\", got null |\n|  |  |  | 5320900 | mismatch | assessment.propertyClass: expected \"88\", got null |\n|  |  |  | 5317201 | error | Stevens County Assessor timed out |\n\nAlso failing, below the alert threshold or waiting for a second run:\n\n- Public water/sewer: 1 of 12 (8974701)\n\n## Changes since the previous run\n\nParcel x layer cells: newly broken 29, still broken 0, recovered 0, newly unavailable 30.\n\n### Newly broken\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 8974701 | Public water/sewer | ok | mismatch | publicUtilities.water: expected \"not\\_found\", got \"unavailable\"; publicUtilities.sewer: expected \"not\\_found\", got \"unavailable\" |\n| 8974701 | Zoning | ok | mismatch | zoning.code: expected \"RA-5\", got null |\n| 8974701 | Zoning rules | ok | mismatch | zoningRules.code: expected \"RA-5\", got null |\n| 8974701 | Assessment | ok | mismatch | assessment.propertyClass: expected \"99\", got null |\n| 0763202 | Zoning | ok | mismatch | zoning.code: expected \"R-1\", got null |\n| 0763202 | Zoning rules | ok | mismatch | zoningRules.code: expected \"R-1\", got null |\n| 0763202 | Assessment | ok | error | Stevens County Assessor timed out |\n| 0231200 | Zoning | ok | mismatch | zoning.code: expected \"R1\", got null |\n| 0231200 | Assessment | ok | mismatch | assessment.propertyClass: expected \"11\", got null |\n| 2371220 | Flood | ok | mismatch | flood.high: expected true, got false |\n| 2371220 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n| 2371220 | Zoning | ok | mismatch | zoning.code: expected \"RA-10\", got null |\n| 2371220 | Zoning rules | ok | mismatch | zoningRules.code: expected \"RA-10\", got null |\n| 2371220 | Assessment | ok | error | Stevens County Assessor timed out |\n| 2378200 | Assessment | ok | error | Stevens County Assessor timed out |\n| 2214900 | Assessment | ok | error | Stevens County Assessor timed out |\n| 2611300 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n| 2611300 | Assessment | ok | error | Stevens County Assessor timed out |\n| 8673053 | Flood | ok | mismatch | flood.high: expected true, got false |\n| 8673053 | Assessment | ok | error | Stevens County Assessor timed out |\n| 2342700 | Zoning | ok | mismatch | zoning.code: expected \"AR-10\", got null |\n| 2342700 | Zoning rules | ok | mismatch | zoningRules.code: expected \"AR-10\", got null |\n| 2342700 | Assessment | ok | mismatch | assessment.propertyClass: expected \"88\", got null |\n| 5320900 | Flood | ok | mismatch | flood.high: expected true, got false |\n| 5320900 | Zoning | ok | mismatch | zoning.code: expected \"RA-10\", got null |\n| 5320900 | Zoning rules | ok | mismatch | zoningRules.code: expected \"RA-10\", got null |\n| 5320900 | Assessment | ok | mismatch | assessment.propertyClass: expected \"88\", got null |\n| 5317201 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n| 5317201 | Assessment | ok | error | Stevens County Assessor timed out |\n\n### Newly unavailable\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 0763202 | Public water/sewer | ok | unavailable | water likely \\(Stevens Co Pud - Suncrest\\); sewer unavailable |\n| 0763202 | Property tax | ok | unavailable | unavailable: property tax not available |\n| 0231200 | Public water/sewer | ok | unavailable | water likely \\(Chewelah Water Dept South\\); sewer unavailable |\n| 0231200 | Property tax | ok | unavailable | unavailable: property tax not available |\n| 2371220 | Public water/sewer | ok | unavailable | water unavailable; sewer unavailable |\n| 2371220 | Property tax | ok | unavailable | unavailable: property tax not available |\n| 2378200 | Public water/sewer | ok | unavailable | water unavailable; sewer unavailable |\n| 2378200 | Zoning | ok | unavailable | Stevens County zoning lookup unavailable |\n| 2378200 | Zoning rules | ok | unavailable | not requested: no zoning code returned \\(the browser skips this call too\\) |\n| 2378200 | Property tax | ok | unavailable | unavailable: property tax not available |\n| 2214900 | Public water/sewer | ok | unavailable | water unavailable; sewer unavailable |\n| 2214900 | Zoning | ok | unavailable | Stevens County zoning lookup unavailable |\n| 2214900 | Zoning rules | ok | unavailable | not requested: no zoning code returned \\(the browser skips this call too\\) |\n| 2214900 | Property tax | ok | unavailable | unavailable: property tax not available |\n| 2611300 | Public water/sewer | ok | unavailable | water unavailable; sewer unavailable |\n| 2611300 | Zoning | ok | unavailable | Stevens County zoning lookup unavailable |\n| 2611300 | Zoning rules | ok | unavailable | not requested: no zoning code returned \\(the browser skips this call too\\) |\n| 2611300 | Property tax | ok | unavailable | unavailable: property tax not available |\n| 8673053 | Public water/sewer | ok | unavailable | water unavailable; sewer unavailable |\n| 8673053 | Zoning | ok | unavailable | Stevens County zoning lookup unavailable |\n| 8673053 | Zoning rules | ok | unavailable | not requested: no zoning code returned \\(the browser skips this call too\\) |\n| 8673053 | Property tax | ok | unavailable | unavailable: property tax not available |\n| 2342700 | Public water/sewer | ok | unavailable | water unavailable; sewer unavailable |\n| 2342700 | Property tax | ok | unavailable | unavailable: property tax not available |\n| 5320900 | Public water/sewer | ok | unavailable | water unavailable; sewer unavailable |\n| 5320900 | Property tax | ok | unavailable | unavailable: property tax not available |\n| 5317201 | Public water/sewer | ok | unavailable | water unavailable; sewer unavailable |\n| 5317201 | Zoning | ok | unavailable | Stevens County zoning lookup unavailable |\n| 5317201 | Zoning rules | ok | unavailable | not requested: no zoning code returned \\(the browser skips this call too\\) |\n| 5317201 | Property tax | ok | unavailable | unavailable: property tax not available |\n\n",
-  "recoveredComment": "Recovered: no layer meets the alert threshold in run 2026-12-03T16:02:21.714Z. Closing this issue.\n\n- Run: https://github.com/cole793/AcresX/actions/runs/47144397831\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/stevens.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/stevens-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n\nAlso failing, below the alert threshold or waiting for a second run:\n\n- Public water/sewer: 1 of 12 (8974701)\n",
+  "title": "Validation: Stevens — 1 layer broken",
+  "body": "The scheduled county validation for Stevens, WA found broken layers (run 2026-12-04T21:37:54.666Z).\n\n- Run: https://github.com/cole793/AcresX/actions/runs/47429234950\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/stevens.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/stevens-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n\n## Broken layers\n\n| Layer | Parcels broken | Why it alerts | Parcel | Status | Detail |\n|---|---|---|---|---|---|\n| Wetlands | 4 of 12 | broken for 4 of 12 parcels in this run | 2371220 | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n|  |  |  | 2378200 | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry timeout after 6s |\n|  |  |  | 2611300 | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry timeout after 6s |\n|  |  |  | 8673053 | error | HTTP 502: Wetland data unavailable: USFWS NWI timeout after 8s; retry returned 503 |\n\nAlert rule: a layer alerts when it is broken (error or mismatch) for at least 3 parcels in one run, or when it meets the threshold (3 parcels, or any parcel for the parcel lookup) in two consecutive runs. This issue closes when no layer meets the threshold.\n\n## Changes since the previous run\n\nParcel x layer cells: newly broken 2, still broken 2, recovered 27, newly unavailable 0.\n\n### Newly broken\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 2378200 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry timeout after 6s |\n| 8673053 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI timeout after 8s; retry returned 503 |\n\n### Still broken\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 2371220 | Wetlands | error | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n| 2611300 | Wetlands | error | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry timeout after 6s |\n\n### Recovered\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 8974701 | Public water/sewer | mismatch | ok | publicUtilities.water: expected \"not\\_found\", got \"unavailable\"; publicUtilities.sewer: expected \"not\\_found\", got \"unavailable\" |\n| 8974701 | Zoning | mismatch | ok | zoning.code: expected \"RA-5\", got null |\n| 8974701 | Zoning rules | mismatch | ok | zoningRules.code: expected \"RA-5\", got null |\n| 8974701 | Assessment | mismatch | ok | assessment.propertyClass: expected \"99\", got null |\n| 0763202 | Zoning | mismatch | ok | zoning.code: expected \"R-1\", got null |\n| 0763202 | Zoning rules | mismatch | ok | zoningRules.code: expected \"R-1\", got null |\n| 0763202 | Assessment | error | ok | Stevens County Assessor timed out |\n| 0231200 | Zoning | mismatch | ok | zoning.code: expected \"R1\", got null |\n| 0231200 | Assessment | mismatch | ok | assessment.propertyClass: expected \"11\", got null |\n| 2371220 | Flood | mismatch | ok | flood.high: expected true, got false |\n| 2371220 | Zoning | mismatch | ok | zoning.code: expected \"RA-10\", got null |\n| 2371220 | Zoning rules | mismatch | ok | zoningRules.code: expected \"RA-10\", got null |\n| 2371220 | Assessment | error | ok | Stevens County Assessor timed out |\n| 2378200 | Assessment | error | ok | Stevens County Assessor timed out |\n| 2214900 | Assessment | error | ok | Stevens County Assessor timed out |\n| 2611300 | Assessment | error | ok | Stevens County Assessor timed out |\n| 8673053 | Flood | mismatch | ok | flood.high: expected true, got false |\n| 8673053 | Assessment | error | ok | Stevens County Assessor timed out |\n| 2342700 | Zoning | mismatch | ok | zoning.code: expected \"AR-10\", got null |\n| 2342700 | Zoning rules | mismatch | ok | zoningRules.code: expected \"AR-10\", got null |\n| 2342700 | Assessment | mismatch | ok | assessment.propertyClass: expected \"88\", got null |\n| 5320900 | Flood | mismatch | ok | flood.high: expected true, got false |\n| 5320900 | Zoning | mismatch | ok | zoning.code: expected \"RA-10\", got null |\n| 5320900 | Zoning rules | mismatch | ok | zoningRules.code: expected \"RA-10\", got null |\n| 5320900 | Assessment | mismatch | ok | assessment.propertyClass: expected \"88\", got null |\n| 5317201 | Wetlands | error | ok | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n| 5317201 | Assessment | error | ok | Stevens County Assessor timed out |\n\nResults are screening checks of the deployed site against county and state servers. Verify a failure in the results before changing code.\n",
+  "updateComment": "Still broken in run 2026-12-04T21:37:54.666Z: Wetlands 4 of 12.\n\n- Run: https://github.com/cole793/AcresX/actions/runs/47429234950\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/stevens.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/stevens-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n\n| Layer | Parcels broken | Why it alerts | Parcel | Status | Detail |\n|---|---|---|---|---|---|\n| Wetlands | 4 of 12 | broken for 4 of 12 parcels in this run | 2371220 | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n|  |  |  | 2378200 | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry timeout after 6s |\n|  |  |  | 2611300 | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry timeout after 6s |\n|  |  |  | 8673053 | error | HTTP 502: Wetland data unavailable: USFWS NWI timeout after 8s; retry returned 503 |\n\n## Changes since the previous run\n\nParcel x layer cells: newly broken 2, still broken 2, recovered 27, newly unavailable 0.\n\n### Newly broken\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 2378200 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry timeout after 6s |\n| 8673053 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI timeout after 8s; retry returned 503 |\n\n### Still broken\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 2371220 | Wetlands | error | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n| 2611300 | Wetlands | error | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry timeout after 6s |\n\n### Recovered\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 8974701 | Public water/sewer | mismatch | ok | publicUtilities.water: expected \"not\\_found\", got \"unavailable\"; publicUtilities.sewer: expected \"not\\_found\", got \"unavailable\" |\n| 8974701 | Zoning | mismatch | ok | zoning.code: expected \"RA-5\", got null |\n| 8974701 | Zoning rules | mismatch | ok | zoningRules.code: expected \"RA-5\", got null |\n| 8974701 | Assessment | mismatch | ok | assessment.propertyClass: expected \"99\", got null |\n| 0763202 | Zoning | mismatch | ok | zoning.code: expected \"R-1\", got null |\n| 0763202 | Zoning rules | mismatch | ok | zoningRules.code: expected \"R-1\", got null |\n| 0763202 | Assessment | error | ok | Stevens County Assessor timed out |\n| 0231200 | Zoning | mismatch | ok | zoning.code: expected \"R1\", got null |\n| 0231200 | Assessment | mismatch | ok | assessment.propertyClass: expected \"11\", got null |\n| 2371220 | Flood | mismatch | ok | flood.high: expected true, got false |\n| 2371220 | Zoning | mismatch | ok | zoning.code: expected \"RA-10\", got null |\n| 2371220 | Zoning rules | mismatch | ok | zoningRules.code: expected \"RA-10\", got null |\n| 2371220 | Assessment | error | ok | Stevens County Assessor timed out |\n| 2378200 | Assessment | error | ok | Stevens County Assessor timed out |\n| 2214900 | Assessment | error | ok | Stevens County Assessor timed out |\n| 2611300 | Assessment | error | ok | Stevens County Assessor timed out |\n| 8673053 | Flood | mismatch | ok | flood.high: expected true, got false |\n| 8673053 | Assessment | error | ok | Stevens County Assessor timed out |\n| 2342700 | Zoning | mismatch | ok | zoning.code: expected \"AR-10\", got null |\n| 2342700 | Zoning rules | mismatch | ok | zoningRules.code: expected \"AR-10\", got null |\n| 2342700 | Assessment | mismatch | ok | assessment.propertyClass: expected \"88\", got null |\n| 5320900 | Flood | mismatch | ok | flood.high: expected true, got false |\n| 5320900 | Zoning | mismatch | ok | zoning.code: expected \"RA-10\", got null |\n| 5320900 | Zoning rules | mismatch | ok | zoningRules.code: expected \"RA-10\", got null |\n| 5320900 | Assessment | mismatch | ok | assessment.propertyClass: expected \"88\", got null |\n| 5317201 | Wetlands | error | ok | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n| 5317201 | Assessment | error | ok | Stevens County Assessor timed out |\n\n",
+  "recoveredComment": "Recovered: no layer meets the alert threshold in run 2026-12-04T21:37:54.666Z. Closing this issue.\n\n- Run: https://github.com/cole793/AcresX/actions/runs/47429234950\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/stevens.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/stevens-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n",
   "decision": {
     "alerting": true,
     "aboveThreshold": true,
     "alertLayers": [
       {
-        "layer": "flood",
-        "label": "Flood",
-        "count": 3,
-        "total": 12,
-        "previousCount": 0,
-        "parcels": [
-          {
-            "parcelId": "2371220",
-            "status": "mismatch",
-            "detail": "flood.high: expected true, got false"
-          },
-          {
-            "parcelId": "8673053",
-            "status": "mismatch",
-            "detail": "flood.high: expected true, got false"
-          },
-          {
-            "parcelId": "5320900",
-            "status": "mismatch",
-            "detail": "flood.high: expected true, got false"
-          }
-        ],
-        "reason": "broken for 3 of 12 parcels in this run"
-      },
-      {
         "layer": "wetlands",
         "label": "Wetlands",
-        "count": 3,
+        "count": 4,
         "total": 12,
-        "previousCount": 0,
+        "previousCount": 3,
         "parcels": [
           {
             "parcelId": "2371220",
             "status": "error",
             "detail": "HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503"
-          },
-          {
-            "parcelId": "2611300",
-            "status": "error",
-            "detail": "HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503"
-          },
-          {
-            "parcelId": "5317201",
-            "status": "error",
-            "detail": "HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503"
-          }
-        ],
-        "reason": "broken for 3 of 12 parcels in this run"
-      },
-      {
-        "layer": "zoning",
-        "label": "Zoning",
-        "count": 6,
-        "total": 12,
-        "previousCount": 0,
-        "parcels": [
-          {
-            "parcelId": "8974701",
-            "status": "mismatch",
-            "detail": "zoning.code: expected \"RA-5\", got null"
-          },
-          {
-            "parcelId": "0763202",
-            "status": "mismatch",
-            "detail": "zoning.code: expected \"R-1\", got null"
-          },
-          {
-            "parcelId": "0231200",
-            "status": "mismatch",
-            "detail": "zoning.code: expected \"R1\", got null"
-          },
-          {
-            "parcelId": "2371220",
-            "status": "mismatch",
-            "detail": "zoning.code: expected \"RA-10\", got null"
-          },
-          {
-            "parcelId": "2342700",
-            "status": "mismatch",
-            "detail": "zoning.code: expected \"AR-10\", got null"
-          },
-          {
-            "parcelId": "5320900",
-            "status": "mismatch",
-            "detail": "zoning.code: expected \"RA-10\", got null"
-          }
-        ],
-        "reason": "broken for 6 of 12 parcels in this run"
-      },
-      {
-        "layer": "zoningRules",
-        "label": "Zoning rules",
-        "count": 5,
-        "total": 12,
-        "previousCount": 0,
-        "parcels": [
-          {
-            "parcelId": "8974701",
-            "status": "mismatch",
-            "detail": "zoningRules.code: expected \"RA-5\", got null"
-          },
-          {
-            "parcelId": "0763202",
-            "status": "mismatch",
-            "detail": "zoningRules.code: expected \"R-1\", got null"
-          },
-          {
-            "parcelId": "2371220",
-            "status": "mismatch",
-            "detail": "zoningRules.code: expected \"RA-10\", got null"
-          },
-          {
-            "parcelId": "2342700",
-            "status": "mismatch",
-            "detail": "zoningRules.code: expected \"AR-10\", got null"
-          },
-          {
-            "parcelId": "5320900",
-            "status": "mismatch",
-            "detail": "zoningRules.code: expected \"RA-10\", got null"
-          }
-        ],
-        "reason": "broken for 5 of 12 parcels in this run"
-      },
-      {
-        "layer": "assessment",
-        "label": "Assessment",
-        "count": 11,
-        "total": 12,
-        "previousCount": 0,
-        "parcels": [
-          {
-            "parcelId": "8974701",
-            "status": "mismatch",
-            "detail": "assessment.propertyClass: expected \"99\", got null"
-          },
-          {
-            "parcelId": "0763202",
-            "status": "error",
-            "detail": "Stevens County Assessor timed out"
-          },
-          {
-            "parcelId": "0231200",
-            "status": "mismatch",
-            "detail": "assessment.propertyClass: expected \"11\", got null"
-          },
-          {
-            "parcelId": "2371220",
-            "status": "error",
-            "detail": "Stevens County Assessor timed out"
           },
           {
             "parcelId": "2378200",
             "status": "error",
-            "detail": "Stevens County Assessor timed out"
-          },
-          {
-            "parcelId": "2214900",
-            "status": "error",
-            "detail": "Stevens County Assessor timed out"
+            "detail": "HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry timeout after 6s"
           },
           {
             "parcelId": "2611300",
             "status": "error",
-            "detail": "Stevens County Assessor timed out"
+            "detail": "HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry timeout after 6s"
           },
           {
             "parcelId": "8673053",
             "status": "error",
-            "detail": "Stevens County Assessor timed out"
-          },
-          {
-            "parcelId": "2342700",
-            "status": "mismatch",
-            "detail": "assessment.propertyClass: expected \"88\", got null"
-          },
-          {
-            "parcelId": "5320900",
-            "status": "mismatch",
-            "detail": "assessment.propertyClass: expected \"88\", got null"
-          },
-          {
-            "parcelId": "5317201",
-            "status": "error",
-            "detail": "Stevens County Assessor timed out"
+            "detail": "HTTP 502: Wetland data unavailable: USFWS NWI timeout after 8s; retry returned 503"
           }
         ],
-        "reason": "broken for 11 of 12 parcels in this run"
+        "reason": "broken for 4 of 12 parcels in this run"
       }
     ],
     "watchLayers": [],
-    "belowThreshold": [
-      {
-        "layer": "publicUtilities",
-        "label": "Public water/sewer",
-        "count": 1,
-        "total": 12,
-        "previousCount": 0,
-        "parcels": [
-          {
-            "parcelId": "8974701",
-            "status": "mismatch",
-            "detail": "publicUtilities.water: expected \"not_found\", got \"unavailable\"; publicUtilities.sewer: expected \"not_found\", got \"unavailable\""
-          }
-        ]
-      }
-    ],
+    "belowThreshold": [],
     "minParcels": 3,
     "comparable": true,
     "reason": null
@@ -229,422 +54,227 @@
     "reason": null,
     "newlyBroken": [
       {
+        "parcelId": "2378200",
+        "layer": "wetlands",
+        "was": "ok",
+        "now": "error",
+        "detail": "HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry timeout after 6s"
+      },
+      {
+        "parcelId": "8673053",
+        "layer": "wetlands",
+        "was": "ok",
+        "now": "error",
+        "detail": "HTTP 502: Wetland data unavailable: USFWS NWI timeout after 8s; retry returned 503"
+      }
+    ],
+    "stillBroken": [
+      {
+        "parcelId": "2371220",
+        "layer": "wetlands",
+        "was": "error",
+        "now": "error",
+        "detail": "HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503"
+      },
+      {
+        "parcelId": "2611300",
+        "layer": "wetlands",
+        "was": "error",
+        "now": "error",
+        "detail": "HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry timeout after 6s"
+      }
+    ],
+    "recovered": [
+      {
         "parcelId": "8974701",
         "layer": "publicUtilities",
-        "was": "ok",
-        "now": "mismatch",
+        "was": "mismatch",
+        "now": "ok",
         "detail": "publicUtilities.water: expected \"not_found\", got \"unavailable\"; publicUtilities.sewer: expected \"not_found\", got \"unavailable\""
       },
       {
         "parcelId": "8974701",
         "layer": "zoning",
-        "was": "ok",
-        "now": "mismatch",
+        "was": "mismatch",
+        "now": "ok",
         "detail": "zoning.code: expected \"RA-5\", got null"
       },
       {
         "parcelId": "8974701",
         "layer": "zoningRules",
-        "was": "ok",
-        "now": "mismatch",
+        "was": "mismatch",
+        "now": "ok",
         "detail": "zoningRules.code: expected \"RA-5\", got null"
       },
       {
         "parcelId": "8974701",
         "layer": "assessment",
-        "was": "ok",
-        "now": "mismatch",
+        "was": "mismatch",
+        "now": "ok",
         "detail": "assessment.propertyClass: expected \"99\", got null"
       },
       {
         "parcelId": "0763202",
         "layer": "zoning",
-        "was": "ok",
-        "now": "mismatch",
+        "was": "mismatch",
+        "now": "ok",
         "detail": "zoning.code: expected \"R-1\", got null"
       },
       {
         "parcelId": "0763202",
         "layer": "zoningRules",
-        "was": "ok",
-        "now": "mismatch",
+        "was": "mismatch",
+        "now": "ok",
         "detail": "zoningRules.code: expected \"R-1\", got null"
       },
       {
         "parcelId": "0763202",
         "layer": "assessment",
-        "was": "ok",
-        "now": "error",
+        "was": "error",
+        "now": "ok",
         "detail": "Stevens County Assessor timed out"
       },
       {
         "parcelId": "0231200",
         "layer": "zoning",
-        "was": "ok",
-        "now": "mismatch",
+        "was": "mismatch",
+        "now": "ok",
         "detail": "zoning.code: expected \"R1\", got null"
       },
       {
         "parcelId": "0231200",
         "layer": "assessment",
-        "was": "ok",
-        "now": "mismatch",
+        "was": "mismatch",
+        "now": "ok",
         "detail": "assessment.propertyClass: expected \"11\", got null"
       },
       {
         "parcelId": "2371220",
         "layer": "flood",
-        "was": "ok",
-        "now": "mismatch",
+        "was": "mismatch",
+        "now": "ok",
         "detail": "flood.high: expected true, got false"
       },
       {
         "parcelId": "2371220",
-        "layer": "wetlands",
-        "was": "ok",
-        "now": "error",
-        "detail": "HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503"
-      },
-      {
-        "parcelId": "2371220",
         "layer": "zoning",
-        "was": "ok",
-        "now": "mismatch",
+        "was": "mismatch",
+        "now": "ok",
         "detail": "zoning.code: expected \"RA-10\", got null"
       },
       {
         "parcelId": "2371220",
         "layer": "zoningRules",
-        "was": "ok",
-        "now": "mismatch",
+        "was": "mismatch",
+        "now": "ok",
         "detail": "zoningRules.code: expected \"RA-10\", got null"
       },
       {
         "parcelId": "2371220",
         "layer": "assessment",
-        "was": "ok",
-        "now": "error",
+        "was": "error",
+        "now": "ok",
         "detail": "Stevens County Assessor timed out"
       },
       {
         "parcelId": "2378200",
         "layer": "assessment",
-        "was": "ok",
-        "now": "error",
+        "was": "error",
+        "now": "ok",
         "detail": "Stevens County Assessor timed out"
       },
       {
         "parcelId": "2214900",
         "layer": "assessment",
-        "was": "ok",
-        "now": "error",
+        "was": "error",
+        "now": "ok",
         "detail": "Stevens County Assessor timed out"
       },
       {
         "parcelId": "2611300",
-        "layer": "wetlands",
-        "was": "ok",
-        "now": "error",
-        "detail": "HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503"
-      },
-      {
-        "parcelId": "2611300",
         "layer": "assessment",
-        "was": "ok",
-        "now": "error",
+        "was": "error",
+        "now": "ok",
         "detail": "Stevens County Assessor timed out"
       },
       {
         "parcelId": "8673053",
         "layer": "flood",
-        "was": "ok",
-        "now": "mismatch",
+        "was": "mismatch",
+        "now": "ok",
         "detail": "flood.high: expected true, got false"
       },
       {
         "parcelId": "8673053",
         "layer": "assessment",
-        "was": "ok",
-        "now": "error",
+        "was": "error",
+        "now": "ok",
         "detail": "Stevens County Assessor timed out"
       },
       {
         "parcelId": "2342700",
         "layer": "zoning",
-        "was": "ok",
-        "now": "mismatch",
+        "was": "mismatch",
+        "now": "ok",
         "detail": "zoning.code: expected \"AR-10\", got null"
       },
       {
         "parcelId": "2342700",
         "layer": "zoningRules",
-        "was": "ok",
-        "now": "mismatch",
+        "was": "mismatch",
+        "now": "ok",
         "detail": "zoningRules.code: expected \"AR-10\", got null"
       },
       {
         "parcelId": "2342700",
         "layer": "assessment",
-        "was": "ok",
-        "now": "mismatch",
+        "was": "mismatch",
+        "now": "ok",
         "detail": "assessment.propertyClass: expected \"88\", got null"
       },
       {
         "parcelId": "5320900",
         "layer": "flood",
-        "was": "ok",
-        "now": "mismatch",
+        "was": "mismatch",
+        "now": "ok",
         "detail": "flood.high: expected true, got false"
       },
       {
         "parcelId": "5320900",
         "layer": "zoning",
-        "was": "ok",
-        "now": "mismatch",
+        "was": "mismatch",
+        "now": "ok",
         "detail": "zoning.code: expected \"RA-10\", got null"
       },
       {
         "parcelId": "5320900",
         "layer": "zoningRules",
-        "was": "ok",
-        "now": "mismatch",
+        "was": "mismatch",
+        "now": "ok",
         "detail": "zoningRules.code: expected \"RA-10\", got null"
       },
       {
         "parcelId": "5320900",
         "layer": "assessment",
-        "was": "ok",
-        "now": "mismatch",
+        "was": "mismatch",
+        "now": "ok",
         "detail": "assessment.propertyClass: expected \"88\", got null"
       },
       {
         "parcelId": "5317201",
         "layer": "wetlands",
-        "was": "ok",
-        "now": "error",
+        "was": "error",
+        "now": "ok",
         "detail": "HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503"
       },
       {
         "parcelId": "5317201",
         "layer": "assessment",
-        "was": "ok",
-        "now": "error",
+        "was": "error",
+        "now": "ok",
         "detail": "Stevens County Assessor timed out"
       }
     ],
-    "stillBroken": [],
-    "recovered": [],
-    "newlyUnavailable": [
-      {
-        "parcelId": "0763202",
-        "layer": "publicUtilities",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "water likely (Stevens Co Pud - Suncrest); sewer unavailable"
-      },
-      {
-        "parcelId": "0763202",
-        "layer": "tax",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "unavailable: property tax not available"
-      },
-      {
-        "parcelId": "0231200",
-        "layer": "publicUtilities",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "water likely (Chewelah Water Dept South); sewer unavailable"
-      },
-      {
-        "parcelId": "0231200",
-        "layer": "tax",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "unavailable: property tax not available"
-      },
-      {
-        "parcelId": "2371220",
-        "layer": "publicUtilities",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "water unavailable; sewer unavailable"
-      },
-      {
-        "parcelId": "2371220",
-        "layer": "tax",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "unavailable: property tax not available"
-      },
-      {
-        "parcelId": "2378200",
-        "layer": "publicUtilities",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "water unavailable; sewer unavailable"
-      },
-      {
-        "parcelId": "2378200",
-        "layer": "zoning",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "Stevens County zoning lookup unavailable"
-      },
-      {
-        "parcelId": "2378200",
-        "layer": "zoningRules",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "not requested: no zoning code returned (the browser skips this call too)"
-      },
-      {
-        "parcelId": "2378200",
-        "layer": "tax",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "unavailable: property tax not available"
-      },
-      {
-        "parcelId": "2214900",
-        "layer": "publicUtilities",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "water unavailable; sewer unavailable"
-      },
-      {
-        "parcelId": "2214900",
-        "layer": "zoning",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "Stevens County zoning lookup unavailable"
-      },
-      {
-        "parcelId": "2214900",
-        "layer": "zoningRules",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "not requested: no zoning code returned (the browser skips this call too)"
-      },
-      {
-        "parcelId": "2214900",
-        "layer": "tax",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "unavailable: property tax not available"
-      },
-      {
-        "parcelId": "2611300",
-        "layer": "publicUtilities",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "water unavailable; sewer unavailable"
-      },
-      {
-        "parcelId": "2611300",
-        "layer": "zoning",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "Stevens County zoning lookup unavailable"
-      },
-      {
-        "parcelId": "2611300",
-        "layer": "zoningRules",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "not requested: no zoning code returned (the browser skips this call too)"
-      },
-      {
-        "parcelId": "2611300",
-        "layer": "tax",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "unavailable: property tax not available"
-      },
-      {
-        "parcelId": "8673053",
-        "layer": "publicUtilities",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "water unavailable; sewer unavailable"
-      },
-      {
-        "parcelId": "8673053",
-        "layer": "zoning",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "Stevens County zoning lookup unavailable"
-      },
-      {
-        "parcelId": "8673053",
-        "layer": "zoningRules",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "not requested: no zoning code returned (the browser skips this call too)"
-      },
-      {
-        "parcelId": "8673053",
-        "layer": "tax",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "unavailable: property tax not available"
-      },
-      {
-        "parcelId": "2342700",
-        "layer": "publicUtilities",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "water unavailable; sewer unavailable"
-      },
-      {
-        "parcelId": "2342700",
-        "layer": "tax",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "unavailable: property tax not available"
-      },
-      {
-        "parcelId": "5320900",
-        "layer": "publicUtilities",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "water unavailable; sewer unavailable"
-      },
-      {
-        "parcelId": "5320900",
-        "layer": "tax",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "unavailable: property tax not available"
-      },
-      {
-        "parcelId": "5317201",
-        "layer": "publicUtilities",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "water unavailable; sewer unavailable"
-      },
-      {
-        "parcelId": "5317201",
-        "layer": "zoning",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "Stevens County zoning lookup unavailable"
-      },
-      {
-        "parcelId": "5317201",
-        "layer": "zoningRules",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "not requested: no zoning code returned (the browser skips this call too)"
-      },
-      {
-        "parcelId": "5317201",
-        "layer": "tax",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "unavailable: property tax not available"
-      }
-    ]
+    "newlyUnavailable": []
   }
 }
