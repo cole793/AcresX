@@ -1,13 +1,13 @@
 {
-  "runId": "47570519770",
+  "runId": "47703294095",
   "county": "Kootenai",
   "alerting": false,
   "aboveThreshold": false,
-  "changed": true,
+  "changed": false,
   "title": "Validation: Kootenai — 0 layers broken",
-  "body": "The scheduled county validation for Kootenai, ID found broken layers (run 2026-12-05T21:19:49.147Z).\n\n- Run: https://github.com/cole793/AcresX/actions/runs/47570519770\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n\n## Broken layers\n\n| Layer | Parcels broken | Why it alerts | Parcel | Status | Detail |\n|---|---|---|---|---|---|\n\nAlert rule: a layer alerts when it is broken (error or mismatch) for at least 3 parcels in one run, or when it meets the threshold (3 parcels, or any parcel for the parcel lookup) in two consecutive runs. This issue closes when no layer meets the threshold.\n\n## Changes since the previous run\n\nParcel x layer cells: newly broken 0, still broken 0, recovered 2, newly unavailable 1.\n\n### Recovered\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 48N03W312100 | Flood | error | ok | HTTP 502: Flood data unavailable: FEMA NFHL returned 525; retry timeout after 6s; Esri USA Flood Hazard Areas returned 404 |\n| C72150040140 | Wetlands | error | ok | HTTP 502: Wetland data unavailable: USFWS NWI timeout after 8s; retry returned 503 |\n\n### Newly unavailable\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 015270010070 | Public water/sewer | ok | unavailable | water unavailable; sewer unavailable |\n\nResults are screening checks of the deployed site against county and state servers. Verify a failure in the results before changing code.\n",
-  "updateComment": "Still broken in run 2026-12-05T21:19:49.147Z: none alerting.\n\n- Run: https://github.com/cole793/AcresX/actions/runs/47570519770\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n\n| Layer | Parcels broken | Why it alerts | Parcel | Status | Detail |\n|---|---|---|---|---|---|\n\n## Changes since the previous run\n\nParcel x layer cells: newly broken 0, still broken 0, recovered 2, newly unavailable 1.\n\n### Recovered\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 48N03W312100 | Flood | error | ok | HTTP 502: Flood data unavailable: FEMA NFHL returned 525; retry timeout after 6s; Esri USA Flood Hazard Areas returned 404 |\n| C72150040140 | Wetlands | error | ok | HTTP 502: Wetland data unavailable: USFWS NWI timeout after 8s; retry returned 503 |\n\n### Newly unavailable\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 015270010070 | Public water/sewer | ok | unavailable | water unavailable; sewer unavailable |\n\n",
-  "recoveredComment": "Recovered: no layer meets the alert threshold in run 2026-12-05T21:19:49.147Z. Closing this issue.\n\n- Run: https://github.com/cole793/AcresX/actions/runs/47570519770\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n",
+  "body": "The scheduled county validation for Kootenai, ID found broken layers (run 2026-12-06T21:20:54.815Z).\n\n- Run: https://github.com/cole793/AcresX/actions/runs/47703294095\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n\n## Broken layers\n\n| Layer | Parcels broken | Why it alerts | Parcel | Status | Detail |\n|---|---|---|---|---|---|\n\nAlert rule: a layer alerts when it is broken (error or mismatch) for at least 3 parcels in one run, or when it meets the threshold (3 parcels, or any parcel for the parcel lookup) in two consecutive runs. This issue closes when no layer meets the threshold.\n\n## Changes since the previous run\n\nParcel x layer cells: newly broken 0, still broken 0, recovered 0, newly unavailable 0.\n\nResults are screening checks of the deployed site against county and state servers. Verify a failure in the results before changing code.\n",
+  "updateComment": "Still broken in run 2026-12-06T21:20:54.815Z: none alerting.\n\n- Run: https://github.com/cole793/AcresX/actions/runs/47703294095\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n\n| Layer | Parcels broken | Why it alerts | Parcel | Status | Detail |\n|---|---|---|---|---|---|\n\n## Changes since the previous run\n\nParcel x layer cells: newly broken 0, still broken 0, recovered 0, newly unavailable 0.\n\n",
+  "recoveredComment": "Recovered: no layer meets the alert threshold in run 2026-12-06T21:20:54.815Z. Closing this issue.\n\n- Run: https://github.com/cole793/AcresX/actions/runs/47703294095\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/kootenai-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n",
   "decision": {
     "alerting": false,
     "aboveThreshold": false,
@@ -23,30 +23,7 @@
     "reason": null,
     "newlyBroken": [],
     "stillBroken": [],
-    "recovered": [
-      {
-        "parcelId": "48N03W312100",
-        "layer": "flood",
-        "was": "error",
-        "now": "ok",
-        "detail": "HTTP 502: Flood data unavailable: FEMA NFHL returned 525; retry timeout after 6s; Esri USA Flood Hazard Areas returned 404"
-      },
-      {
-        "parcelId": "C72150040140",
-        "layer": "wetlands",
-        "was": "error",
-        "now": "ok",
-        "detail": "HTTP 502: Wetland data unavailable: USFWS NWI timeout after 8s; retry returned 503"
-      }
-    ],
-    "newlyUnavailable": [
-      {
-        "parcelId": "015270010070",
-        "layer": "publicUtilities",
-        "was": "ok",
-        "now": "unavailable",
-        "detail": "water unavailable; sewer unavailable"
-      }
-    ]
+    "recovered": [],
+    "newlyUnavailable": []
   }
 }
