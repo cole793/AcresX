@@ -2,6 +2,44 @@
 
 Verified facts, decisions and gotchas, each with its source. Newest first.
 
+## 2026-12-08: Spokane `improved` NULL is current-use land; `vacant_land_flag` resolves it
+
+Builder, branch `claude/spokane-improved-status`. One attribute pull of
+ISDSDE/LandCapacityAnalysis/MapServer/0 (1 metadata + 108 pages to gismo.spokanecounty.org,
+through the pipeline host guard; 214,844 rows, 214,840 PIDs), then offline analysis against the
+2026-12-04 local store.
+
+- **Root cause.** `attributeRow` set `improved` only from the improvement value, which
+  `mapSpokaneAssessorRecord` computes as `assessed_amt - land_value` and leaves null when the land
+  is in a current-use or forest program (the assessed total is current-use land + structures and
+  cannot be split). Of the 12,261 candidate parcels >= 1 ac with NULL: 12,234 `currentUse`
+  classified (`prop_use_code` 83: 8,513, 88: 3,651, 94: 70, 91: 26 reduced, 17: 1), 14 reduced
+  land value, 13 other. Not an id-format or join problem: every row was matched.
+- **Layer fields** (from the layer's `?f=json`): `vacant_land_flag`, `bldg_only_flag`,
+  `res_com_flag` (String) exist besides the fields already read. No year-built, building count
+  or improvement value field.
+  - `vacant_land_flag` (all rows): N 179,862, Y 34,975, null 7 (placeholder PIDs: UNKNOWN x3,
+    35091.UNKN, 35133.ERROR, 58221.PVRD, 24073.5001).
+  - Against the improvement-value rule where it answers (202,383 rows): N with improved 175,700,
+    Y with vacant 26,683, **0 disagreements**. Parcels >= 1 ac: 27,012 / 10,007, 0 disagreements.
+  - On the NULL parcels >= 1 ac: Y 8,106, N 4,155: every one resolved.
+  - `bldg_only_flag` is N on every row >= 1 ac (Y on 3 rows county-wide); `res_com_flag` R/C is a
+    class, not a building signal (R rows are both vacant and improved). Neither is used.
+- **Rule** (`pipeline/counties/spokane.mjs` `improvedOf`): improvement value when it answers;
+  else `vacant_land_flag` Y -> 0, N -> 1; else NULL. Never vacant without a field saying so.
+  The flag is requested by the index pull only (`ATTRIBUTE_FIELDS`), not by
+  `/api/property-assessment`.
+- **Expected change** (offline rule over every candidate, store outlines and city limits; PAD-US
+  was not in the store, so public-land exclusions are not applied and counts run ~1% high):
+  rural_acreage NULL -> vacant 8,068, rural_acreage NULL -> rural_improved 4,149, city_acreage
+  NULL -> 0: 39, -> 1: 7; 127 small current-use lots newly included as `rural_vacant_small`;
+  3 NULL left (placeholder rows). The D1 index has 12,255 NULL; expect about 8,100 to become
+  vacant (listed by Explore) and 4,150 improved.
+- **Re-run.** `sourceHash` adds `improved` + `improvedSource` only for flag-resolved rows, so the
+  next incremental run plans `score:source_changed` for those ~12,260 parcels and `score:new`
+  for the ~127 new ones; every other parcel keeps its hash and is skipped. At the last run's
+  ~3,000 parcels/hour that is about 4 h of scoring; the push writes only the changed rows.
+
 ## 2026-11-25: Free statewide data and expansion ranking (research agent, live queries)
 
 The detailed tables were lost in a container reset; this is the agent's verified summary.

@@ -204,7 +204,8 @@ test('queries the store cannot answer faithfully go live and are counted with a 
   for (const [params, reason, layer] of cases) {
     const live = stubService({ expect: [1] });
     const stats = newStoreStats();
-    const fetch = storeFetch(store, live, { stats });
+    // A fixed clock inside the store copy's 7-day TTL (filled 2026-12-01), so the only reason is the case's own.
+    const fetch = storeFetch(store, live, { stats, now: () => Date.parse('2026-12-02T00:00:00Z') });
     const counter = newCounter();
     await requestScope.run(counter, () => fetch(queryUrl(layer, params)));
     assert.equal(live.calls.length, 1, `${reason}: sent live`);
@@ -215,7 +216,7 @@ test('queries the store cannot answer faithfully go live and are counted with a 
   }
   // A layer the store does not hold is simply live, not a fallthrough.
   const live = stubService(); const stats = newStoreStats();
-  await storeFetch(store, live, { stats })(queryUrl('https://other.example.gov/arcgis/rest/services/A/MapServer/0', { f: 'json', where: '1=1' }));
+  await storeFetch(store, live, { stats, now: () => Date.parse('2026-12-02T00:00:00Z') })(queryUrl('https://other.example.gov/arcgis/rest/services/A/MapServer/0', { f: 'json', where: '1=1' }));
   assert.equal(live.calls.length, 1);
   assert.equal(stats.fallthrough, 0);
 });

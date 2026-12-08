@@ -102,6 +102,15 @@ Rules:
   `existingStructure`). MT also has `PropType` "Vacant Land"/"Improved Property"
   (`src/states/montana/assessment.js:19`). Unknown improvement value: `improved = NULL`; such
   parcels are included only by the acreage test.
+  - **Spokane fallback (2026-12-08):** land in a current-use or forest program (`prop_use_code`
+    83, 88, 94, 95, or assessed below market land) has no improvement value (the assessed total
+    cannot be split), which left about 12,255 indexed parcels NULL. For those the pipeline reads
+    the assessor's `vacant_land_flag` on the same LandCapacityAnalysis/0 row: `Y` -> 0, `N` -> 1,
+    anything else stays NULL (`pipeline/counties/spokane.mjs` `improvedOf`). The flag agrees
+    with the improvement value on all 202,383 rows where both answer. `improvedSource` on the
+    row names the signal; `sourceHash` adds `improved` and `improvedSource` only when the
+    source is not the improvement value, so only the flag-resolved parcels are rescored once
+    (details in `handoff/findings.md`, 2026-12-08).
 - Owner names are never read for the rule, never stored and never displayed (policy 2026-11-18;
   `CLAUDE.md`). Public land is detected from PAD-US and tax status, not owner name. If the reader
   finds owner-name matching is needed for accuracy ("UNITED STATES", "STATE OF"), it may be used
