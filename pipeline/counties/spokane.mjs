@@ -3,8 +3,9 @@
 //
 //   attributes  ISDSDE/LandCapacityAnalysis/MapServer/0 (the fast assessor layer, ~0.3 s per
 //               query): PID_NUM, prop_use_code (WA DOR land use code), exmp_code, acreage, values.
-//               The named fields of src/counties/spokane-assessor.js SPOKANE_ASSESSOR_FIELDS; the
-//               layer has no owner, taxpayer or mailing field at all.
+//               The named fields of src/counties/spokane-assessor.js SPOKANE_ASSESSOR_FIELDS plus
+//               vacant_land_flag (the index's improved fallback, below); the layer has no owner,
+//               taxpayer or mailing field at all.
 //   outlines    Assessor/Parcels/MapServer/0, the layer the live parcel search reads
 //               (src/counties/spokane-parcels.js), with its named fields and outSR 4326, by PID.
 //   city limits SCOUT/PermittingLookup/MapServer/0 "Jurisdictions" (src/counties/spokane-cities.js):
@@ -38,7 +39,8 @@ export const SOURCES = Object.freeze({
   attributes: SPOKANE_ASSESSOR, outlines: SPOKANE_PARCEL_LAYER, cityLimits: SPOKANE_JURISDICTIONS, publicLand: PADUS_EASEMENTS
 });
 // No owner_*, taxpayer_* or mailing field is ever requested (assert in test/index-pipeline.test.js).
-export const ATTRIBUTE_FIELDS = SPOKANE_ASSESSOR_FIELDS;
+// vacant_land_flag is read by the index only (attributeRow), not by /api/property-assessment.
+export const ATTRIBUTE_FIELDS = `${SPOKANE_ASSESSOR_FIELDS},vacant_land_flag`;
 export const OUTLINE_FIELDS = SPOKANE_PARCEL_FIELDS;
 export { PADUS_FEE_FIELDS } from '../public-land.mjs';
 const OUTLINE_BATCH = 100;
@@ -101,19 +103,36 @@ export function codeExclusion(row) {
 }
 export const publicHint = row => PUBLIC_EXEMPTION_HINTS.includes(str(row.exmpCode).toUpperCase());
 
-// Layer attributes -> the row the rule and the index read. improved: assessor improvement value
-// > 0 (the report's "Assessor lists improvements" test, public/coverage-trust.js existingStructure,
-// on the /api/property-assessment record mapSpokaneAssessorRecord builds); null when the values
-// cannot be split (current-use land) or are missing.
+// Layer attributes -> the row the rule and the index read. improved, first signal that answers:
+//   1. improvement_value: assessor improvement value > 0 (the report's "Assessor lists
+//      improvements" test, public/coverage-trust.js existingStructure, on the
+//      /api/property-assessment record mapSpokaneAssessorRecord builds). Null when the values
+//      cannot be split: land in a current-use or forest program (prop_use_code 83, 88, 94, 95, or
+//      assessed below market land) or no values.
+//   2. vacant_land_flag: the assessor's own flag on the same row, 'Y' vacant (0), 'N' not vacant
+//      (1). Agrees with signal 1 on every parcel where both answer (all 202,383 rows on
+//      2026-12-08: 175,700 N/improved, 26,683 Y/vacant, 0 disagreements); it is what resolves the
+//      current-use parcels, whose improvement value is unknown (handoff/findings.md 2026-12-08).
+//   3. otherwise null (unknown). Any other flag value (blank, null) is never read as vacant.
+// improvedSource names the signal used (null when none); sourceHash reads it so a parcel whose
+// improved comes from the flag is rescored when the flag changes.
+export const VACANT_LAND_FLAG = Object.freeze({ Y: 0, N: 1 });
+export function improvedOf(attrs = {}, assessment = mapSpokaneAssessorRecord(attrs)) {
+  const imp = assessment.improvementValue;
+  if (imp != null && Number.isFinite(Number(imp))) return { improved: Number(imp) > 0 ? 1 : 0, improvedSource: 'improvement_value' };
+  const flag = str(attrs.vacant_land_flag).toUpperCase();
+  if (Object.prototype.hasOwnProperty.call(VACANT_LAND_FLAG, flag)) return { improved: VACANT_LAND_FLAG[flag], improvedSource: 'vacant_land_flag' };
+  return { improved: null, improvedSource: null };
+}
+
 export function attributeRow(attrs = {}) {
   const assessment = mapSpokaneAssessorRecord(attrs);
-  const imp = assessment.improvementValue;
   return {
     pid: str(attrs.PID_NUM),
     acreage: Number.isFinite(Number(attrs.acreage)) && attrs.acreage !== null ? Number(attrs.acreage) : null,
     propUseCode: useCode(attrs.prop_use_code) || null,
     exmpCode: str(attrs.exmp_code) || null,
-    improved: imp == null || !Number.isFinite(Number(imp)) ? null : Number(imp) > 0 ? 1 : 0,
+    ...improvedOf(attrs, assessment),
     assessment
   };
 }

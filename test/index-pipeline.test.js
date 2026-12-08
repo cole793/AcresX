@@ -16,7 +16,9 @@ import { preparePolygons, parcelSamples, pointInIndexed, sharesByKey } from '../
 import { pointInRings, coverageShares, ringsFromGeometry } from '../src/shared/polygon-coverage.js';
 import { openIndexDb } from '../pipeline/db.mjs';
 import { runIndex, plan, parseArgs } from '../pipeline/build-index.mjs';
-import { scoreParcel } from '../pipeline/score-parcel.mjs';
+import { scoreParcel, sourceHash } from '../pipeline/score-parcel.mjs';
+import { createHash } from 'node:crypto';
+import { SPOKANE_ASSESSOR_FIELDS } from '../src/counties/spokane-assessor.js';
 import { rehydrateInputs, scoreOf, useFlag, SINGLE_FAMILY_USE, MANUFACTURED_HOME_USE } from '../pipeline/columns.mjs';
 import { politeFetch, requestScope, newCounter, MemoryCache } from '../pipeline/runtime.mjs';
 import { setPageRetry } from '../pipeline/arcgis.mjs';
@@ -141,9 +143,10 @@ const fee = (b, share, ownType) => ({ attributes: { OBJECTID: 1, Category: 'Fee'
 const PADUS = [fee(box['10001.0011'], 0.8, 'STAT'), fee(box['10001.0010'], 0.2, 'LOC'), fee(box['10001.0012'], 1.0, 'NGO')];
 
 let assessedExtra = {};
+let attrOverride = {}; // pid -> attributes replacing the synthetic ones (e.g. a current-use code and vacant_land_flag)
 function attributesOf([pid, acres, code, exmp, improved]) {
   const land = 100000, assessed = (improved ? 300000 : land) + (assessedExtra[pid] || 0);
-  return { PID_NUM: pid, prop_use_code: code, exmp_code: exmp, acreage: acres, land_value: land, assessed_amt: assessed, taxable_amt: assessed, asmt_year: 2027 };
+  return { PID_NUM: pid, prop_use_code: code, exmp_code: exmp, acreage: acres, land_value: land, assessed_amt: assessed, taxable_amt: assessed, asmt_year: 2027, ...(attrOverride[pid] || {}) };
 }
 
 // Stubbed county servers. Records every request body (to check the fields asked for).
@@ -568,4 +571,118 @@ test('vacant rural lots under MIN_VACANT_ACRES (0.25 ac, owner 2026-12-01) are e
 test('the run records the vacant-lot floor in its rules', async () => {
   const { rulesFor } = await import('../pipeline/rules.mjs');
   assert.equal(rulesFor('spokane').min_vacant_acres, 0.25);
+});
+
+// ---- Spokane improved: improvement value first, then the assessor's vacant_land_flag
+// (handoff/findings.md 2026-12-08). Rows modelled on the live LandCapacityAnalysis/0 rows.
+
+const SPK_ROW = { PID_NUM: '20001.0001', exmp_code: null, acreage: 12.5, asmt_year: 2027, tax_year: 2026 };
+
+test('Spokane improved: the improvement value decides when the values split', () => {
+  // Market land 100,000, assessed 340,000: improvements 240,000 -> improved.
+  const built = spokane.attributeRow({ ...SPK_ROW, prop_use_code: '11', land_value: 100000, assessed_amt: 340000, taxable_amt: 340000, vacant_land_flag: 'N' });
+  assert.equal(built.improved, 1); assert.equal(built.improvedSource, 'improvement_value');
+  // Assessed equals market land: no improvements -> vacant.
+  const bare = spokane.attributeRow({ ...SPK_ROW, prop_use_code: '91', land_value: 100000, assessed_amt: 100000, taxable_amt: 100000, vacant_land_flag: 'Y' });
+  assert.equal(bare.improved, 0); assert.equal(bare.improvedSource, 'improvement_value');
+  // The value wins over the flag when both answer (they never disagreed on the live rows).
+  const valueWins = spokane.attributeRow({ ...SPK_ROW, prop_use_code: '11', land_value: 100000, assessed_amt: 340000, taxable_amt: 340000, vacant_land_flag: 'Y' });
+  assert.equal(valueWins.improved, 1); assert.equal(valueWins.improvedSource, 'improvement_value');
+});
+
+test('Spokane improved: current-use land (no improvement value) takes vacant_land_flag', () => {
+  // 83 agriculture current use: assessed is current-use land + structures, so the values do not split.
+  const ag = { ...SPK_ROW, prop_use_code: '83', land_value: 412000, assessed_amt: 61500, taxable_amt: 61500 };
+  assert.equal(spokane.attributeRow(ag).assessment.improvementValue, null, 'no value signal');
+  const vacant = spokane.attributeRow({ ...ag, vacant_land_flag: 'Y' });
+  assert.equal(vacant.improved, 0); assert.equal(vacant.improvedSource, 'vacant_land_flag');
+  const improved = spokane.attributeRow({ ...ag, vacant_land_flag: 'N' });
+  assert.equal(improved.improved, 1); assert.equal(improved.improvedSource, 'vacant_land_flag');
+  assert.equal(spokane.attributeRow({ ...ag, prop_use_code: '88', vacant_land_flag: 'y' }).improved, 0, 'designated forest, case-insensitive');
+  // Reduced land value (assessed below market land, no program code) is the same case.
+  assert.equal(spokane.attributeRow({ ...SPK_ROW, prop_use_code: '91', land_value: 90000, assessed_amt: 4000, taxable_amt: 4000, vacant_land_flag: 'Y' }).improved, 0);
+});
+
+test('Spokane improved: no value and no usable flag stays unknown, never vacant', () => {
+  const ag = { ...SPK_ROW, prop_use_code: '83', land_value: 412000, assessed_amt: 61500, taxable_amt: 61500 };
+  for (const flag of [undefined, null, '', ' ', 'U', 'YES', 0]) {
+    const row = spokane.attributeRow({ ...ag, vacant_land_flag: flag });
+    assert.equal(row.improved, null, `flag ${JSON.stringify(flag)}`); assert.equal(row.improvedSource, null);
+  }
+  // Placeholder rows (PID_NUM UNKNOWN etc.) carry no values and no flag.
+  assert.equal(spokane.attributeRow({ PID_NUM: 'UNKNOWN' }).improved, null);
+});
+
+test('Spokane: vacant_land_flag is requested by the index pull only, not by /api/property-assessment', () => {
+  assert.ok(spokane.ATTRIBUTE_FIELDS.split(',').includes('vacant_land_flag'));
+  assert.ok(!SPOKANE_ASSESSOR_FIELDS.split(',').includes('vacant_land_flag'));
+  assert.ok(SPOKANE_ASSESSOR_FIELDS.split(',').every(f => spokane.ATTRIBUTE_FIELDS.split(',').includes(f)));
+});
+
+test('source hash: unchanged for value-derived rows, changed only where the flag gives improved', () => {
+  const geometry = { type: 'Polygon', coordinates: [[[-117.3, 47.8], [-117.3, 47.81], [-117.29, 47.81], [-117.3, 47.8]]] };
+  // The hash as it was before improvedSource existed.
+  const before = ({ pid, row }) => createHash('sha256').update(JSON.stringify({
+    id: pid, acres: row.acreage, outline: { type: geometry.type, coordinates: geometry.coordinates },
+    values: ['landValue', 'improvementValue', 'totalValue', 'taxableValue', 'marketLandValue', 'taxYear'].map(k => row.assessment[k] ?? null),
+    propertyClass: row.propUseCode ?? null, exemption: row.exmpCode ?? null
+  })).digest('hex').slice(0, 32);
+  const byValue = spokane.attributeRow({ ...SPK_ROW, prop_use_code: '11', land_value: 100000, assessed_amt: 340000, taxable_amt: 340000, vacant_land_flag: 'N' });
+  assert.equal(sourceHash({ pid: byValue.pid, row: byValue, geometry }), before({ pid: byValue.pid, row: byValue }), 'stored hash still matches: not rescored');
+  const ag = { ...SPK_ROW, prop_use_code: '83', land_value: 412000, assessed_amt: 61500, taxable_amt: 61500 };
+  const unknown = spokane.attributeRow(ag);
+  assert.equal(sourceHash({ pid: unknown.pid, row: unknown, geometry }), before({ pid: unknown.pid, row: unknown }), 'still unknown: not rescored');
+  const yes = spokane.attributeRow({ ...ag, vacant_land_flag: 'Y' }), no = spokane.attributeRow({ ...ag, vacant_land_flag: 'N' });
+  const hy = sourceHash({ pid: yes.pid, row: yes, geometry }), hn = sourceHash({ pid: no.pid, row: no, geometry });
+  assert.notEqual(hy, before({ pid: yes.pid, row: yes }), 'newly resolved: rescored once');
+  assert.notEqual(hy, hn, 'a flag change is a source change');
+});
+
+test('a run sets improved from vacant_land_flag on current-use land and redoes only that parcel when it changes', async () => {
+  await loadParcelFeatures();
+  const db = openIndexDb(':memory:');
+  try {
+    await run(db);
+    const before = db.getParcel('spokane', '10001.0001');
+    assert.equal(before.improved, 0); assert.equal(before.inclusion_reason, 'rural_acreage');
+
+    // Agriculture current use with a structure: the values cannot be split, the flag says not vacant.
+    attrOverride = { '10001.0001': { prop_use_code: '83', land_value: 412000, assessed_amt: 61500, taxable_amt: 61500, vacant_land_flag: 'N' } };
+    const second = await run(db);
+    assert.deepEqual(second.stats.plans, { 'skip:current': Object.keys(EXPECTED).length - 1, 'score:source_changed': 1 });
+    let row = db.getParcel('spokane', '10001.0001');
+    assert.equal(row.improved, 1); assert.equal(row.inclusion_reason, 'rural_improved');
+
+    attrOverride['10001.0001'].vacant_land_flag = 'Y';
+    const third = await run(db);
+    assert.equal(third.stats.plans['score:source_changed'], 1);
+    row = db.getParcel('spokane', '10001.0001');
+    assert.equal(row.improved, 0); assert.equal(row.inclusion_reason, 'rural_acreage');
+
+    // Same flag again: current, nothing redone.
+    const fourth = await run(db);
+    assert.deepEqual(fourth.stats.plans, { 'skip:current': Object.keys(EXPECTED).length });
+
+    // Flag gone: unknown (NULL), still on the acreage test.
+    delete attrOverride['10001.0001'].vacant_land_flag;
+    await run(db);
+    row = db.getParcel('spokane', '10001.0001');
+    assert.equal(row.improved, null); assert.equal(row.inclusion_reason, 'rural_acreage');
+  } finally { attrOverride = {}; db.close(); }
+});
+
+test('a small current-use lot flagged vacant becomes rural_vacant_small; unflagged it stays out', async () => {
+  await loadParcelFeatures();
+  const db = openIndexDb(':memory:');
+  try {
+    // 10001.0002 is 0.3 ac rural; as current-use land without a flag its improvement is unknown.
+    attrOverride = { '10001.0002': { prop_use_code: '83', land_value: 9000, assessed_amt: 600, taxable_amt: 600 } };
+    const first = await run(db);
+    assert.equal(db.getParcel('spokane', '10001.0002'), null);
+    assert.equal(first.stats.excluded.small_unknown_improvement, 1);
+    attrOverride['10001.0002'].vacant_land_flag = 'Y';
+    await run(db);
+    const row = db.getParcel('spokane', '10001.0002');
+    assert.equal(row.improved, 0); assert.equal(row.inclusion_reason, 'rural_vacant_small');
+  } finally { attrOverride = {}; db.close(); }
 });

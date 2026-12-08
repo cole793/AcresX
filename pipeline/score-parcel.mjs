@@ -14,12 +14,18 @@ export const normId = id => String(id || '').toUpperCase().replace(/[^A-Z0-9]/g,
 
 // docs/explore-index.md section 4: hash of id, acres, outline (6 decimals), assessor values and
 // property class, from the bulk pull, so a parcel can be skipped before any per-parcel request.
+// improved is already covered by the values when it comes from the improvement value; when a
+// county row takes it from another field (row.improvedSource, e.g. Spokane's vacant_land_flag),
+// improved and that source are hashed too. Only those parcels get a new hash: every other
+// parcel's hash is the same as before, so they are not rescored.
 export function sourceHash({ pid, row, geometry }) {
   const a = row?.assessment || {};
+  const otherSignal = row?.improvedSource && row.improvedSource !== 'improvement_value';
   return createHash('sha256').update(JSON.stringify({
     id: pid, acres: row?.acreage ?? null, outline: geometry ? { type: geometry.type, coordinates: round(geometry.coordinates) } : null,
     values: [a.landValue ?? null, a.improvementValue ?? null, a.totalValue ?? null, a.taxableValue ?? null, a.marketLandValue ?? null, a.taxYear ?? null],
-    propertyClass: row?.propUseCode ?? null, exemption: row?.exmpCode ?? null
+    propertyClass: row?.propUseCode ?? null, exemption: row?.exmpCode ?? null,
+    ...(otherSignal ? { improved: row.improved ?? null, improvedSource: row.improvedSource } : {})
   })).digest('hex').slice(0, 32);
 }
 
