@@ -6,7 +6,9 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>AcresX Explore: vacant land</title>
   <!-- Explore (docs/explore-index.md, Phase 1 step 3). Its own page: not in maybeInjectUiPolish(),
-       served by src/services/explore.js only while EXPLORE_ENABLED is "true". -->
+       served by src/services/explore.js only while EXPLORE_ENABLED is "true".
+       Layout: filters on the left, the map in the middle, a scrolling results panel on the right
+       (on phones: a Map / List toggle and a Filters slide-over). -->
   <link rel="icon" type="image/png" href="/assets/favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,16 +18,23 @@
 </head>
 <body>
 <header class="ex-top">
-  <a class="ex-brand" href="/"><img src="/assets/favicon.png" alt="" width="32" height="32"><span>AcresX</span></a>
-  <div class="ex-title"><span class="ex-eyebrow">Beta</span><h1 id="pageTitle">Vacant land</h1></div>
+  <a class="ex-brand" href="/"><img src="/assets/favicon.png" alt="" width="28" height="28"><span>AcresX</span></a>
+  <div class="ex-title"><h1 id="pageTitle">Vacant land</h1><span class="ex-eyebrow">Beta</span></div>
+  <p class="ex-intro">Only parcels with no building on them, per the county assessor.</p>
 </header>
+<p class="ex-notice" role="note"><b>Screening information only.</b> <span class="ex-notice-long">Results come from public GIS data that may be incomplete or out of date. Verify zoning, flood, wetlands, water and access with the responsible agency before you rely on it.</span><span class="ex-notice-short">Public GIS data; verify with the responsible agency.</span></p>
 
-<p class="ex-intro">Only parcels with no building on them, per the county assessor. Parcels with a building are never listed or ranked.</p>
-<p class="ex-notice" role="note">Screening information only. Every result comes from public GIS data that may be incomplete or out of date. Verify zoning, flood, wetlands, water and access with the responsible agency before you rely on it.</p>
+<div class="ex-mobilebar">
+  <button type="button" class="ex-ghost ex-filterbtn" id="filtersOpen" aria-controls="filtersBox" aria-expanded="false">Filters<span id="filterCount"></span></button>
+  <span class="ex-mobilecount" id="mobileCount"></span>
+</div>
 
-<div class="ex-layout">
-  <details class="ex-filters" id="filtersBox" open>
-    <summary>Filters</summary>
+<div class="ex-layout" id="layout" data-view="map">
+  <aside class="ex-filters" id="filtersBox" aria-label="Filters">
+    <div class="ex-filters-head">
+      <h2>Filters</h2>
+      <button type="button" class="ex-close" id="filtersClose" aria-label="Close filters">&times;</button>
+    </div>
     <form id="filters" autocomplete="off">
       <label class="ex-field">County
         <select name="county" id="county"><option value="">Loading…</option></select>
@@ -57,39 +66,53 @@
       <label class="ex-check"><input type="checkbox" name="flood" value="none"> No flood zone on the parcel</label>
       <label class="ex-check"><input type="checkbox" name="wetlands" value="exclude_present"> No mapped wetlands on the parcel</label>
       <label class="ex-check"><input type="checkbox" name="public_water" value="served_or_likely"> Public water (served or likely)</label>
-      <label class="ex-check"><input type="checkbox" name="in_view" id="inView"> Only in the map view</label>
       <div class="ex-buttons">
-        <button type="submit" class="ex-primary">Search</button>
-        <button type="button" class="ex-ghost" id="reset">Reset</button>
+        <button type="button" class="ex-ghost" id="reset">Reset filters</button>
       </div>
     </form>
-  </details>
+    <div class="ex-filters-foot">
+      <button type="button" class="ex-primary" id="filtersDone">Show results</button>
+    </div>
+  </aside>
+  <div class="ex-backdrop" id="backdrop" hidden></div>
 
-  <main class="ex-main">
-    <div class="ex-status" id="status" role="status" aria-live="polite"></div>
-    <ul class="ex-unknown" id="unknown"></ul>
-    <div class="ex-mapwrap">
-      <div id="map" aria-label="Map of results"></div>
-      <div class="ex-legend" aria-hidden="true">
-        <span><i style="background:#2f8a58"></i>8.5+</span><span><i style="background:#7aa63a"></i>7-8.4</span><span><i style="background:#d08b25"></i>5.5-6.9</span><span><i style="background:#bd4b42"></i>&lt;5.5</span><span><i style="background:#8a948e"></i>Not scored</span>
+  <section class="ex-mapcol" aria-label="Map">
+    <div id="map" aria-label="Map of matching parcels"></div>
+    <label class="ex-moveto"><input type="checkbox" id="inView"> Search as I move the map</label>
+    <div class="ex-mapnote" id="mapNote" role="status" aria-live="polite"></div>
+    <div class="ex-legend" aria-hidden="true">
+      <span><i style="background:#2f8a58"></i>8.5+</span><span><i style="background:#7aa63a"></i>7-8.4</span><span><i style="background:#d08b25"></i>5.5-6.9</span><span><i style="background:#bd4b42"></i>&lt;5.5</span><span><i style="background:#8a948e"></i>Not scored</span>
+    </div>
+  </section>
+
+  <section class="ex-results" aria-label="Results">
+    <div class="ex-results-head">
+      <div class="ex-results-title">
+        <h2 class="ex-status" id="status" role="status" aria-live="polite"></h2>
+        <div class="ex-showing" id="showing"></div>
+      </div>
+      <label class="ex-sortsel">Sort
+        <select id="sort" aria-label="Sort results by">
+          <option value="score">Score</option>
+          <option value="acres">Acres</option>
+          <option value="buildable">Buildable acres</option>
+        </select>
+      </label>
+    </div>
+    <div class="ex-scroll" id="scroll">
+      <ul class="ex-unknown" id="unknown"></ul>
+      <ol class="ex-list" id="list"></ol>
+      <div class="ex-pager">
+        <button type="button" class="ex-ghost" id="prev" disabled>Previous</button>
+        <span id="pageInfo"></span>
+        <button type="button" class="ex-ghost" id="next" disabled>Next</button>
       </div>
     </div>
-    <div class="ex-listhead">
-      <h2>Results</h2>
-      <div class="ex-sort" role="group" aria-label="Sort by">
-        <button type="button" data-sort="score" class="active">Score</button>
-        <button type="button" data-sort="acres">Acres</button>
-        <button type="button" data-sort="buildable">Buildable</button>
-      </div>
-    </div>
-    <ol class="ex-list" id="list"></ol>
-    <div class="ex-pager">
-      <button type="button" class="ex-ghost" id="prev" disabled>Previous</button>
-      <span id="pageInfo"></span>
-      <button type="button" class="ex-ghost" id="next" disabled>Next</button>
-    </div>
-  </main>
+  </section>
 </div>
+
+<button type="button" class="ex-viewtoggle" id="viewToggle">List</button>
+<div class="ex-sheet" id="sheet" role="dialog" aria-label="Parcel summary" hidden></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="/explore.js"></script>

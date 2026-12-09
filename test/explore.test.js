@@ -571,3 +571,50 @@ test('the page lists vacant land: no building filter, a land type filter with it
   assert.match(html, />Vacant land</);
   assert.match(read('explore.js'), /Vacant land in \$\{state\.countyName\} County/);
 });
+
+test('explore.js: summary facts say unknown honestly, paging text, compact pins decoded', () => {
+  const sandbox = { URLSearchParams };
+  vm.runInNewContext(read('explore.js'), sandbox);
+  const ex = sandbox.AcresXExplore;
+  const blank = Object.fromEntries(['buildable_acres', 'zoning_code', 'zoning_name', 'flood_share_pct', 'wetlands_category', 'slope_median_pct', 'slope_max_pct',
+    'septic_grade', 'well_depth_ft', 'power_line_distance_ft', 'power_provider', 'public_water', 'situs_city'].map(k => [k, null]));
+  const facts = ex.summaryFacts(blank);
+  assert.deepEqual([...facts.map(f => f[0])], ['Buildable', 'Zoning', 'Flood', 'Wetlands', 'Slope', 'Septic', 'Well depth', 'Power', 'Public water', 'Nearest city']);
+  assert.ok(facts.every(f => f[1] === null), 'every NULL is unknown, never a guess');
+  assert.equal(ex.summaryFacts({ ...blank, wetlands_category: 'unmeasured', public_water: 'unavailable' }).filter(f => f[1] !== null).length, 0);
+  const full = Object.fromEntries(ex.summaryFacts({ ...blank, buildable_acres: 4.256, zoning_code: 'AG', zoning_name: 'Agricultural', flood_share_pct: 0, wetlands_category: 'nearby',
+    slope_median_pct: 4, slope_max_pct: 18, septic_grade: 'moderate', well_depth_ft: 240, power_line_distance_ft: 120, power_provider: 'Avista Utilities', public_water: 'none', situs_city: 'Rathdrum' }));
+  assert.deepEqual({ ...full }, {
+    Buildable: '4.26 ac', Zoning: 'AG · Agricultural', Flood: 'Not in a flood zone', Wetlands: 'Nearby, not on the parcel', Slope: '4% typical, 18% steepest',
+    Septic: 'Moderate', 'Well depth': 'about 240 ft', Power: '120 ft to a line · Avista Utilities', 'Public water': 'Not available', 'Nearest city': 'Rathdrum'
+  });
+  assert.equal(ex.summaryFacts({ ...blank, flood_share_pct: 12.4 })[2][1], '12% in a flood zone');
+  assert.equal(ex.summaryFacts({ ...blank, power_provider: 'Avista Utilities' })[7][1], 'line distance unknown · Avista Utilities');
+  assert.equal(ex.pageText(0, 40, 19783), 'Showing 1–40 of 19,783');
+  assert.equal(ex.pageText(19760, 23, 19783), 'Showing 19,761–19,783 of 19,783');
+  assert.equal(ex.pageText(0, 0, 0), '');
+  assert.equal(ex.statusText(52, 'Spokane', true), '52 vacant parcels match in this map area.');
+  const pins = ex.decodePins({ fields: ['id', 'lat', 'lng', 'score', 'land_type'], rows: [['A', 47.1, -116.2, 9, 'raw'], ['B', 47.2, -116.3, null, 'unknown'], ['C', null, -116, 5, 'raw'], ['D', 47, -116, 6, 'improved']] });
+  assert.equal(pins.n, 3, 'rows without coordinates are skipped');
+  assert.deepEqual([...pins.ids], ['A', 'B', 'D']);
+  assert.deepEqual([...pins.bucket], [4, 0, 2], 'score colour buckets: 8.5+, not scored, 5.5-6.9');
+  assert.equal(ex.scoreColor(9), '#2f8a58'); assert.equal(ex.scoreColor(null), '#8a948e'); assert.equal(ex.scoreColor(5), '#bd4b42');
+});
+
+test('the page: filters left, map, results panel with sort and paging, map-view search, phone toggles', () => {
+  const html = read('explore.html');
+  const order = ['id="filtersBox"', 'id="map"', 'id="inView"', 'class="ex-results"', 'id="sort"', 'id="list"', 'id="next"'].map(s => html.indexOf(s));
+  assert.ok(order.every(i => i > 0), 'all parts present');
+  assert.deepEqual([...order].sort((a, b) => a - b), order, 'filters, then map, then results');
+  assert.match(html, /Search as I move the map/);
+  assert.match(html, /id="viewToggle"/);
+  assert.match(html, /id="filtersOpen"/);
+  for (const v of ['score', 'acres', 'buildable']) assert.match(html, new RegExp(`<option value="${v}">`));
+  const js = read('explore.js');
+  assert.match(js, /\/api\/explore\/pins\?/);
+  assert.match(js, /\/api\/explore\/parcel\?/);
+  assert.match(js, /More details/);
+  assert.match(js, /target="_blank" rel="noopener"/);
+  assert.doesNotMatch(js, /scrollIntoView/, 'a pin click never scrolls the page to the list');
+  assert.doesNotMatch(js, /L\.circleMarker|L\.marker\(/, 'pins are drawn on one canvas, not one layer per parcel');
+});
