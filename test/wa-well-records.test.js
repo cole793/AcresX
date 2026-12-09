@@ -240,3 +240,40 @@ test('existing-well: non-water records are dropped even if Ecology ignores the w
   assert.equal(body.status, 'no_match');
   assert.equal(body.candidateCount, 0);
 });
+
+// ---- Re-index scope: only WA parcels are fetched again
+
+test('re-index scope: Spokane (WA) parcels plan a re-score, Kootenai (ID) parcels plan none', async () => {
+  const { rulesFor, inputsKey, stateOfCounty } = await import('../pipeline/rules.mjs');
+  const { plan } = await import('../pipeline/build-index.mjs');
+  const { WA_WELL_RECORDS_VERSION } = await import('../src/states/washington/wells.js');
+  const { wellTerrainRulesVersion, wellTerrainCacheKey } = await import('../src/services/well-depth-terrain.js');
+  assert.equal(stateOfCounty('spokane'), 'WA');
+  assert.equal(stateOfCounty('kootenai'), 'ID');
+  // The rules each county was keyed on before this change: well terrain rules 5 everywhere, no
+  // WA well-records version.
+  const before = county => { const r = { ...rulesFor(county), well_terrain_rules_version: 5 }; delete r.wa_well_records_version; return r; };
+  assert.equal(rulesFor('spokane').wa_well_records_version, WA_WELL_RECORDS_VERSION);
+  assert.equal(rulesFor('spokane').well_terrain_rules_version, wellTerrainRulesVersion('WA'));
+  assert.equal('wa_well_records_version' in rulesFor('kootenai'), false);
+  assert.deepEqual(rulesFor('kootenai'), before('kootenai'), 'Kootenai rules unchanged');
+
+  const now = '2026-12-09T12:00:00Z', scoreVersion = 'v';
+  const tally = (county, n) => {
+    const stored = inputsKey(before(county)), inputsVersion = inputsKey(rulesFor(county));
+    const out = {};
+    for (let i = 0; i < n; i++) {
+      const existing = { index_status: 'active', source_hash: `h${i}`, layers_missing: 0, scored_at: '2026-12-05T00:00:00Z', score_version: scoreVersion };
+      const p = plan(existing, { inputs_version: stored }, { sourceHash: `h${i}`, inputsVersion, scoreVersion, now });
+      out[p.why] = (out[p.why] || 0) + 1;
+    }
+    return out;
+  };
+  assert.deepEqual(tally('kootenai', 200), { current: 200 }, 'no Kootenai parcel is fetched again or re-scored');
+  assert.deepEqual(tally('spokane', 200), { rules_version: 200 }, 'every stored Spokane parcel is fetched and scored again');
+
+  // The Worker's terrain cache: ID and MT keep their keys (and cached answers); WA moves on.
+  assert.equal(wellTerrainCacheKey('ID', 47.7, -116.8).rules, 5);
+  assert.equal(wellTerrainCacheKey('MT', 45.7, -108.5).rules, 5);
+  assert.equal(wellTerrainCacheKey('WA', 47.4, -117.1).rules, 6);
+});

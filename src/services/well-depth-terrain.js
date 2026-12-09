@@ -52,7 +52,8 @@ export const WELL_TERRAIN = Object.freeze({
 // prefix; the old bare 'well-depth-terrain-v1' could not form a Request URL, so nothing was ever
 // cached) plus { rules, state, lat, lon }. Preview Workers share the Cache API with production,
 // so an answer computed under older rules could otherwise be served for up to 7 days.
-// BUMP WELL_TERRAIN_RULES_VERSION WHENEVER THE ESTIMATE CAN CHANGE: WELL_TERRAIN thresholds,
+// BUMP WELL_TERRAIN_RULES_VERSION (and WELL_TERRAIN_STATE_RULES for each state it can move)
+// WHENEVER THE ESTIMATE CAN CHANGE: WELL_TERRAIN thresholds,
 // estimateWellDepth(), candidateOf() filters, the candidate search or the elevation sources.
 //   1  2026-11-17  first terrain-aware rules
 //   2  2026-11-18  two deep wells needed to raise the high end
@@ -64,9 +65,15 @@ export const WELL_TERRAIN = Object.freeze({
 //                  typedWellsEnough typed water wells are in the search); no sampling, monitoring,
 //                  geotechnical or decommissioning records (src/states/washington/wells.js)
 export const WELL_TERRAIN_RULES_VERSION = 6;
+// The version each state's answers are computed under (the cache key and the index pipeline's
+// inputs key read it). A change that can only move one state's estimate bumps that state alone,
+// so the other states keep their cached answers and indexed inputs. Version 6 changed WA only:
+// ID and MT records carry no _waterSupplyWell flag, so their candidate pool is as before.
+export const WELL_TERRAIN_STATE_RULES = Object.freeze({ WA: 6, ID: 5, MT: 5 });
+export const wellTerrainRulesVersion = state => WELL_TERRAIN_STATE_RULES[String(state || '').toUpperCase()] ?? WELL_TERRAIN_RULES_VERSION;
 export const WELL_TERRAIN_CACHE_PREFIX = 'https://acresx.internal/cache/well-depth-terrain/v2/';
 // ~11 m: one homesite point per parcel; the same parcel always sends the same point.
-export const wellTerrainCacheKey = (state, lat, lon) => ({ rules: WELL_TERRAIN_RULES_VERSION, state, lat: Number(lat.toFixed(4)), lon: Number(lon.toFixed(4)) });
+export const wellTerrainCacheKey = (state, lat, lon) => ({ rules: wellTerrainRulesVersion(state), state, lat: Number(lat.toFixed(4)), lon: Number(lon.toFixed(4)) });
 
 // Same list as public/screening-inputs.js (NONRESIDENTIAL): irrigation, monitoring, municipal ...
 const NONRESIDENTIAL = /\b(irrigat|agricultur|industrial|monitor|observation|injection|dewater|geothermal|environmental|remediation|municipal)\w*/i;

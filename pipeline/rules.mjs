@@ -4,7 +4,9 @@
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { WELL_TERRAIN_RULES_VERSION, WELL_TERRAIN_CACHE_PREFIX } from '../src/services/well-depth-terrain.js';
+import { wellTerrainRulesVersion, WELL_TERRAIN_CACHE_PREFIX } from '../src/services/well-depth-terrain.js';
+import { WA_WELL_RECORDS_VERSION } from '../src/states/washington/wells.js';
+import { COUNTIES } from './counties/index.mjs';
 import { PUBLIC_UTILITIES_CACHE_PREFIX } from '../src/services/public-utilities.js';
 import { TERRAIN_CACHE_PREFIX } from '../src/services/land-analysis.js';
 import { SLOPE_RASTER_CACHE_PREFIX } from '../src/services/slope-raster.js';
@@ -24,17 +26,27 @@ export function gitSha() {
 }
 
 // The pipeline's own input rules: bump when the request builders or column mapping change in a way
-// that changes stored inputs.
-//   1  first version
-//   2  2026-12-09  WA wells: water-supply well reports only (findWellsWA, src/states/washington/wells.js)
-export const PIPELINE_INPUTS_VERSION = 2;
+// that changes stored inputs in every county. A change for one state goes in stateInputs() below,
+// so the other states' parcels stay current.
+export const PIPELINE_INPUTS_VERSION = 1;
+
+// The rules that apply to one state's parcels only. Absent for the other states, so adding one
+// leaves their keys (and stored inputs) untouched.
+//   WA  wa_well_records_version: the Ecology well-record mapping (findWellsWA and the terrain
+//       candidates; src/states/washington/wells.js), added 2026-12-09.
+function stateInputs(state) {
+  return state === 'WA' ? { wa_well_records_version: WA_WELL_RECORDS_VERSION } : {};
+}
+export const stateOfCounty = county => String(COUNTIES[county]?.WHERE?.state || '').toUpperCase();
 
 export function rulesFor(county = 'spokane') {
   const C = loadScoreCore();
+  const state = stateOfCounty(county);
   return {
     score_rules_version: C.SCORE_RULES_VERSION,
     pipeline_inputs_version: PIPELINE_INPUTS_VERSION,
-    well_terrain_rules_version: WELL_TERRAIN_RULES_VERSION,
+    well_terrain_rules_version: wellTerrainRulesVersion(state),
+    ...stateInputs(state),
     include_min_acres: INCLUDE_MIN_ACRES,
     min_vacant_acres: MIN_VACANT_ACRES,
     cache_versions: {

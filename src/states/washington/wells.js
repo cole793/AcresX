@@ -28,6 +28,10 @@ export const ECOLOGY_WELLS = 'https://services.arcgis.com/6lCKYNJLvwTXqrmp/ArcGI
 // 'Decommissioning'. As SQL, it also dropped every record with no type (NULL <> x is unknown).
 // The browser's copy of this mapping is waWellKind() in public/index.html (one line, also used by
 // pipeline/report-inputs.mjs through this module); test/wa-well-records.test.js keeps them equal.
+// Bump when the mapping or WA_WELL_WHERE changes: the index pipeline keys WA parcels' stored
+// inputs on it (pipeline/rules.mjs), so only WA parcels are fetched again.
+//   1  2026-12-09  water-supply well reports only
+export const WA_WELL_RECORDS_VERSION = 1;
 export const WA_WATER_PROJECT_TYPES = Object.freeze(['Water']);
 export const WA_NON_WATER_PROJECT_TYPES = Object.freeze(['Resource Protection', 'Environmental Boring', 'Soil Boring', 'Dewatering', 'Ground Source']);
 export const WA_DECOMMISSION_PROJECT_TYPE = 'Decommissioning';

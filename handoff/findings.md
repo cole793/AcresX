@@ -42,9 +42,17 @@ Builder, branch `claude/wa-well-records-filter`. Live queries to Washington Ecol
   wells. The list uses them only to fill the five when fewer typed ones are in the envelope. The
   terrain search leaves them out once it holds 5 typed water wells (`typedWellsEnough`). The
   browser copy is `waWellKind` in `public/index.html`; the pipeline uses the Worker's.
-  `WELL_TERRAIN_RULES_VERSION` went to 6 and `PIPELINE_INPUTS_VERSION` to 2. After the fix, a local
-  run against live Ecology and terrain tiles gives **320 ft (290-340), moderate**, from 8 water
-  wells at similar elevation.
+  The Spokane on-parcel match (`/api/existing-well`) uses the same query and filter, so a boring
+  or decommissioning record on the parcel is no longer "Possible existing well". After the fix, a
+  local run against live Ecology and terrain tiles gives **320 ft (290-340), moderate**, from 8
+  water wells at similar elevation.
+- **Versions, scoped to WA.** `WELL_TERRAIN_RULES_VERSION` is 6, but the cache key and the
+  pipeline read the per-state `WELL_TERRAIN_STATE_RULES` (WA 6, ID 5, MT 5). ID and MT records
+  carry no type flag, so their estimates do not change and keep their cached answers. WA parcels'
+  pipeline rules also gain `wa_well_records_version` (`WA_WELL_RECORDS_VERSION` 1 in the WA
+  adapter). `PIPELINE_INPUTS_VERSION` stays 1. So the next Spokane build fetches every stored
+  parcel again (plan `score`, why `rules_version`), and the Kootenai inputs key is unchanged:
+  6f56406d9e2d418f on origin/main and on this branch.
 - **Rough reach** (offline, the 2026-12-04 Spokane local store, 52,310 parcels >= 1 ac, flat-ground
   proxy, so no elevation): the old closest-five list held a non-water record for 19,070 parcels.
   The nearest-8 median moved by at least 50 ft and 25% for 13,959 parcels, and 13,774 of those got
