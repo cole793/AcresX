@@ -10,7 +10,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
 import worker from '../src/index.js';
 import { fakeD1 } from './fake-d1.js';
-import { buildSearchQuery, parseSearchParams, MAX_LIMIT, LAND_TYPE_SQL } from '../src/services/explore.js';
+import { buildSearchQuery, buildPinsQuery, parseSearchParams, MAX_LIMIT, MAX_PINS, LAND_TYPE_SQL } from '../src/services/explore.js';
 
 const ORIGIN = 'https://acresx.test';
 const publicDir = new URL('../public/', import.meta.url);
@@ -76,7 +76,7 @@ const get = (path, env) => worker.fetch(new Request(`${ORIGIN}${path}`), env, ct
 // ---- Gate
 
 const PAGE_PATHS = ['/explore', '/explore.html', '/explore.js', '/explore.css'];
-const API_PATHS = ['/api/explore/search', '/api/explore/shapes?ids=P1', '/api/explore/meta'];
+const API_PATHS = ['/api/explore/search', '/api/explore/pins', '/api/explore/parcel?id=P1', '/api/explore/shapes?ids=P1', '/api/explore/meta'];
 
 test('flag off: every explore route is a 404 and INDEX_DB is never read', async () => {
   for (const flag of [undefined, 'false', 'TRUE', '1']) {
@@ -379,6 +379,122 @@ test('a missing INDEX_DB binding or a D1 error is a clean 503 JSON answer', asyn
   // Tables missing (migration not applied) behaves the same.
   const empty = recordingDb(fakeD1({ migrate: false }));
   assert.equal((await get('/api/explore/meta', envWith(empty))).status, 503);
+});
+
+// ---- Pins (every match for the map)
+
+test('pins: same filters and total as /search, compact rows rounded to 5 decimals, vacant only', async () => {
+  const inner = seed();
+  addParcel(inner, { parcel_id: 'PA', lat: 47.123456789, lng: -116.987654321, score: 8.7, flood_share_pct: 0, power_line_distance_ft: 50, road_public: 1 });
+  addParcel(inner, { parcel_id: 'PB', score: 6.2, flood_share_pct: null, acres: 3, power_line_distance_ft: 900 });
+  addParcel(inner, { parcel_id: 'PC', score: null, flood_share_pct: 0, acres: 25, slope_max_pct: 40 });
+  addParcel(inner, { parcel_id: 'PD', score: 9.9, improved: 1 });
+  addParcel(inner, { parcel_id: 'PE', score: 9.8, improved: null });
+  addParcel(inner, { parcel_id: 'PF', score: 4, flood_share_pct: 30, wetlands_category: 'present', acres: 0.5 });
+  addParcel(inner, { parcel_id: 'PG', county_key: 'gallatin', state: 'MT', score: 9 });
+  const filters = ['', 'flood=none', 'min_acres=2&max_acres=20', 'min_score=5', 'max_slope=30', 'land_type=raw', 'land_type=improved',
+    'wetlands=exclude_present', 'min_acres=1&flood=none&sort=acres&dir=asc', 'improved=no', 'county=kootenai&max_power_line_ft=100'];
+  for (const qs of filters) {
+    const db = recordingDb(inner);
+    const search = await (await get(`/api/explore/search?${qs}&limit=500`, envWith(recordingDb(inner)))).json();
+    const r = await get(`/api/explore/pins?${qs}`, envWith(db));
+    assert.equal(r.status, 200, qs);
+    assert.equal(r.headers.get('Cache-Control'), 'no-store', 'same caching as the other explore routes');
+    assert.match(r.headers.get('X-Robots-Tag'), /noindex/);
+    const body = await r.json();
+    assert.equal(body.total, search.total, `${qs}: same total as /search`);
+    assert.equal(body.rows.length, search.total, `${qs}: every match, not one page`);
+    assert.deepEqual(body.rows.map(row => row[0]).sort(), search.results.map(x => x.parcel_id).sort(), `${qs}: the same parcels`);
+    assert.equal(body.capped, false);
+    assert.equal(body.cap, MAX_PINS);
+    assert.deepEqual(body.fields, ['id', 'lat', 'lng', 'score', 'land_type']);
+    assert.ok(body.rows.every(row => Array.isArray(row) && row.length === 5));
+    assert.ok(!body.rows.some(row => ['PD', 'PE'].includes(row[0])), `${qs}: built or unknown building status never pinned`);
+    // One query after the county check, read-only and parameterized.
+    const pinCalls = db.calls.filter(c => /FROM parcels WHERE \(county_key = \?1\)/.test(c.sql));
+    assert.equal(pinCalls.length, 1, qs);
+    assert.match(pinCalls[0].sql, /\(improved = 0\)/);
+  }
+  const all = await (await get('/api/explore/pins', envWith(recordingDb(inner)))).json();
+  assert.equal(all.county, 'kootenai');
+  assert.deepEqual(all.rows.map(r => r[0]), ['PA', 'PB', 'PF', 'PC'], 'highest score first, unscored last');
+  assert.deepEqual(all.rows[0], ['PA', 47.12346, -116.98765, 8.7, 'improved']);
+  assert.deepEqual(all.rows[1].slice(3), [6.2, 'raw']);
+  assert.deepEqual(all.rows[3].slice(3), [null, 'unknown']);
+  const none = await (await get('/api/explore/pins?min_acres=5000', envWith(recordingDb(inner)))).json();
+  assert.deepEqual([none.total, none.rows.length, none.capped], [0, 0, false]);
+});
+
+test('pins: values are bound, never written into the SQL text, with the same filter SQL as /search', () => {
+  const f = parseSearchParams(new URLSearchParams('min_acres=7.25&home_allowed=permitted,limited&land_type=raw&max_power_line_ft=1234.5'));
+  const q = buildPinsQuery(f, 'kootenai', 99);
+  for (const v of ['kootenai', '7.25', '1234.5', 'permitted', "= 'raw'", '99']) assert.ok(!q.sql.includes(v), `${v} in ${q.sql}`);
+  assert.deepEqual(q.params, ['kootenai', 7.25, 'permitted', 'limited', 'raw', 1234.5, 99]);
+  assert.match(q.sql, /COUNT\(\*\) OVER \(\) AS total/);
+  const search = buildSearchQuery(f, 'kootenai');
+  const whereOf = sql => sql.slice(sql.indexOf(' FROM parcels WHERE '), sql.indexOf(' ORDER BY '));
+  assert.equal(whereOf(q.sql), whereOf(search.listSql));
+});
+
+test('pins: at most MAX_PINS rows, the full total and capped: true past the cap', async () => {
+  const inner = seed();
+  const n = MAX_PINS + 5;
+  const cols = ['county_key', 'parcel_id', 'parcel_id_norm', 'state', 'inclusion_reason', 'lat', 'lng', 'acres', 'improved', 'score', 'source_hash', 'first_seen_at', 'pulled_at'];
+  const ins = inner.sqlite.prepare(`INSERT INTO parcels (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`);
+  inner.sqlite.exec('BEGIN');
+  for (let i = 0; i < n; i++) ins.run('kootenai', `K${i}`, `K${i}`, 'ID', 'rural_acreage', 47 + i / 1e5, -116.5, 5, 0, i === n - 1 ? 10 : 5, 'h', 'd', 'd');
+  inner.sqlite.exec('COMMIT');
+  const body = await (await get('/api/explore/pins', envWith(recordingDb(inner)))).json();
+  assert.equal(body.total, n);
+  assert.equal(body.rows.length, MAX_PINS);
+  assert.equal(body.capped, true);
+  assert.equal(body.rows[0][0], `K${n - 1}`, 'the best score is kept when capped');
+});
+
+test('pins: hostile input is refused before any query; an unknown county after the whitelist only', async () => {
+  for (const qs of ["min_acres='; DROP TABLE parcels; --", 'min_score=11', "flood=none' OR 1=1", 'improved=yes', 'land_type=unknown',
+    "county=kootenai'--", 'bbox=1,2,3', 'min_acres=1&min_acres=2', 'sort=score;DROP TABLE parcels', 'offset=999999999']) {
+    const db = recordingDb(seed());
+    const r = await get(`/api/explore/pins?${qs}`, envWith(db));
+    assert.equal(r.status, 400, qs);
+    assert.ok((await r.json()).error, qs);
+    assert.equal(db.calls.length, 0, `${qs} reached the database`);
+  }
+  const db = recordingDb(seed());
+  assert.equal((await get('/api/explore/pins?county=spokane', envWith(db))).status, 400);
+  assert.ok(db.calls.every(c => !/FROM parcels WHERE \(county_key = \?1\)/.test(c.sql)));
+});
+
+// ---- Parcel summary (the map's quick card)
+
+test('parcel: one vacant parcel in the /search row shape; built, removed or missing parcels are a 404', async () => {
+  const inner = seed();
+  addParcel(inner, { parcel_id: 'S-1', score: 7.4, score_rating: 'Good', zoning_code: 'AG', situs_city: 'Rathdrum', power_line_distance_ft: 80, road_public: 1, well_depth_ft: 210 });
+  addParcel(inner, { parcel_id: 'BUILT', improved: 1 });
+  addParcel(inner, { parcel_id: 'NULLB', improved: null });
+  addParcel(inner, { parcel_id: 'GONE', index_status: 'removed' });
+  const db = recordingDb(inner);
+  const r = await get('/api/explore/parcel?county=kootenai&id=S-1', envWith(db));
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('Cache-Control'), 'no-store');
+  const body = await r.json();
+  const search = await (await get('/api/explore/search', envWith(recordingDb(inner)))).json();
+  assert.deepEqual(body.result, search.results.find(x => x.parcel_id === 'S-1'), 'same shape and values as a search result');
+  assert.equal(body.result.land_type, 'improved');
+  assert.deepEqual([body.county, body.countyName, body.state], ['kootenai', 'Kootenai', 'ID']);
+  assert.equal(db.calls.length, 1, 'one query');
+  assert.deepEqual(db.calls[0].params, ['kootenai', 'S-1']);
+  assert.ok(!db.calls[0].sql.includes('S-1'));
+  assert.ok(!Object.keys(body.result).some(k => /owner|mail|address|list_price/i.test(k)));
+  for (const qs of ['id=BUILT', 'id=NULLB', 'id=GONE', 'id=NOPE', 'county=gallatin&id=S-1']) {
+    const x = await get(`/api/explore/parcel?${qs}`, envWith(recordingDb(inner)));
+    assert.equal(x.status, 404, qs);
+  }
+  for (const qs of ['', 'id=', "id=S1'); DROP TABLE parcels; --", 'id=S1&county=Bad-County', 'id=S1&id=S2', `id=${'A'.repeat(60)}`]) {
+    const db3 = recordingDb(inner);
+    assert.equal((await get(`/api/explore/parcel?${qs}`, envWith(db3))).status, 400, qs);
+    assert.equal(db3.calls.length, 0);
+  }
 });
 
 // ---- Shapes
