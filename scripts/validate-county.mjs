@@ -22,6 +22,7 @@
 import { readFile, writeFile, mkdir, appendFile } from 'node:fs/promises';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { WA_WELL_WHERE, usableWashingtonWell } from '../src/states/washington/wells.js';
 
 export const DEFAULT_BASE_URL = 'https://acresx.cole-groshens.workers.dev';
 export const DEFAULT_TIMEOUT_MS = 30000;
@@ -512,8 +513,9 @@ export async function lookupWaParcel(call, county, parcelId) {
   return { ...res, data: { parcel, lookup: how } };
 }
 
-// findWells (public/index.html:113): widen a box around the centroid from 2 to 64 miles until at
-// least 5 mapped wells with a reported depth are found; decommissioned wells are left out.
+// findWells (public/index.html:116): widen a box around the centroid from 2 to 64 miles until at
+// least 5 mapped wells with a reported depth are found; only water-supply well reports and
+// reports with no type (src/states/washington/wells.js) count.
 export async function lookupWaWells(call, center) {
   const { lon, lat } = center;
   let miles = 2, features = [], res = null, requests = 0;
@@ -521,13 +523,13 @@ export async function lookupWaWells(call, center) {
     const latPad = miles / 69, lonPad = miles / (69 * Math.max(0.2, Math.cos((lat * Math.PI) / 180)));
     const env = { xmin: lon - lonPad, ymin: lat - latPad, xmax: lon + lonPad, ymax: lat + latPad, spatialReference: { wkid: 4326 } };
     res = await call('/api/arcgis', { service: 'wells', params: {
-      f: 'geojson', where: "WellProjectType <> 'Decommission'", geometry: JSON.stringify(env), geometryType: 'esriGeometryEnvelope',
+      f: 'geojson', where: WA_WELL_WHERE, geometry: JSON.stringify(env), geometryType: 'esriGeometryEnvelope',
       inSR: '4326', spatialRel: 'esriSpatialRelIntersects', outSR: '4326', returnGeometry: 'true', outFields: WA_WELL_FIELDS, resultRecordCount: '2000'
     } });
     requests++;
     if (classifyResponse(res)) return res;
     features = (res.data.features || []).filter(f => f?.geometry?.type === 'Point' && Number.isFinite(Number(f.geometry.coordinates?.[0]))
-      && Number.isFinite(Number(f.geometry.coordinates?.[1])) && Number.isFinite(Number(f.properties?.CompletedDepth)) && Number(f.properties.CompletedDepth) > 0);
+      && Number.isFinite(Number(f.geometry.coordinates?.[1])) && Number.isFinite(Number(f.properties?.CompletedDepth)) && Number(f.properties.CompletedDepth) > 0 && usableWashingtonWell(f.properties));
     miles *= 2;
   }
   return { ...res, data: { available: true, wells: features, searchMiles: miles / 2, requests } };

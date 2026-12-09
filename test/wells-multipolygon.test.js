@@ -53,7 +53,7 @@ const WELLS = [well('inside-b', -117.375, 47.605), well('gap', -117.385, 47.605)
 
 const indexLines = readPublic('index.html').split('\n');
 const pickIndex = (...names) => names.map(name => indexLines.find(l => l.startsWith(`function ${name}(`) || l.startsWith(`async function ${name}(`) || l.startsWith(`const ${name}=`)) || '').join('\n');
-const names = ['PARCEL_URL', 'WELL_URL', 'arcQuery', 'parcelPolygons', 'parcelDistanceMiles', 'parcelContainsPoint', 'findWells'];
+const names = ['PARCEL_URL', 'WELL_URL', 'arcQuery', 'parcelPolygons', 'parcelDistanceMiles', 'parcelContainsPoint', 'waWellKind', 'findWells'];
 const clone = x => JSON.parse(JSON.stringify(x));
 const arcFetch = async () => ({ ok: true, status: 200, json: async () => ({ features: clone(WELLS) }) });
 const summarize = list => Object.fromEntries(list.map(w => [w.properties.ID, [Number(w.properties._distance.toFixed(6)), w.properties._insideParcelBoundary]]));

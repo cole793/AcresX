@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import worker from '../src/index.js';
-import { WELL_TERRAIN, estimateWellDepth, wellDepthTerrain, candidateOf, WELL_TERRAIN_RULES_VERSION, WELL_TERRAIN_CACHE_PREFIX, wellTerrainCacheKey } from '../src/services/well-depth-terrain.js';
+import { WELL_TERRAIN, estimateWellDepth, wellDepthTerrain, candidateOf, WELL_TERRAIN_RULES_VERSION, WELL_TERRAIN_CACHE_PREFIX, wellTerrainCacheKey, wellTerrainRulesVersion } from '../src/services/well-depth-terrain.js';
 import { valueCacheKey } from '../src/shared/edge-cache.js';
 import { pointElevationsFt, POINT_SOURCES } from '../src/services/point-elevations.js';
 import { TERRAIN_TILES_URL, clearTerrainTileMemo } from '../src/services/terrain-tiles.js';
@@ -355,10 +355,10 @@ test('cache key: a valid Cache API URL that includes the rules version', async (
   assert.match(WELL_TERRAIN_CACHE_PREFIX, /^https:\/\/acresx\.internal\/cache\/well-depth-terrain\/v\d+\/$/);
   assert.ok(Number.isInteger(WELL_TERRAIN_RULES_VERSION) && WELL_TERRAIN_RULES_VERSION >= 3);
   const key = wellTerrainCacheKey('MT', 45.701312, -108.546631);
-  assert.deepEqual({ ...key }, { rules: WELL_TERRAIN_RULES_VERSION, state: 'MT', lat: 45.7013, lon: -108.5466 });
+  assert.deepEqual({ ...key }, { rules: wellTerrainRulesVersion('MT'), state: 'MT', lat: 45.7013, lon: -108.5466 });
   const url = (await valueCacheKey(WELL_TERRAIN_CACHE_PREFIX, key)).url;
   assert.ok(url.startsWith(WELL_TERRAIN_CACHE_PREFIX));
-  const older = (await valueCacheKey(WELL_TERRAIN_CACHE_PREFIX, { ...key, rules: WELL_TERRAIN_RULES_VERSION - 1 })).url;
+  const older = (await valueCacheKey(WELL_TERRAIN_CACHE_PREFIX, { ...key, rules: key.rules - 1 })).url;
   assert.notEqual(url, older, 'answers cached under older rules are never read');
 
   // The route stores and reads under that key.
