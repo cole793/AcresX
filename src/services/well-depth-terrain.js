@@ -44,6 +44,7 @@ export const WELL_TERRAIN = Object.freeze({
   radiiMiles: [2, 4, 6], // search radius steps; 6 mi is the cap
   sampleBatch: 40,      // wells sampled per step, nearest first
   maxSampled: 120,
+  typedWellsEnough: 5,  // with this many typed water-supply wells in the search, records with no type are left out
   budgetMs: 10000,      // the browser waits up to ~12.5 s inside its 15 s wells section
   cacheSeconds: 7 * 24 * 3600
 });
@@ -59,7 +60,10 @@ export const WELL_TERRAIN = Object.freeze({
 //   4  2026-11-18  with fewer than 3 comparable wells, one deep well sets the top of the range
 //   5  2026-11-20  comparableMedianFt / comparableP25Ft / comparableP75Ft added (the cost model's
 //                  "most likely" well depth and likely range, before any deep-well raise)
-export const WELL_TERRAIN_RULES_VERSION = 5;
+//   6  2026-12-09  WA: only water-supply well reports (and reports with no type, when fewer than
+//                  typedWellsEnough typed water wells are in the search); no sampling, monitoring,
+//                  geotechnical or decommissioning records (src/states/washington/wells.js)
+export const WELL_TERRAIN_RULES_VERSION = 6;
 export const WELL_TERRAIN_CACHE_PREFIX = 'https://acresx.internal/cache/well-depth-terrain/v2/';
 // ~11 m: one homesite point per parcel; the same parcel always sends the same point.
 export const wellTerrainCacheKey = (state, lat, lon) => ({ rules: WELL_TERRAIN_RULES_VERSION, state, lat: Number(lat.toFixed(4)), lon: Number(lon.toFixed(4)) });
@@ -118,6 +122,9 @@ export function candidateOf(feature, home) {
     locationMethod,
     coarseLocation: COARSE_LOCATION.test(locationMethod),
     residential: !NONRESIDENTIAL.test(typeText),
+    // WA: true for a typed water-supply well report (src/states/washington/wells.js); ID and MT
+    // records do not carry the flag.
+    waterSupplyWell: p._waterSupplyWell === true,
     inactive: INACTIVE.test(statusText),
     type: typeText
   };
@@ -264,9 +271,15 @@ export async function wellDepthTerrain({ state, lat, lon }, { budgetMs = WELL_TE
   const errors = {};
   let elevationTried = false;
   let elevationGaps = 0; // wells that needed a terrain elevation and got none
-  const ordered = () => [...byId.values()].sort((a, b) => a.distanceMi - b.distanceMi);
+  // Records with no type never outrank typed water-supply wells: once the search holds
+  // typedWellsEnough typed ones, the untyped are left out (only WA records are typed).
+  const pool = () => {
+    const all = [...byId.values()], typed = all.filter(c => c.waterSupplyWell);
+    return typed.length >= (cfg.typedWellsEnough ?? WELL_TERRAIN.typedWellsEnough) ? typed : all;
+  };
+  const ordered = () => pool().sort((a, b) => a.distanceMi - b.distanceMi);
   const comparableCount = () => parcelElevationFt == null ? 0
-    : [...byId.values()].filter(c => sampled.has(c.id) && c.elevationFt != null && Math.abs(c.elevationFt - parcelElevationFt) <= cfg.similarFt).length;
+    : pool().filter(c => sampled.has(c.id) && c.elevationFt != null && Math.abs(c.elevationFt - parcelElevationFt) <= cfg.similarFt).length;
 
   while (remaining() > 1500) {
     const batch = ordered().filter(c => !sampled.has(c.id)).slice(0, cfg.sampleBatch);

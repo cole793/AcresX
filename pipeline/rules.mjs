@@ -25,7 +25,9 @@ export function gitSha() {
 
 // The pipeline's own input rules: bump when the request builders or column mapping change in a way
 // that changes stored inputs.
-export const PIPELINE_INPUTS_VERSION = 1;
+//   1  first version
+//   2  2026-12-09  WA wells: water-supply well reports only (findWellsWA, src/states/washington/wells.js)
+export const PIPELINE_INPUTS_VERSION = 2;
 
 export function rulesFor(county = 'spokane') {
   const C = loadScoreCore();
