@@ -197,3 +197,46 @@ test('records with no type are kept but never ahead of typed water wells (terrai
   assert.equal(a.estimate.comparableCount, 5);
   assert.equal(a.estimate.depthFt, 340);
 });
+
+// ---- On-parcel well match (/api/existing-well, Spokane): the same mapping
+
+const assessorStub = { features: [{ attributes: { PID_NUM: '53331.9018', owner_name: '', site_address: '' } }] };
+async function existingWell(ecology) {
+  const { handleExistingWell } = await import('../src/services/existing-well.js');
+  const asked = [];
+  globalThis.fetch = async input => {
+    const url = typeof input === 'string' ? input : input.url ?? String(input);
+    asked.push(url);
+    // Everything but Ecology is the assessor query, answered here (never contacted).
+    const body = url.startsWith(ECOLOGY_WELLS) ? ecology(Object.fromEntries(new URL(url).searchParams)) : assessorStub;
+    return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  const res = await handleExistingWell(new Request('https://x/api/existing-well', { method: 'POST', body: JSON.stringify({ state: 'WA', county: 'Spokane', parcelId: '53331.9018', geometry: FIXTURE.parcel.geometry }) }));
+  return { body: await res.json(), ecology: asked.find(u => u.startsWith(ECOLOGY_WELLS)) };
+}
+const onParcel = (id, props) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [HOME.lon, HOME.lat] }, properties: { ID: id, CompletedDepth: '12.0', ParcelNumber: '53331.9018', ...props } });
+const BORINGS = [onParcel(1, { WellProjectType: 'Soil Boring', WellSubType: 'Geotechnical' }), onParcel(2, { WellProjectType: 'Decommissioning', WellSubType: 'Water (Cased)' }),
+  onParcel(3, { WellProjectType: 'Environmental Boring', WellSubType: 'Water Sampling' }), onParcel(4, { WellProjectType: 'Resource Protection', WellSubType: 'Monitoring' })];
+
+test('existing-well: a geotechnical boring or decommissioning record on the parcel is not "Possible existing well"', async () => {
+  let { body, ecology } = await existingWell(params => ecologyAnswer(box(BORINGS), params));
+  assert.equal(new URL(ecology).searchParams.get('where'), WA_WELL_WHERE);
+  assert.equal(body.status, 'no_match');
+  assert.equal(body.match, null);
+  assert.equal(body.candidateCount, 0);
+  // A typed water well, or an untyped record, on the parcel still matches.
+  ({ body } = await existingWell(params => ecologyAnswer(box([...BORINGS, onParcel(5, { WellProjectType: 'Water', WellSubType: 'Water (Cased)', CompletedDepth: '300.0' })]), params)));
+  assert.equal(body.status, 'strong_match');
+  assert.equal(body.match.id, 5);
+  assert.equal(body.match.waterSupplyWell, true);
+  ({ body } = await existingWell(params => ecologyAnswer(box([...BORINGS, onParcel(6, { WellProjectType: null, WellSubType: null, CompletedDepth: '280.0' })]), params)));
+  assert.equal(body.status, 'strong_match');
+  assert.equal(body.match.id, 6);
+  assert.equal(body.match.waterSupplyWell, null);
+});
+
+test('existing-well: non-water records are dropped even if Ecology ignores the where clause', async () => {
+  const { body } = await existingWell(() => box(plain(BORINGS)));
+  assert.equal(body.status, 'no_match');
+  assert.equal(body.candidateCount, 0);
+});

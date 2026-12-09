@@ -2,9 +2,9 @@ import { json } from '../shared/http.js';
 import { upstreamJson } from '../shared/upstream.js';
 import { nameSimilarity } from '../shared/owner-match.js';
 import { handleMontanaExistingWell } from './existing-well-montana.js';
+import { ECOLOGY_WELLS, WA_WELL_WHERE, usableWashingtonWell, waterSupplyWellFlag } from '../states/washington/wells.js';
 
 const SPOKANE_ASSESSOR = 'https://gismo.spokanecounty.org/arcgis/rest/services/Assessor/SCOUTSimple/MapServer/0/query';
-const ECOLOGY_WELLS = 'https://services.arcgis.com/6lCKYNJLvwTXqrmp/ArcGIS/rest/services/WR/FeatureServer/9/query';
 // Timeouts (first attempt + one retry, body included) keep the old single-attempt worst case:
 // assessor was 15 s per query, Ecology 20 s.
 const ASSESSOR_TIMEOUTS = { timeoutMs: 9000, retryTimeoutMs: 6000 };
@@ -77,12 +77,16 @@ async function queryAssessor(parcelId) {
   return { parcelId: attrs.PID_NUM || parcelId || '', ownerName: attrs.owner_name || attrs.taxpayer_name || '', taxpayerName: attrs.taxpayer_name || '', siteAddress: [attrs.site_address, attrs.site_city, attrs.site_state, attrs.site_zip].filter(Boolean).join(', ') };
 }
 
+// Water-supply well reports and reports with no type only (src/states/washington/wells.js): a
+// geotechnical boring, sampling hole, monitoring well or decommissioning record on the parcel is
+// not an existing well (2026-12-09; the old where clause, WellProjectType <> 'Decommission',
+// matched no record).
 async function queryNearbyWells(geometry) {
   const b = bounds(geometry), latMid = (b.minY + b.maxY) / 2, padLat = 0.006, padLon = 0.006 / Math.max(0.35, Math.cos(latMid * Math.PI / 180));
   const envelope = { xmin: b.minX - padLon, ymin: b.minY - padLat, xmax: b.maxX + padLon, ymax: b.maxY + padLat, spatialReference: { wkid: 4326 } };
-  const url = new URL(ECOLOGY_WELLS); url.searchParams.set('f', 'geojson'); url.searchParams.set('where', "WellProjectType <> 'Decommission'"); url.searchParams.set('geometry', JSON.stringify(envelope)); url.searchParams.set('geometryType', 'esriGeometryEnvelope'); url.searchParams.set('inSR', '4326'); url.searchParams.set('spatialRel', 'esriSpatialRelIntersects'); url.searchParams.set('outSR', '4326'); url.searchParams.set('returnGeometry', 'true'); url.searchParams.set('outFields', 'ID,WellTagNr,OwnerName,WellAddress,ParcelNumber,CompletedDepth,WorkCompletionDate,WellProjectType,WellSubType,DrillerLicenseNumber,FlowRateGPM'); url.searchParams.set('resultRecordCount', '1000');
+  const url = new URL(ECOLOGY_WELLS); url.searchParams.set('f', 'geojson'); url.searchParams.set('where', WA_WELL_WHERE); url.searchParams.set('geometry', JSON.stringify(envelope)); url.searchParams.set('geometryType', 'esriGeometryEnvelope'); url.searchParams.set('inSR', '4326'); url.searchParams.set('spatialRel', 'esriSpatialRelIntersects'); url.searchParams.set('outSR', '4326'); url.searchParams.set('returnGeometry', 'true'); url.searchParams.set('outFields', 'ID,WellTagNr,OwnerName,WellAddress,ParcelNumber,CompletedDepth,WorkCompletionDate,WellProjectType,WellSubType,DrillerLicenseNumber,FlowRateGPM'); url.searchParams.set('resultRecordCount', '1000');
   const data = await upstreamJson(url, { ...ECOLOGY_TIMEOUTS, arcgis: true, label: 'wa-ecology-wells', agency: 'Washington Ecology well service', arcgisMessage: 'Washington Ecology well lookup failed' });
-  return data.features || [];
+  return (data.features || []).filter(f => usableWashingtonWell(f?.properties));
 }
 
 function scoreWell(well, assessor, parcelId, geometry) {
@@ -92,7 +96,7 @@ function scoreWell(well, assessor, parcelId, geometry) {
   const site = normAddress(assessor.siteAddress), wellAddress = normAddress(p.WellAddress); const addressMatch = Boolean(site && wellAddress && (site.includes(wellAddress) || wellAddress.includes(site)));
   const near150 = Number.isFinite(distanceFt) && distanceFt > 0 && distanceFt <= 150; const near300 = Number.isFinite(distanceFt) && distanceFt > 150 && distanceFt <= 300;
   let score = 0; if (parcelMatch) score += 80; if (insideParcel) score += 70; else if (near150) score += 45; else if (near300) score += 30; if (ownerMatch) score += 25; else if (partialOwnerMatch) score += 12; if (addressMatch) score += 25; score = Math.min(score, 100);
-  return { id: p.ID || null, wellTag: p.WellTagNr || '', parcelNumber: p.ParcelNumber || '', completedDepth: p.CompletedDepth || null, completionDate: p.WorkCompletionDate || null, wellType: p.WellSubType || p.WellProjectType || '', drillerLicenseNumber: p.DrillerLicenseNumber || '', flowRateGPM: p.FlowRateGPM ?? null, latitude: Number(coords[1]) || null, longitude: Number(coords[0]) || null, evidence: { parcelMatch, insideParcel, nearParcel: near150 || near300, distanceToParcelFt: distanceFt, ownerMatch, partialOwnerMatch, addressMatch, ownerSimilarity: Math.round(ownerScore * 100) }, score };
+  return { id: p.ID || null, wellTag: p.WellTagNr || '', parcelNumber: p.ParcelNumber || '', completedDepth: p.CompletedDepth || null, completionDate: p.WorkCompletionDate || null, wellType: p.WellSubType || p.WellProjectType || '', waterSupplyWell: waterSupplyWellFlag(p), drillerLicenseNumber: p.DrillerLicenseNumber || '', flowRateGPM: p.FlowRateGPM ?? null, latitude: Number(coords[1]) || null, longitude: Number(coords[0]) || null, evidence: { parcelMatch, insideParcel, nearParcel: near150 || near300, distanceToParcelFt: distanceFt, ownerMatch, partialOwnerMatch, addressMatch, ownerSimilarity: Math.round(ownerScore * 100) }, score };
 }
 function classify(best) {
   if (!best) return { status: 'no_match', label: 'No existing well match found', confidence: 'Low' };
