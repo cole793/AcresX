@@ -449,6 +449,14 @@ It also paces hosts in `HOST_MIN_INTERVAL_MS` (gismo: at least 500 ms between tw
 process-wide), and a stop from a host in `STOP_RUN_HOSTS` (gismo) ends the whole run: no further
 parcels, nothing marked removed, the run recorded as `stopped` with the host and status in its notes.
 
+A spent budget also ends the run (since 2026-12-10): once any host has used its budget, no new
+parcel is handed out and the run is recorded as `stopped: budget: <host> used its N requests`. A
+parcel already in flight that had a request refused for budget is not written (the run notes and
+the summary's `deferred` count them); its stored row stays as it was, so the next run plans it
+again. Before this, run 48392678761 kept scoring for ~3,600 parcels after the 3DEP budget ran out:
+the handlers fell back (AWS terrain tiles, the Esri SSURGO soil copy, wells without a 3DEP
+elevation) and every layer still read `ok`.
+
 ### Blocked (2026-12-01), unblocked 2026-12-04
 
 gismo.spokanecounty.org answered this container and the production Worker with a Cloudflare

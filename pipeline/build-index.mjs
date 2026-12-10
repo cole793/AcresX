@@ -16,6 +16,8 @@
 //                           core only; pull_only: the parcel list and the rule, nothing scored
 //   --force                 rescore every parcel, even when current
 //   --max-minutes M         stop cleanly (no new parcels) after M minutes
+//                           (the run also stops this way once any host's request budget,
+//                           config.mjs HOST_BUDGETS, is used up: 'stopped: budget: <host> ...')
 //   --no-cache              no in-memory Cache API (every handler fetches; production reuses answers)
 //   --summary FILE          write the run's measurements as JSON
 //   --verbose               print the handlers' per-request log lines and warnings
@@ -121,7 +123,9 @@ export async function runIndex(options) {
   const runtime = installRuntime({
     fetchImpl: options.fetchImpl || globalThis.fetch, cache: options.cache !== false, pausedHosts: options.pausedHosts || [],
     intercept: store ? live => storeFetch(store, live, { stats: storeStats }) : undefined,
-    ...(options.hostIntervals ? { intervals: options.hostIntervals } : {})
+    ...(options.hostIntervals ? { intervals: options.hostIntervals } : {}),
+    ...(options.hostBudgets ? { budgets: options.hostBudgets } : {}),
+    ...(options.defaultHostBudget ? { defaultBudget: options.defaultHostBudget } : {})
   });
   // The first STOP_RUN_HOSTS host the guard has stopped, as a stop reason; null while none is.
   const stopRunHosts = (options.stopRunHosts || STOP_RUN_HOSTS).map(h => String(h).toLowerCase());
@@ -140,7 +144,7 @@ export async function runIndex(options) {
   db.startRun({ runId, county: options.county, shard: shardLabel, mode: options.mode, startedAt: started, gitSha: options.gitSha || gitSha(), scoreVersion, rulesJson: JSON.stringify({ ...rules, rules_key: rulesKey(rules), inputs_version: inputsVersion, data_store: store ? 'local' : 'live' }), minAcres: INCLUDE_MIN_ACRES });
 
   const includedIds = new Set();
-  const stats = { store: null, pulled: 0, included: 0, scored: 0, rescored: 0, skipped: 0, partial: 0, failed: 0, removed: 0, excluded: {}, layerFailures: {}, layerStatus: {}, plans: {}, perParcel: [], inputsMismatch: 0, includedByReason: {} };
+  const stats = { store: null, pulled: 0, included: 0, scored: 0, rescored: 0, skipped: 0, deferred: 0, partial: 0, failed: 0, removed: 0, excluded: {}, layerFailures: {}, layerStatus: {}, plans: {}, perParcel: [], inputsMismatch: 0, includedByReason: {} };
   const deadline = options.maxMinutes ? Date.now() + options.maxMinutes * 60000 : Infinity;
   let stopReason = null;
   const onSignal = () => { stopReason = 'signal'; log('Stopping after the parcels in flight…'); };
@@ -248,8 +252,11 @@ export async function runIndex(options) {
     // (4-5) Score with a small worker pool.
     const iterator = included();
     let handed = 0;
+    // A host's request budget used up: no new parcels (the refused calls would only fall back to
+    // backups or come back short while every layer reads 'ok'); the next run carries on.
+    const budgetStop = () => { const s = runtime.guard.spent?.(); return s ? `budget: ${s.host} used its ${s.budget} requests` : null; };
     const take = async () => {
-      if (!stopReason) { const why = hostStop(); if (why) stopReason = why; }
+      if (!stopReason) { const why = hostStop() || budgetStop(); if (why) stopReason = why; }
       if (result || stopReason || handed >= options.limit) return null;
       if (Date.now() > deadline) { stopReason = 'time_budget'; return null; }
       const n = await iterator.next();
@@ -286,6 +293,15 @@ export async function runIndex(options) {
           out = await failedParcel(cand, error, { county: options.county, state: county.STATE, labels: county.LABELS, now: clock(), runId });
         }
         const ms = Date.now() - tStart;
+        // A request this parcel needed was refused for budget: its answers are not all measured,
+        // so nothing is written. The stored row (if any) stays as it was and the next run plans
+        // the parcel again (new, rules_version, ...), with the budget fresh.
+        if (counter.budgetRefused) {
+          stats.deferred++;
+          stats.perParcel.push({ pid: cand.pid, ms, requests: counter.requests, local: counter.local, byHost: counter.byHost, reason: cand.reason, deferred: true, budgetRefused: { ...counter.budgetRefusedByHost } });
+          log(`${cand.pid} ${cand.reason} not written: ${Object.entries(counter.budgetRefusedByHost).map(([h, n]) => `${n} requests to ${h}`).join(', ')} refused for budget (${ms} ms)`);
+          continue;
+        }
         db.writeParcel({ row: out.row, layers: out.layers, shape: out.shape, inputs: out.inputs, inputsVersion, now: clock(), runId });
         stats.scored++;
         if (out.row.layers_missing) stats.partial++;
@@ -302,6 +318,7 @@ export async function runIndex(options) {
     if (stopReason) { status = 'stopped'; notes.push(`stopped: ${stopReason}`); }
     else if (Number.isFinite(options.limit) || options.ids?.length || options.shard) { status = 'partial'; notes.push(Number.isFinite(options.limit) ? `limit ${options.limit}` : options.ids?.length ? 'id list' : `shard ${shardLabel}`); }
     if (stats.failed) notes.push(`${stats.failed} parcels hit a pipeline error`);
+    if (stats.deferred) notes.push(`${stats.deferred} parcels not written (a request they needed was refused for budget; the next run scores them)`);
 
     // Removal marking: only a complete, unsharded full pull, and never after a short pull.
     if (status === 'succeeded' && ['full', 'pull_only'].includes(options.mode) && !pullIncomplete && cityLimitsOk) {
@@ -349,7 +366,8 @@ export function summarize(stats) {
     localAnswersPerParcel: { median: quantile(loc, 0.5), mean: n ? Math.round(loc.reduce((a, b) => a + b, 0) / n * 10) / 10 : null },
     liveByHostPerParcel: n ? Object.fromEntries(Object.entries(stats.perParcel.reduce((o, p) => { for (const [h, c] of Object.entries(p.byHost || {})) o[h] = (o[h] || 0) + c; return o; }, {})).map(([h, c]) => [h, Math.round(c / n * 10) / 10])) : {},
     throughputPerHour: n && stats.wallMs ? Math.round(n / (stats.wallMs / 3600000)) : null,
-    layerFailureRates: rate, included: stats.includedByReason, excluded: stats.excluded, plans: stats.plans
+    layerFailureRates: rate, included: stats.includedByReason, excluded: stats.excluded, plans: stats.plans,
+    ...(stats.deferred ? { deferred: stats.deferred } : {})
   };
 }
 

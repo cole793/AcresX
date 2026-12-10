@@ -74,6 +74,31 @@ test('the per-host budget is hard: requests past it are not sent', async () => {
   assert.deepEqual(fetch.guard.report().used, { 'd.example.gov': 2, 'e.example.gov': 1 });
 });
 
+test('a used-up budget is reported as spent, and refusals for budget are counted per parcel', async () => {
+  const inner = stub({});
+  const guard = hostGuard({ budgets: { 'd.example.gov': 2 }, defaultBudget: 100, paused: ['p.example.gov'], neverFetch: ['n.example.gov'] });
+  const fetch = politeFetch(inner, { guard });
+  const counter = newCounter();
+  await requestScope.run(counter, async () => {
+    await fetch('https://d.example.gov/1');
+    assert.equal(guard.spent(), null, 'one of two used');
+    await fetch('https://d.example.gov/2');
+    // Spent as soon as the last request is sent, before any refusal: the run stops handing out
+    // parcels then, and only parcels already in flight can be refused.
+    assert.deepEqual(guard.spent(), { host: 'd.example.gov', budget: 2 });
+    assert.equal(counter.budgetRefused, 0);
+    await assert.rejects(fetch('https://d.example.gov/3'), err => err instanceof HostRefused && err.budget === true);
+    // Paused and link-only hosts are refused too, but that is not a budget and spends nothing.
+    await assert.rejects(fetch('https://p.example.gov/1'), err => err instanceof HostRefused && err.budget === false);
+    await assert.rejects(fetch('https://n.example.gov/1'), err => err instanceof HostRefused && err.budget === false);
+  });
+  assert.equal(counter.refused, 3);
+  assert.equal(counter.budgetRefused, 1);
+  assert.deepEqual(counter.budgetRefusedByHost, { 'd.example.gov': 1 });
+  assert.deepEqual(Object.keys(guard.report().spent), ['d.example.gov']);
+  assert.equal(inner.calls.length, 2);
+});
+
 test('paused hosts get no request at all', async () => {
   const inner = stub({});
   const runtime = installRuntime({ fetchImpl: inner, cache: false, pausedHosts: ['gismo.spokanecounty.org'] });

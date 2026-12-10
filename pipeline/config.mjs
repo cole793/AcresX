@@ -30,7 +30,9 @@ export const PAGE_RETRY_BACKOFF_MS = [2000, 6000, 15000];
 // HTTP 429 / 503 from any host: wait (Retry-After when given, else this) before the next try.
 export const RATE_LIMIT_BACKOFF_MS = 5000;
 // Host guard (pipeline/runtime.mjs hostGuard). A hard request budget per host for one run: once
-// used up, further requests to that host are not sent and the layer degrades. The county servers
+// one is used up the run stops handing out parcels ('stopped: budget'), and a parcel in flight
+// that had a request refused is not written, so the next run scores it (run 48392678761: refused
+// requests used to fall back silently while every layer read 'ok'). The county servers
 // get less than the rest: with the local data store a full run needs a few hundred requests there
 // (bulk pages) and none per parcel. gismo.spokanecounty.org gets half of map.kcgov.us's budget
 // since it was un-paused on 2026-12-04 (coordinator: "carefully").
