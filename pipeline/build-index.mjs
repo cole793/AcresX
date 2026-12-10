@@ -10,12 +10,17 @@
 //   --db FILE               SQLite file (created with the schema if missing); default tmp/index.sqlite
 //   --limit N               stop after N included parcels have been handled (scored or skipped)
 //   --ids A,B,...           only these parcel ids (still through the inclusion rule)
+//   --ids-file FILE         the same, one id per line ('#' lines and blank lines ignored; at most
+//                           IDS_MAX ids, letters, digits, '.' and '-' only). With --force this is
+//                           a targeted re-score (e.g. pipeline/repair/*.txt)
 //   --concurrency N         parcels in flight (default 4)
 //   --shard I/N             only parcels whose id hash mod N is I
 //   --mode full|incremental|rescore|pull_only   rescore: stored inputs through the current score
 //                           core only; pull_only: the parcel list and the rule, nothing scored
 //   --force                 rescore every parcel, even when current
 //   --max-minutes M         stop cleanly (no new parcels) after M minutes
+//                           (the run also stops this way once any host's request budget,
+//                           config.mjs HOST_BUDGETS, is used up: 'stopped: budget: <host> ...')
 //   --no-cache              no in-memory Cache API (every handler fetches; production reuses answers)
 //   --summary FILE          write the run's measurements as JSON
 //   --verbose               print the handlers' per-request log lines and warnings
@@ -37,7 +42,7 @@
 // changed, else the in-process report layers and score-core.js, (5) write rows that changed,
 // (6) record the run in index_runs.
 import { createHash } from 'node:crypto';
-import { writeFileSync, writeSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, writeSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { installRuntime, requestScope, newCounter, quietHandlerLogs } from './runtime.mjs';
@@ -69,6 +74,23 @@ const shardOf = (id, n) => idHash(id).readUInt32BE(0) % n;
 const quantile = (values, q) => { const s = values.filter(Number.isFinite).sort((a, b) => a - b); if (!s.length) return null; const pos = (s.length - 1) * q, lo = Math.floor(pos), hi = Math.ceil(pos); return s[lo] + (s[hi] - s[lo]) * (pos - lo); };
 const bump = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
 
+// --ids-file: one parcel id per line. Strict, since the workflow passes a file named at dispatch.
+export const IDS_MAX = 5000;
+export const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9.-]{0,39}$/;
+export function parseIdsText(text) {
+  const ids = [];
+  for (const [i, raw] of String(text).split(/\r?\n/).entries()) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    if (!ID_PATTERN.test(line)) throw new Error(`ids file line ${i + 1}: not a parcel id`);
+    ids.push(line);
+  }
+  if (!ids.length) throw new Error('ids file holds no parcel ids');
+  if (ids.length > IDS_MAX) throw new Error(`ids file holds ${ids.length} ids, more than ${IDS_MAX}`);
+  return [...new Set(ids)];
+}
+export function readIdsFile(file) { return parseIdsText(readFileSync(file, 'utf8')); }
+
 export function parseArgs(argv) {
   const out = { county: 'spokane', db: 'tmp/index.sqlite', limit: Infinity, concurrency: DEFAULT_CONCURRENCY, mode: 'full', cache: true, force: false };
   for (let i = 0; i < argv.length; i++) {
@@ -77,6 +99,7 @@ export function parseArgs(argv) {
     else if (a === '--db') out.db = next();
     else if (a === '--limit') out.limit = Number(next());
     else if (a === '--ids') out.ids = String(next()).split(',').map(s => s.trim()).filter(Boolean);
+    else if (a === '--ids-file') out.ids = readIdsFile(next());
     else if (a === '--concurrency') out.concurrency = Math.max(1, Number(next()) || DEFAULT_CONCURRENCY);
     else if (a === '--shard') { const [s, n] = String(next()).split('/').map(Number); out.shard = { index: s, count: n }; }
     else if (a === '--mode') out.mode = next();
@@ -121,7 +144,10 @@ export async function runIndex(options) {
   const runtime = installRuntime({
     fetchImpl: options.fetchImpl || globalThis.fetch, cache: options.cache !== false, pausedHosts: options.pausedHosts || [],
     intercept: store ? live => storeFetch(store, live, { stats: storeStats }) : undefined,
-    ...(options.hostIntervals ? { intervals: options.hostIntervals } : {})
+    ...(options.hostIntervals ? { intervals: options.hostIntervals } : {}),
+    ...(options.hostBudgets ? { budgets: options.hostBudgets } : {}),
+    ...(options.skipHosts ? { skipHosts: options.skipHosts } : {}),
+    ...(options.defaultHostBudget ? { defaultBudget: options.defaultHostBudget } : {})
   });
   // The first STOP_RUN_HOSTS host the guard has stopped, as a stop reason; null while none is.
   const stopRunHosts = (options.stopRunHosts || STOP_RUN_HOSTS).map(h => String(h).toLowerCase());
@@ -140,7 +166,7 @@ export async function runIndex(options) {
   db.startRun({ runId, county: options.county, shard: shardLabel, mode: options.mode, startedAt: started, gitSha: options.gitSha || gitSha(), scoreVersion, rulesJson: JSON.stringify({ ...rules, rules_key: rulesKey(rules), inputs_version: inputsVersion, data_store: store ? 'local' : 'live' }), minAcres: INCLUDE_MIN_ACRES });
 
   const includedIds = new Set();
-  const stats = { store: null, pulled: 0, included: 0, scored: 0, rescored: 0, skipped: 0, partial: 0, failed: 0, removed: 0, excluded: {}, layerFailures: {}, layerStatus: {}, plans: {}, perParcel: [], inputsMismatch: 0, includedByReason: {} };
+  const stats = { store: null, pulled: 0, included: 0, scored: 0, rescored: 0, skipped: 0, deferred: 0, partial: 0, failed: 0, removed: 0, excluded: {}, layerFailures: {}, layerStatus: {}, plans: {}, perParcel: [], inputsMismatch: 0, includedByReason: {} };
   const deadline = options.maxMinutes ? Date.now() + options.maxMinutes * 60000 : Infinity;
   let stopReason = null;
   const onSignal = () => { stopReason = 'signal'; log('Stopping after the parcels in flight…'); };
@@ -248,8 +274,11 @@ export async function runIndex(options) {
     // (4-5) Score with a small worker pool.
     const iterator = included();
     let handed = 0;
+    // A host's request budget used up: no new parcels (the refused calls would only fall back to
+    // backups or come back short while every layer reads 'ok'); the next run carries on.
+    const budgetStop = () => { const s = runtime.guard.spent?.(); return s ? `budget: ${s.host} used its ${s.budget} requests` : null; };
     const take = async () => {
-      if (!stopReason) { const why = hostStop(); if (why) stopReason = why; }
+      if (!stopReason) { const why = hostStop() || budgetStop(); if (why) stopReason = why; }
       if (result || stopReason || handed >= options.limit) return null;
       if (Date.now() > deadline) { stopReason = 'time_budget'; return null; }
       const n = await iterator.next();
@@ -286,6 +315,15 @@ export async function runIndex(options) {
           out = await failedParcel(cand, error, { county: options.county, state: county.STATE, labels: county.LABELS, now: clock(), runId });
         }
         const ms = Date.now() - tStart;
+        // A request this parcel needed was refused for budget: its answers are not all measured,
+        // so nothing is written. The stored row (if any) stays as it was and the next run plans
+        // the parcel again (new, rules_version, ...), with the budget fresh.
+        if (counter.budgetRefused) {
+          stats.deferred++;
+          stats.perParcel.push({ pid: cand.pid, ms, requests: counter.requests, local: counter.local, byHost: counter.byHost, reason: cand.reason, deferred: true, budgetRefused: { ...counter.budgetRefusedByHost } });
+          log(`${cand.pid} ${cand.reason} not written: ${Object.entries(counter.budgetRefusedByHost).map(([h, n]) => `${n} requests to ${h}`).join(', ')} refused for budget (${ms} ms)`);
+          continue;
+        }
         db.writeParcel({ row: out.row, layers: out.layers, shape: out.shape, inputs: out.inputs, inputsVersion, now: clock(), runId });
         stats.scored++;
         if (out.row.layers_missing) stats.partial++;
@@ -302,6 +340,7 @@ export async function runIndex(options) {
     if (stopReason) { status = 'stopped'; notes.push(`stopped: ${stopReason}`); }
     else if (Number.isFinite(options.limit) || options.ids?.length || options.shard) { status = 'partial'; notes.push(Number.isFinite(options.limit) ? `limit ${options.limit}` : options.ids?.length ? 'id list' : `shard ${shardLabel}`); }
     if (stats.failed) notes.push(`${stats.failed} parcels hit a pipeline error`);
+    if (stats.deferred) notes.push(`${stats.deferred} parcels not written (a request they needed was refused for budget; the next run scores them)`);
 
     // Removal marking: only a complete, unsharded full pull, and never after a short pull.
     if (status === 'succeeded' && ['full', 'pull_only'].includes(options.mode) && !pullIncomplete && cityLimitsOk) {
@@ -349,7 +388,8 @@ export function summarize(stats) {
     localAnswersPerParcel: { median: quantile(loc, 0.5), mean: n ? Math.round(loc.reduce((a, b) => a + b, 0) / n * 10) / 10 : null },
     liveByHostPerParcel: n ? Object.fromEntries(Object.entries(stats.perParcel.reduce((o, p) => { for (const [h, c] of Object.entries(p.byHost || {})) o[h] = (o[h] || 0) + c; return o; }, {})).map(([h, c]) => [h, Math.round(c / n * 10) / 10])) : {},
     throughputPerHour: n && stats.wallMs ? Math.round(n / (stats.wallMs / 3600000)) : null,
-    layerFailureRates: rate, included: stats.includedByReason, excluded: stats.excluded, plans: stats.plans
+    layerFailureRates: rate, included: stats.includedByReason, excluded: stats.excluded, plans: stats.plans,
+    ...(stats.deferred ? { deferred: stats.deferred } : {})
   };
 }
 

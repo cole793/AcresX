@@ -346,6 +346,54 @@ test('a gismo 403 while scoring stops the run after the parcels in flight', asyn
   db.close();
 });
 
+// Run 48392678761 (2026-12-09): the 3DEP, SDA, USFS canopy, EPQS and Overpass budgets ran out
+// after ~17,800 of 21,424 parcels. The handlers fall back on a refused request (terrain tiles, the
+// Esri soil copy, fewer wells), so the layers read 'ok' and nothing showed the gap.
+test('a spent host budget stops the run; a parcel with a request refused for budget is not written, and the next run scores it', async () => {
+  await loadParcelFeatures();
+  const db = openIndexDb(':memory:');
+  const inner = fixtureApi({ parcelFor: syntheticParcel });
+  // Each parcel's land analysis asks 3DEP twice (as getSamples and its retry do) and, like the
+  // handlers, carries on with a backup when a request fails.
+  const api = async (path, body) => {
+    if (path === '/api/land-analysis') {
+      for (let i = 0; i < 2; i++) { try { await globalThis.fetch('https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/getSamples', { method: 'POST' }); } catch { /* degraded */ } }
+    }
+    return inner(path, body);
+  };
+  const ok = async () => new Response('{"samples":[]}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+  const county = countyFetch();
+  const fetchImpl = async (input, init) => (String(typeof input === 'string' ? input : input.url).includes('elevation.nationalmap.gov') ? ok() : county(input, init));
+  const logs = [];
+  const result = await run(db, { fetchImpl, api, concurrency: 1, hostBudgets: { 'elevation.nationalmap.gov': 3 }, log: line => logs.push(line) });
+  assert.equal(result.status, 'stopped', result.notes.join('; '));
+  assert.match(result.notes.join('; '), /stopped: budget: elevation\.nationalmap\.gov used its 3 requests/);
+  assert.match(result.notes.join('; '), /1 parcels not written/);
+  // Parcel 1 used two requests; parcel 2 got one and had one refused; nothing after that started.
+  assert.equal(result.stats.scored, 1);
+  assert.equal(result.stats.deferred, 1);
+  assert.equal(result.stats.included, 2);
+  assert.equal(result.stats.hosts.used['elevation.nationalmap.gov'], 3);
+  assert.equal(result.stats.hosts.refused['elevation.nationalmap.gov'], 1);
+  assert.ok(result.stats.hosts.spent['elevation.nationalmap.gov']);
+  assert.equal(result.summary.deferred, 1);
+  const written = db.raw.prepare('SELECT parcel_id FROM parcels').all().map(r => r.parcel_id);
+  assert.equal(written.length, 1);
+  const deferred = result.stats.perParcel.find(p => p.deferred);
+  assert.ok(deferred && !written.includes(deferred.pid));
+  assert.deepEqual(deferred.budgetRefused, { 'elevation.nationalmap.gov': 1 });
+  assert.ok(logs.some(l => l.includes(`${deferred.pid} `) && /not written: 1 requests to elevation\.nationalmap\.gov refused for budget/.test(l)));
+  assert.equal(result.stats.removed, 0);
+  // The next run has a fresh budget: the deferred parcel and the rest are scored, the written one skipped.
+  const next = await run(db, { fetchImpl, api, concurrency: 1 });
+  assert.equal(next.status, 'succeeded', next.notes.join('; '));
+  assert.equal(next.stats.deferred, 0);
+  assert.equal(next.stats.skipped, 1);
+  assert.equal(next.stats.plans['score:new'], Object.keys(EXPECTED).length - 1);
+  assert.ok(db.getParcel('spokane', deferred.pid), 'the deferred parcel is scored by the next run');
+  db.close();
+});
+
 test('degraded layers: a failed layer is a NULL column and a status row, never a dropped parcel', async () => {
   await loadParcelFeatures();
   const db = openIndexDb(':memory:');

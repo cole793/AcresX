@@ -30,12 +30,33 @@ export const PAGE_RETRY_BACKOFF_MS = [2000, 6000, 15000];
 // HTTP 429 / 503 from any host: wait (Retry-After when given, else this) before the next try.
 export const RATE_LIMIT_BACKOFF_MS = 5000;
 // Host guard (pipeline/runtime.mjs hostGuard). A hard request budget per host for one run: once
-// used up, further requests to that host are not sent and the layer degrades. The county servers
+// one is used up the run stops handing out parcels ('stopped: budget'), and a parcel in flight
+// that had a request refused is not written, so the next run scores it (run 48392678761: refused
+// requests used to fall back silently while every layer read 'ok'). The county servers
 // get less than the rest: with the local data store a full run needs a few hundred requests there
 // (bulk pages) and none per parcel. gismo.spokanecounty.org gets half of map.kcgov.us's budget
 // since it was un-paused on 2026-12-04 (coordinator: "carefully").
+// Federal hosts (2026-12-10, after run 48392678761 measured the per-parcel rates with the local
+// store: 3DEP 1.12, SDA 1.0, EPQS about 0.01, the Esri soil copy 0.07; a 5.5 h run scores about
+// 21,500 parcels): 3DEP and SDA get enough for a full run. EPQS and services5.arcgis.com (the
+// Esri SSURGO soil copy and the Esri flood copy) are backups: spending 3,000 there means the
+// primary is failing, and the run should stop rather than score a whole run on backups.
 export const HOST_BUDGET_DEFAULT = 20000;
-export const HOST_BUDGETS = Object.freeze({ 'gismo.spokanecounty.org': 1500, 'map.kcgov.us': 3000 });
+export const HOST_BUDGETS = Object.freeze({
+  'gismo.spokanecounty.org': 1500, 'map.kcgov.us': 3000,
+  'elevation.nationalmap.gov': 25000, 'sdmdataaccess.sc.egov.usda.gov': 24000,
+  'epqs.nationalmap.gov': 3000, 'services5.arcgis.com': 3000
+});
+// Hosts the job does not ask at all, because nothing it stores or scores depends on them: a
+// request is answered as "not fetched" (pipeline/runtime.mjs HostRefused with skipped: true)
+// without touching the network, is not a budget refusal and does not stop the run.
+//   - imagery.geoplatform.gov: USFS tree canopy (/api/land-analysis landCover), not stored, not
+//     scored; the land layer's status follows the soil answer only.
+//   - overpass-api.de, overpass.private.coffee: OpenStreetMap power lines. In run 48392678761 they
+//     failed 21,365 of 21,365 and 17,514 of 17,529 times (the power route's 1.5 s cap); a failed
+//     and a skipped lookup leave the same stored power columns (test/index-host-guard.test.js).
+// Production (the Worker) is not affected: only the job's runtime applies this list.
+export const SKIP_HOSTS = Object.freeze(['imagery.geoplatform.gov', 'overpass-api.de', 'overpass.private.coffee']);
 // Pacing: at least this many milliseconds between two requests to the host, across the whole
 // process (bulk pages and parcels alike). Hosts not listed are not paced here (the bulk pull's
 // PAGE_DELAY_MS and src/shared/upstream.js's 4-in-flight cap still apply).

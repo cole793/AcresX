@@ -14,6 +14,9 @@ name: Build parcel index
 # Host guard: the pipeline sends nothing to the hosts in pipeline/config.mjs PAUSED_HOSTS (empty
 # since 2026-12-04, when gismo.spokanecounty.org was un-paused with a 1,500-request budget, 500 ms
 # pacing and a run stop on any 403) or NEVER_FETCH_HOSTS; this workflow never lifts that guard.
+# A spent request budget stops the run ('stopped: budget'); SKIP_HOSTS are never asked.
+# ids_file: a targeted re-score of the ids in a committed pipeline/repair/*.txt file (--force); the
+#   run is recorded as 'partial' (id list) and marks nothing removed.
 # Caches not used for 7 days are evicted by GitHub. A lost index SQLite means a full rebuild and a
 # full re-push, which D1 answers without rewriting rows it already holds (reads, not writes).
 
@@ -35,6 +38,11 @@ on:
         type: string
       shard:
         description: Only one shard of the county, as I/N (e.g. 0/4; blank = the whole county)
+        required: false
+        default: ''
+        type: string
+      ids_file:
+        description: Targeted re-score - a committed ids file under pipeline/repair/ (e.g. pipeline/repair/spokane-run-48392678761.txt); runs only those parcels, with --force (blank = normal run)
         required: false
         default: ''
         type: string
@@ -83,12 +91,23 @@ jobs:
         env:
           LIMIT: ${{ inputs.limit }}
           SHARD: ${{ inputs.shard }}
+          IDS_FILE: ${{ inputs.ids_file }}
           RUN_ID: ${{ github.run_id }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
           case "$COUNTY" in *[!a-z0-9-]*|'') echo "::error::Invalid county: $COUNTY"; exit 1 ;; esac
           case "$LIMIT" in *[!0-9]*) echo "::error::limit must be a whole number, got: $LIMIT"; exit 1 ;; esac
           if [ -n "$SHARD" ] && ! printf '%s' "$SHARD" | grep -Eq '^[0-9]+/[1-9][0-9]*$'; then echo "::error::shard must look like 0/4, got: $SHARD"; exit 1; fi
+          # ids_file: a committed file under pipeline/repair/, one parcel id per line ('#' comments),
+          # letters, digits, '.' and '-' only, at most 5,000 ids (build-index.mjs checks the same).
+          if [ -n "$IDS_FILE" ]; then
+            if ! printf '%s' "$IDS_FILE" | grep -Eq '^pipeline/repair/[A-Za-z0-9][A-Za-z0-9._-]*\.txt$'; then echo "::error::ids_file must be pipeline/repair/<name>.txt"; exit 1; fi
+            if [ ! -f "$IDS_FILE" ] || [ -L "$IDS_FILE" ]; then echo "::error::ids_file is not a committed regular file"; exit 1; fi
+            if grep -Ev '^[[:space:]]*(#.*)?$' "$IDS_FILE" | grep -Evq '^[A-Za-z0-9][A-Za-z0-9.-]{0,39}$'; then echo "::error::ids_file holds a line that is not a parcel id"; exit 1; fi
+            n=$(grep -Evc '^[[:space:]]*(#.*)?$' "$IDS_FILE" || true)
+            if [ "$n" -lt 1 ] || [ "$n" -gt 5000 ]; then echo "::error::ids_file must hold 1 to 5000 ids, holds $n"; exit 1; fi
+            echo "ids_file: $n parcel ids"
+          fi
           echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
           echo "index_key=index-db-$COUNTY-$RUN_ID-$RUN_ATTEMPT-build" >> "$GITHUB_OUTPUT"
 
@@ -111,11 +130,13 @@ jobs:
         env:
           LIMIT: ${{ inputs.limit }}
           SHARD: ${{ inputs.shard }}
+          IDS_FILE: ${{ inputs.ids_file }}
         run: |
           mkdir -p run-summary index-db
           args=(--county "$COUNTY" --db "index-db/$COUNTY.sqlite" --store data-cache --max-minutes "$MAX_MINUTES" --summary run-summary/build-full.json)
           if [ -n "$LIMIT" ]; then args+=(--limit "$LIMIT"); fi
           if [ -n "$SHARD" ]; then args+=(--shard "$SHARD"); fi
+          if [ -n "$IDS_FILE" ]; then args+=(--ids-file "$IDS_FILE" --force); fi
           node pipeline/build-index.mjs "${args[@]}" > run-summary/build.json
 
       - name: Save the data store

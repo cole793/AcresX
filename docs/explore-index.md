@@ -437,7 +437,8 @@ Why the five stay live:
 
 `pipeline/runtime.mjs` refuses requests before they are sent when:
 - the host's request budget for the run is spent (gismo 1,500 since 2026-12-04, was 3,000;
-  map.kcgov.us 3,000; others 20,000);
+  map.kcgov.us 3,000; since 2026-12-10 elevation.nationalmap.gov 25,000, sdmdataaccess 24,000,
+  epqs.nationalmap.gov and services5.arcgis.com (backups) 3,000; others 20,000);
 - the host already answered with a challenge (`cf-mitigated: challenge` or an HTML 403/429/503;
   from a county or city host any 403, JSON included; the first one stops the host for the rest of
   the run, and the run notes report it);
@@ -448,6 +449,27 @@ Why the five stay live:
 It also paces hosts in `HOST_MIN_INTERVAL_MS` (gismo: at least 500 ms between two requests,
 process-wide), and a stop from a host in `STOP_RUN_HOSTS` (gismo) ends the whole run: no further
 parcels, nothing marked removed, the run recorded as `stopped` with the host and status in its notes.
+
+A spent budget also ends the run (since 2026-12-10): once any host has used its budget, no new
+parcel is handed out and the run is recorded as `stopped: budget: <host> used its N requests`. A
+parcel already in flight that had a request refused for budget is not written (the run notes and
+the summary's `deferred` count them); its stored row stays as it was, so the next run plans it
+again. Before this, run 48392678761 kept scoring for ~3,600 parcels after the 3DEP budget ran out:
+the handlers fell back (AWS terrain tiles, the Esri SSURGO soil copy, wells without a 3DEP
+elevation) and every layer still read `ok`.
+
+`SKIP_HOSTS` (since 2026-12-10): imagery.geoplatform.gov (USFS tree canopy) and the two Overpass
+servers are not asked by the job at all. A request to them is answered "not fetched" without a
+network call; it is not a budget refusal and stops nothing. Nothing the index stores or scores
+uses them: the canopy answer is not stored, and Overpass failed on almost every request anyway
+(run 48392678761: 21,365 of 21,365 and 17,514 of 17,529), and a skipped lookup stores the same
+power columns, status and score as a failed one (`test/index-skip-hosts.test.js`). No layer is
+marked failed for it, so nothing is planned for `layer_retry`.
+
+Targeted re-scores: `build-index.mjs --ids-file FILE --force`, or the workflow's `ids_file` input
+(a committed `pipeline/repair/<name>.txt`, one parcel id per line, at most 5,000). The first list,
+`pipeline/repair/spokane-run-48392678761.txt`, holds the 3,557 parcels run 48392678761 scored after
+the 3DEP budget ran out.
 
 ### Blocked (2026-12-01), unblocked 2026-12-04
 
