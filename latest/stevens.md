@@ -1,7 +1,7 @@
 # County validation: Stevens, WA
 
 - Base URL: https://acresx.cole-groshens.workers.dev
-- Run: 2026-12-09T00:15:08.818Z
+- Run: 2026-12-10T04:29:13.894Z
 - Parcels: 12, with an error or mismatch: 0
 - Layer results: ok 163, unavailable 29, error 0, mismatch 0, skipped 0
 
@@ -27,7 +27,7 @@
 Why: Small unincorporated lot with a blank situs city (picked by discovery 2026-11-02, seed 42). Stevens County zoning layer: zoning=5, zoningtext RA-5 (https://gis.stevenscountywa.gov/server/rest/services/Stevens_County_Zoning_Data/MapServer/1/query?f=json&geometry=-118.105897,48.629028&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=zoning,zoningtext,name,type,zoning_nam&returnGeometry=false). Since the Stevens adapter (src/counties/stevens.js, 2026-11-04) zoning-permits returns the named code RA-5, with the layer value 5 as zoning.numericCode; before, it returned 5. No Stevens panels in FEMA NFHL (no DFIRM 53065C features), so no high-risk zone. Checked 2026-11-02. Assessor land use code (property_u) 99, Other undeveloped land; the record carries no values (all 0), so AcresX shows them as not available, tax year 2026 (https://gis.stevenscountywa.gov/server/rest/services/RealPropertyParcels_Public/MapServer/0/query?f=json&where=PARCELN%3D%278974701%27&outFields=PARCELN,property_u,year&returnGeometry=false); a tax category, not zoning. Checked 2026-11-04. Public water/sewer hand-checked 2026-11-09 (read-only queries of the layers themselves, not through AcresX): no DOH service area at the point; outside every city polygon.
 
 - **Parcel**: ok. parcel 8974701, 0.75 ac (mapped) [parcelId=8974701, acres=0.75, lat=48.629028, lon=-118.105897, acresSource=mapped outline]
-- **Wells**: ok. 241 well record(s), 5 of nearest 5 report depth [wellCount=241, nearestDepthsCount=5, nearestMi=0.53, medianDepthFt=45]
+- **Wells**: ok. 126 well record(s), 5 of nearest 5 report depth [wellCount=126, nearestDepthsCount=5, nearestMi=0.16, medianDepthFt=196]
 - **Existing well**: unavailable. Existing-well matching is not configured for this county yet. [status=not_supported]
 - **Soil**: ok. favorable (Dart loamy coarse sand, 0 to 8 percent slopes) [feasibility=favorable, mapUnit=Dart loamy coarse sand, 0 to 8 percent slopes, hydrologicGroup=A, drainage=Somewhat excessively drained, soilSlopePct=4, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 2.8%, max 8.1% [gradePct=2.8, maxGradePct=8.1, reliefFt=4, sampleCount=9]
@@ -48,11 +48,11 @@ Why: Small unincorporated lot with a blank situs city (picked by discovery 2026-
 Why: Small unincorporated lot in the Lake Spokane urban growth area (picked by discovery 2026-11-02, seed 42). County layer: zoning=0, type R-1 Residential, zoning_nam Lake Spokane R-1 Residential at -117.644634,47.839242 (https://gis.stevenscountywa.gov/server/rest/services/Stevens_County_Zoning_Data/MapServer/1/query?f=json&geometry=-117.644634,47.839242&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=zoning,zoningtext,name,type,zoning_nam&returnGeometry=false). It is on the UGA layer (MapServer/9: Name Lake Spokane, Type R-1 Residential), not the LAMIRD layer (MapServer/8). Before the Stevens adapter AcresX returned code 0 and zoning rules zone_not_mapped; it now returns R-1. Checked 2026-11-04.
 
 - **Parcel**: ok. parcel 0763202, 0.92 ac (mapped) [parcelId=0763202, acres=0.92, address=6474 SHENEEN CT, NINE MILE FALLS, 99026, lat=47.839242, lon=-117.644634, acresSource=mapped outline]
-- **Wells**: ok. 141 well record(s), 5 of nearest 5 report depth [wellCount=141, nearestDepthsCount=5, nearestMi=0.12, medianDepthFt=143]
+- **Wells**: ok. 230 well record(s), 5 of nearest 5 report depth [wellCount=230, nearestDepthsCount=5, nearestMi=0.12, medianDepthFt=78]
 - **Existing well**: unavailable. Existing-well matching is not configured for this county yet. [status=not_supported]
 - **Soil**: ok. favorable (Dart loamy coarse sand, 0 to 8 percent slopes) [feasibility=favorable, mapUnit=Dart loamy coarse sand, 0 to 8 percent slopes, hydrologicGroup=A, drainage=Somewhat excessively drained, soilSlopePct=4, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 0.6%, max 2.3% [gradePct=0.6, maxGradePct=2.3, reliefFt=1, sampleCount=9]
-- **Slope grid**: ok. 16 cells, avg 0.7% [cellCount=16, avgSlopePct=0.7, maxSlopePct=1.1, partial=false]
+- **Slope grid**: ok. 16 cells, avg 0.4% [cellCount=16, avgSlopePct=0.4, maxSlopePct=1.3, partial=false]
 - **Flood**: ok. zones X (via Stevens County digitized FEMA FIRM) [high=false, intersects=true, zones=X, category=minimal, provider=Stevens County digitized FEMA FIRM, coverage=paper-firm-copy]
 - **Wetlands**: ok. no NWI wetlands [intersects=false, count=0, coveragePct=0]
 - **Utility**: unavailable. No mapped retail electric service territory intersected the parcel center. [providers=(none)]
@@ -69,11 +69,11 @@ Why: Small unincorporated lot in the Lake Spokane urban growth area (picked by d
 Why: Small lot inside Chewelah city limits (picked by discovery 2026-11-02, seed 42). Stevens Cities layer at -117.72695,48.276834 returns Chewelah (https://gis.stevenscountywa.gov/server/rest/services/Stevens_County_Zoning_Data/MapServer/0/query?f=json&geometry=-117.72695,48.276834&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=name&returnGeometry=false); the county zoning layer has no polygon there. Chewelah zoning layer (MapServer/2) at that point: name 'R1 - Residential' (https://gis.stevenscountywa.gov/server/rest/services/Stevens_County_Zoning_Data/MapServer/2/query?f=json&geometry=-117.72695,48.276834&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=name&returnGeometry=false). Before the Stevens adapter AcresX said 'Stevens County (unincorporated areas)' and no zoning; it now returns City of Chewelah R1. City codes get no county rules. Checked 2026-11-04. Assessor land use code (property_u) 11, Household, single family units, tax year 2026 (https://gis.stevenscountywa.gov/server/rest/services/RealPropertyParcels_Public/MapServer/0/query?f=json&where=PARCELN%3D%270231200%27&outFields=PARCELN,property_u,year&returnGeometry=false); a tax category, not zoning. Checked 2026-11-04.
 
 - **Parcel**: ok. parcel 0231200, 0.12 ac (mapped) [parcelId=0231200, acres=0.12, address=107 N BERNARD ST, CHEWELAH, 99109, lat=48.276834, lon=-117.72695, acresSource=mapped outline]
-- **Wells**: ok. 178 well record(s), 5 of nearest 5 report depth [wellCount=178, nearestDepthsCount=5, nearestMi=0.43, medianDepthFt=10]
+- **Wells**: ok. 278 well record(s), 5 of nearest 5 report depth [wellCount=278, nearestDepthsCount=5, nearestMi=0.18, medianDepthFt=35]
 - **Existing well**: unavailable. Existing-well matching is not configured for this county yet. [status=not_supported]
 - **Soil**: ok. limited (Chewelah fine sandy loam) [feasibility=limited, mapUnit=Chewelah fine sandy loam, hydrologicGroup=C, drainage=Somewhat poorly drained, soilSlopePct=2, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 1.1%, max 1.4% [gradePct=1.1, maxGradePct=1.4, reliefFt=1, sampleCount=9]
-- **Slope grid**: ok. 16 cells, avg 1.5% [cellCount=16, avgSlopePct=1.5, maxSlopePct=3.3, partial=false]
+- **Slope grid**: ok. 16 cells, avg 1.1% [cellCount=16, avgSlopePct=1.1, maxSlopePct=1.5, partial=false]
 - **Flood**: ok. zones X (via Stevens County digitized FEMA FIRM) [high=false, intersects=true, zones=X, category=minimal, provider=Stevens County digitized FEMA FIRM, coverage=paper-firm-copy]
 - **Wetlands**: ok. no NWI wetlands [intersects=false, count=0, coveragePct=0]
 - **Utility**: ok. CITY OF CHEWELAH [providers=CITY OF CHEWELAH]
@@ -90,11 +90,11 @@ Why: Small lot inside Chewelah city limits (picked by discovery 2026-11-02, seed
 Why: Small lot inside Colville city limits (315 N Main St). Stevens Cities layer at -117.9063,48.54675 returns Colville (https://gis.stevenscountywa.gov/server/rest/services/Stevens_County_Zoning_Data/MapServer/0/query?f=json&geometry=-117.9063,48.54675&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=name&returnGeometry=false). Colville zoning layer (MapServer/3) at that point: ZONING C-2, NAME Central Business (https://gis.stevenscountywa.gov/server/rest/services/Stevens_County_Zoning_Data/MapServer/3/query?f=json&geometry=-117.9063,48.54675&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ZONING,NAME&returnGeometry=false); AcresX now labels the jurisdiction City of Colville (before: 'Stevens County (unincorporated areas)'). Checked 2026-11-02 and 2026-11-04. Assessor land use code (property_u) 55, Retail trade - Automotive, marine craft, aircraft, and accessories, tax year 2026 (https://gis.stevenscountywa.gov/server/rest/services/RealPropertyParcels_Public/MapServer/0/query?f=json&where=PARCELN%3D%270000500%27&outFields=PARCELN,property_u,year&returnGeometry=false); a tax category, not zoning. Checked 2026-11-04. Public water/sewer hand-checked 2026-11-09 (read-only queries of the layers themselves, not through AcresX): WA DOH 'COLVILLE WATER DEPARTMENT' (Group A, Comm, Active); inside Colville (Cities layer 0), which publishes no sewer map.
 
 - **Parcel**: ok. parcel 0000500, 0.16 ac (mapped) [parcelId=0000500, acres=0.16, address=315 N MAIN ST, COLVILLE, 99114, lat=48.546746, lon=-117.906299, acresSource=mapped outline]
-- **Wells**: ok. 393 well record(s), 5 of nearest 5 report depth [wellCount=393, nearestDepthsCount=5, nearestMi=0.11, medianDepthFt=16]
+- **Wells**: ok. 253 well record(s), 5 of nearest 5 report depth [wellCount=253, nearestDepthsCount=5, nearestMi=0.36, medianDepthFt=15]
 - **Existing well**: unavailable. Existing-well matching is not configured for this county yet. [status=not_supported]
 - **Soil**: ok. moderate (Hodgson silt loam, 3 to 15 percent slopes) [feasibility=moderate, mapUnit=Hodgson silt loam, 3 to 15 percent slopes, hydrologicGroup=C, drainage=Moderately well drained, soilSlopePct=9, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 1.4%, max 1.7% [gradePct=1.4, maxGradePct=1.7, reliefFt=1, sampleCount=9]
-- **Slope grid**: ok. 16 cells, avg 1.2% [cellCount=16, avgSlopePct=1.2, maxSlopePct=1.9, partial=false]
+- **Slope grid**: ok. 16 cells, avg 1.4% [cellCount=16, avgSlopePct=1.4, maxSlopePct=1.7, partial=false]
 - **Flood**: ok. zones X (via Stevens County digitized FEMA FIRM) [high=false, intersects=true, zones=X, category=minimal, provider=Stevens County digitized FEMA FIRM, coverage=paper-firm-copy]
 - **Wetlands**: ok. no NWI wetlands [intersects=false, count=0, coveragePct=0]
 - **Utility**: ok. AVISTA CORP [providers=AVISTA CORP]
@@ -111,11 +111,11 @@ Why: Small lot inside Colville city limits (315 N Main St). Stevens Cities layer
 Why: Unincorporated 1-5 ac parcel with mapped wetlands (picked by discovery 2026-11-02, seed 42). County zoning layer: zoning=10, zoningtext RA-10 (https://gis.stevenscountywa.gov/server/rest/services/Stevens_County_Zoning_Data/MapServer/1/query?f=json&geometry=-117.805819,48.913054&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=zoning,zoningtext,name,type,zoning_nam&returnGeometry=false). No Stevens panels in FEMA NFHL. Checked 2026-11-02. Flood (2026-11-04): FEMA NFHL has no features here, so AcresX asks the county's digitized FEMA FIRM. The parcel outline sent to that layer (esriGeometryPolygon, inSR 4326, outFields zone_,sfha,floodway,firm_panel) returns AE (sfha IN, panel 5301850125B) and X; the AE area is about 10% of the parcel, along the Columbia River at Northport. Point check inside it: https://gis.stevenscountywa.gov/server/rest/services/Hydrology/MapServer/19/query?f=json&geometry=-117.805072,48.912865&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=zone_,sfha,floodway,firm_panel&returnGeometry=false returns zone_ AE, sfha IN.
 
 - **Parcel**: ok. parcel 2371220, 4.43 ac (mapped) [parcelId=2371220, acres=4.43, address=4254 NORTHPORT FLAT CREEK RD, NORTHPORT, 99157, lat=48.913054, lon=-117.805819, acresSource=mapped outline]
-- **Wells**: ok. 67 well record(s), 5 of nearest 5 report depth [wellCount=67, nearestDepthsCount=5, nearestMi=0.12, medianDepthFt=210]
+- **Wells**: ok. 83 well record(s), 5 of nearest 5 report depth [wellCount=83, nearestDepthsCount=5, nearestMi=0.12, medianDepthFt=210]
 - **Existing well**: unavailable. Existing-well matching is not configured for this county yet. [status=not_supported]
 - **Soil**: ok. favorable (Springdale sandy loam, 0 to 15 percent slopes) [feasibility=favorable, mapUnit=Springdale sandy loam, 0 to 15 percent slopes, hydrologicGroup=A, drainage=Somewhat excessively drained, soilSlopePct=8, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 24%, max 61.8% [gradePct=24, maxGradePct=61.8, reliefFt=149, sampleCount=9]
-- **Slope grid**: ok. 16 cells, avg 20.6% [cellCount=16, avgSlopePct=20.6, maxSlopePct=31.2, partial=false]
+- **Slope grid**: ok. 16 cells, avg 21.3% [cellCount=16, avgSlopePct=21.3, maxSlopePct=31.2, partial=false]
 - **Flood**: ok. high-risk zone (X, AE) (via Stevens County digitized FEMA FIRM) [high=true, intersects=true, zones=X; AE, category=high, provider=Stevens County digitized FEMA FIRM, coverage=paper-firm-copy]
 - **Wetlands**: ok. 2 NWI feature(s) [intersects=true, count=2, coveragePct=7.8]
 - **Utility**: ok. AVISTA CORP [providers=AVISTA CORP]
@@ -132,11 +132,11 @@ Why: Unincorporated 1-5 ac parcel with mapped wetlands (picked by discovery 2026
 Why: Unincorporated 1-5 ac parcel with a city-named situs (picked by discovery 2026-11-02, seed 42). Its centroid sits on an RA-20/RA-10 district boundary: the county zoning layer answers RA-10 at -117.903489,48.873808 and RA-20 at -117.9034,48.8738 (MapServer/1, checked 2026-11-02); AcresX reported 20 (RA-20). Neither point is inside the parcel outline (its centroid falls outside it); read across the whole parcel (since 2026-11-04) it is RA-10 only, the RA-20 polygon touching an edge. No expected value is recorded. A real two-zone parcel is 2378001 (about 51% RA-20, 49% RA-10; test/fixtures/stevens-zoning-2378001.json).
 
 - **Parcel**: ok. parcel 2378200, 2.27 ac (mapped) [parcelId=2378200, acres=2.27, address=3600 NORTHPORT FLAT CREEK RD, KETTLE FALLS, 99141, lat=48.873808, lon=-117.903489, acresSource=mapped outline]
-- **Wells**: ok. 77 well record(s), 5 of nearest 5 report depth [wellCount=77, nearestDepthsCount=5, nearestMi=0.02, medianDepthFt=280]
+- **Wells**: ok. 103 well record(s), 5 of nearest 5 report depth [wellCount=103, nearestDepthsCount=5, nearestMi=0.02, medianDepthFt=280]
 - **Existing well**: unavailable. Existing-well matching is not configured for this county yet. [status=not_supported]
 - **Soil**: ok. limited (Stevens channery silt loam, 8 to 25 percent slopes) [feasibility=limited, mapUnit=Stevens channery silt loam, 8 to 25 percent slopes, hydrologicGroup=D, drainage=Well drained, soilSlopePct=17, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 15.5%, max 52.9% [gradePct=15.5, maxGradePct=52.9, reliefFt=42, sampleCount=9]
-- **Slope grid**: ok. 16 cells, avg 14.2% [cellCount=16, avgSlopePct=14.2, maxSlopePct=34, partial=false]
+- **Slope grid**: ok. 16 cells, avg 14.2% [cellCount=16, avgSlopePct=14.2, maxSlopePct=33.2, partial=false]
 - **Flood**: ok. zones X (via Stevens County digitized FEMA FIRM) [high=false, intersects=true, zones=X, category=minimal, provider=Stevens County digitized FEMA FIRM, coverage=paper-firm-copy]
 - **Wetlands**: ok. 1 NWI feature(s) [intersects=true, count=1, coveragePct=1]
 - **Utility**: ok. AVISTA CORP [providers=AVISTA CORP]
@@ -153,7 +153,7 @@ Why: Unincorporated 1-5 ac parcel with a city-named situs (picked by discovery 2
 Why: Unincorporated 1-5 ac parcel with mapped wetlands (picked by discovery 2026-11-02, seed 42).
 
 - **Parcel**: ok. parcel 2214900, 1.01 ac (mapped) [parcelId=2214900, acres=1.01, address=2154 SWISS VALLEY RD, ADDY, 99101, lat=48.402122, lon=-117.938815, acresSource=mapped outline]
-- **Wells**: ok. 94 well record(s), 5 of nearest 5 report depth [wellCount=94, nearestDepthsCount=5, nearestMi=0.15, medianDepthFt=200]
+- **Wells**: ok. 153 well record(s), 5 of nearest 5 report depth [wellCount=153, nearestDepthsCount=5, nearestMi=0.15, medianDepthFt=160]
 - **Existing well**: unavailable. Existing-well matching is not configured for this county yet. [status=not_supported]
 - **Soil**: ok. favorable (Aits loam, 0 to 15 percent slopes) [feasibility=favorable, mapUnit=Aits loam, 0 to 15 percent slopes, hydrologicGroup=B, drainage=Well drained, soilSlopePct=8, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 8.8%, max 16.7% [gradePct=8.8, maxGradePct=16.7, reliefFt=20, sampleCount=9]
@@ -174,7 +174,7 @@ Why: Unincorporated 1-5 ac parcel with mapped wetlands (picked by discovery 2026
 Why: Unincorporated 5-40 ac parcel with a city-named situs (picked by discovery 2026-11-02, seed 42).
 
 - **Parcel**: ok. parcel 2611300, 5.94 ac (mapped) [parcelId=2611300, acres=5.94, address=2760 CLARKE RD, CHEWELAH, 99109, lat=48.239095, lon=-117.765822, acresSource=mapped outline]
-- **Wells**: ok. 114 well record(s), 5 of nearest 5 report depth [wellCount=114, nearestDepthsCount=5, nearestMi=0.05, medianDepthFt=142]
+- **Wells**: ok. 199 well record(s), 5 of nearest 5 report depth [wellCount=199, nearestDepthsCount=5, nearestMi=0.05, medianDepthFt=120]
 - **Existing well**: unavailable. Existing-well matching is not configured for this county yet. [status=not_supported]
 - **Soil**: ok. moderate (Martella ashy silt loam, 5 to 15 percent slopes) [feasibility=moderate, mapUnit=Martella ashy silt loam, 5 to 15 percent slopes, hydrologicGroup=C, drainage=Moderately well drained, soilSlopePct=10, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 8.8%, max 23% [gradePct=8.8, maxGradePct=23, reliefFt=61, sampleCount=9]
@@ -195,7 +195,7 @@ Why: Unincorporated 5-40 ac parcel with a city-named situs (picked by discovery 
 Why: Unincorporated 5-40 ac parcel with a blank situs city (picked by discovery 2026-11-02, seed 42). Flood (2026-11-04): no FEMA NFHL features; the parcel outline sent to the county's digitized FEMA FIRM returns zone A (sfha IN, panel 5301850420B) and X, the A area about 20% of the parcel. Point check inside it: https://gis.stevenscountywa.gov/server/rest/services/Hydrology/MapServer/19/query?f=json&geometry=-117.819443,48.316154&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=zone_,sfha,floodway,firm_panel&returnGeometry=false returns zone_ A, sfha IN.
 
 - **Parcel**: ok. parcel 8673053, 17.04 ac (mapped) [parcelId=8673053, acres=17.04, lat=48.316615, lon=-117.816856, acresSource=mapped outline]
-- **Wells**: ok. 84 well record(s), 5 of nearest 5 report depth [wellCount=84, nearestDepthsCount=5, nearestMi=0.09, medianDepthFt=178]
+- **Wells**: ok. 92 well record(s), 5 of nearest 5 report depth [wellCount=92, nearestDepthsCount=5, nearestMi=0.09, medianDepthFt=178]
 - **Existing well**: unavailable. Existing-well matching is not configured for this county yet. [status=not_supported]
 - **Soil**: ok. limited (Hodgson silt loam, 15 to 25 percent slopes) [feasibility=limited, mapUnit=Hodgson silt loam, 15 to 25 percent slopes, hydrologicGroup=C, drainage=Moderately well drained, soilSlopePct=20, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 4.9%, max 21.1% [gradePct=4.9, maxGradePct=21.1, reliefFt=25, sampleCount=9]
@@ -216,11 +216,11 @@ Why: Unincorporated 5-40 ac parcel with a blank situs city (picked by discovery 
 Why: Unincorporated 40+ ac parcel (picked by discovery 2026-11-02, seed 42). County zoning layer: zoning=103, zoningtext AR-10 (https://gis.stevenscountywa.gov/server/rest/services/Stevens_County_Zoning_Data/MapServer/1/query?f=json&geometry=-117.907408,48.662211&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=zoning,zoningtext,name,type,zoning_nam&returnGeometry=false). Checked 2026-11-02. Assessor land use code (property_u) 88, Designated forest land under chapter 84.33 RCW, tax year 2026 (https://gis.stevenscountywa.gov/server/rest/services/RealPropertyParcels_Public/MapServer/0/query?f=json&where=PARCELN%3D%272342700%27&outFields=PARCELN,property_u,year&returnGeometry=false); a tax category, not zoning. Checked 2026-11-04.
 
 - **Parcel**: ok. parcel 2342700, 290.23 ac (mapped) [parcelId=2342700, acres=290.23, address=987 C GILLETTE RD, COLVILLE, 99114, lat=48.662211, lon=-117.907408, acresSource=mapped outline]
-- **Wells**: ok. 61 well record(s), 5 of nearest 5 report depth [wellCount=61, nearestDepthsCount=5, nearestMi=1.14, medianDepthFt=200]
+- **Wells**: ok. 87 well record(s), 5 of nearest 5 report depth [wellCount=87, nearestDepthsCount=5, nearestMi=0.49, medianDepthFt=125]
 - **Existing well**: unavailable. Existing-well matching is not configured for this county yet. [status=not_supported]
 - **Soil**: ok. limited (Aits loam, 15 to 25 percent slopes) [feasibility=limited, mapUnit=Aits loam, 15 to 25 percent slopes, hydrologicGroup=B, drainage=Well drained, soilSlopePct=20, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 18.5%, max 64.3% [gradePct=18.5, maxGradePct=64.3, reliefFt=344, sampleCount=9]
-- **Slope grid**: ok. 16 cells, avg 13.4% [cellCount=16, avgSlopePct=13.4, maxSlopePct=30.4, partial=false]
+- **Slope grid**: ok. 16 cells, avg 13.9% [cellCount=16, avgSlopePct=13.9, maxSlopePct=30.3, partial=false]
 - **Flood**: ok. zones X (via Stevens County digitized FEMA FIRM) [high=false, intersects=true, zones=X, category=minimal, provider=Stevens County digitized FEMA FIRM, coverage=paper-firm-copy]
 - **Wetlands**: ok. 4 NWI feature(s) [intersects=true, count=4, coveragePct=1.1]
 - **Utility**: ok. AVISTA CORP [providers=AVISTA CORP]
@@ -258,11 +258,11 @@ Why: Unincorporated 40+ ac parcel (picked by discovery 2026-11-02, seed 42). Cou
 Why: Unincorporated 40+ ac parcel (picked by discovery 2026-11-02, seed 42).
 
 - **Parcel**: ok. parcel 5317201, 54.8 ac (mapped) [parcelId=5317201, acres=54.8, address=3308 B SKOK RD, VALLEY, 99181, lat=48.174322, lon=-117.661892, acresSource=mapped outline]
-- **Wells**: ok. 77 well record(s), 5 of nearest 5 report depth [wellCount=77, nearestDepthsCount=5, nearestMi=0.09, medianDepthFt=140]
+- **Wells**: ok. 101 well record(s), 5 of nearest 5 report depth [wellCount=101, nearestDepthsCount=5, nearestMi=0.09, medianDepthFt=140]
 - **Existing well**: unavailable. Existing-well matching is not configured for this county yet. [status=not_supported]
 - **Soil**: ok. limited (Aits stony loam, 40 to 65 percent slopes) [feasibility=limited, mapUnit=Aits stony loam, 40 to 65 percent slopes, hydrologicGroup=B, drainage=Well drained, soilSlopePct=53, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 13%, max 103.8% [gradePct=13, maxGradePct=103.8, reliefFt=336, sampleCount=9]
-- **Slope grid**: ok. 16 cells, avg 21.8% [cellCount=16, avgSlopePct=21.8, maxSlopePct=53, partial=false]
+- **Slope grid**: ok. 16 cells, avg 23% [cellCount=16, avgSlopePct=23, maxSlopePct=55.9, partial=false]
 - **Flood**: ok. zones X (via Stevens County digitized FEMA FIRM) [high=false, intersects=true, zones=X, category=minimal, provider=Stevens County digitized FEMA FIRM, coverage=paper-firm-copy]
 - **Wetlands**: ok. 2 NWI feature(s) [intersects=true, count=2, coveragePct=1.5]
 - **Utility**: ok. AVISTA CORP [providers=AVISTA CORP]
