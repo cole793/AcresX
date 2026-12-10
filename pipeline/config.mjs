@@ -27,6 +27,12 @@ export const LAYER_RETRIES = 1;
 export const LAYER_RETRY_BACKOFF_MS = [3000, 10000];
 export const PAGE_RETRIES = 3;
 export const PAGE_RETRY_BACKOFF_MS = [2000, 6000, 15000];
+// A bulk page answered with a body that is not JSON (cut off, or an HTML error page) is asked
+// again on a slower schedule of its own: the server needs time, not another try 2 s later (runs
+// 47628605214 and 48457678424: four tries of spokane-assessor @0 within 23 s all came back
+// invalid, and a run started later worked). A challenge page or a 403 is never asked again.
+export const PAGE_JSON_RETRIES = 2;
+export const PAGE_JSON_RETRY_BACKOFF_MS = [15000, 60000];
 // HTTP 429 / 503 from any host: wait (Retry-After when given, else this) before the next try.
 export const RATE_LIMIT_BACKOFF_MS = 5000;
 // Host guard (pipeline/runtime.mjs hostGuard). A hard request budget per host for one run: once

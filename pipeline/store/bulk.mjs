@@ -8,7 +8,8 @@
 // request through the job's live fetch (User-Agent, host budget, stop on a challenge). A layer
 // whose download fails is tried again (BULK_LAYER_RETRIES, with backoff); still failing, it is
 // marked failed for the run and the handlers' queries to it go live (or degrade) as before.
-import { queryJson } from '../arcgis.mjs';
+import { queryJson, describeAnswer } from '../arcgis.mjs';
+import { CHALLENGE_TEXT } from '../runtime.mjs';
 import { PERSONAL_FIELD } from '../../src/shared/personal-fields.js';
 import { layerKey, canonicalVariant } from './store.mjs';
 import { expandBbox } from './geometry.mjs';
@@ -33,8 +34,11 @@ async function layerMeta(url, fetchImpl, onBytes, timeoutMs = 60000) {
   let text;
   try { text = await response.text(); } catch (error) { await response.body?.cancel().catch(() => {}); throw error; }
   onBytes(text.length);
+  if (/text\/html/i.test(response.headers.get('Content-Type') || '') && CHALLENGE_TEXT.test(text)) throw new Error(`layer description: challenge page, not asked again (${describeAnswer(response, text)})`);
   if (!response.ok) throw new Error(`layer description: HTTP ${response.status}`);
-  const d = JSON.parse(text);
+  let d;
+  // Not JSON (cut off, an error page): the whole-layer retry asks again (BULK_LAYER_RETRY_BACKOFF_MS).
+  try { d = JSON.parse(text); } catch { throw new Error(`layer description: invalid JSON (${describeAnswer(response, text)})`); }
   if (d.error) throw new Error(`layer description: ${d.error.message || 'error'}`);
   const fieldDefs = (d.fields || []).map(f => ({ name: f.name, type: f.type, alias: f.alias, ...(f.length ? { length: f.length } : {}) }));
   const objectIdField = d.objectIdField || fieldDefs.find(f => f.type === 'esriFieldTypeOID')?.name || 'OBJECTID';
@@ -80,8 +84,9 @@ export async function downloadLayer(source, variant, { extentBbox, fetchImpl, de
 }
 
 // Not worth a second download: the host guard refused it (budget, paused, stopped after a
-// challenge), the server forbids it, or the source asks for personal fields.
-export const retryableLayerError = error => !(error?.name === 'HostRefused' || /HostRefused|request not sent|: HTTP 403$|personal fields requested/.test(String(error?.message || error)));
+// challenge), the server forbids it or answers with a challenge page, or the source asks for
+// personal fields.
+export const retryableLayerError = error => !(error?.name === 'HostRefused' || /HostRefused|request not sent|: HTTP 403$|challenge page|personal fields requested/.test(String(error?.message || error)));
 
 // downloadLayer with whole-layer retries (after queryJson's own per-page retries).
 async function downloadWithRetries(t, { layerRetries, layerBackoffMs, wait, log, ...options }) {
