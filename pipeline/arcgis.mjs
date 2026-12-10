@@ -3,7 +3,7 @@
 // owner or mailing fields), form POSTs (id lists make long queries), retries with backoff, and a
 // polite pause between pages. Requests go through globalThis.fetch, so pipeline/runtime.mjs adds
 // the job's User-Agent and counts them.
-import { PAGE_RETRIES, PAGE_RETRY_BACKOFF_MS, PAGE_JSON_RETRIES, PAGE_JSON_RETRY_BACKOFF_MS, PAGE_DELAY_MS } from './config.mjs';
+import { PAGE_RETRIES, PAGE_RETRY_BACKOFF_MS, PAGE_JSON_RETRIES, PAGE_JSON_RETRY_BACKOFF_MS, PAGE_FALLBACK_SIZES, PAGE_DELAY_MS } from './config.mjs';
 import { CHALLENGE_TEXT } from './runtime.mjs';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -87,18 +87,35 @@ export async function countRows(layerUrl, where = '1=1', options = {}) {
 
 // Every row of the layer (attributes only unless returnGeometry), in OBJECTID order.
 // onPage({ rows, offset }) is called per page.
-export async function pageAll(layerUrl, { where = '1=1', outFields, pageSize = 2000, returnGeometry = false, outSR, delayMs = PAGE_DELAY_MS, label = 'page', onPage, maxRows = Infinity } = {}) {
+// Smaller pages: a page still invalid JSON after queryJson's retries is asked again from the same
+// offset with the next smaller size (PAGE_FALLBACK_SIZES, e.g. 2000 -> 1000 -> 500), and the rest
+// of the pull keeps that size (a server that cannot answer one page of 2000 is not asked for the
+// next 107; this also bounds the extra requests). The offset never moves on a failed page, so
+// the same rows are covered once each. Only the smallest size failing fails the pull.
+export async function pageAll(layerUrl, { where = '1=1', outFields, pageSize = 2000, fallbackSizes = PAGE_FALLBACK_SIZES, returnGeometry = false, outSR, delayMs = PAGE_DELAY_MS, label = 'page', onPage, maxRows = Infinity, log = retry.log } = {}) {
+  const sizes = [pageSize, ...fallbackSizes.filter(s => s > 0 && s < pageSize).sort((a, b) => b - a)];
+  let level = 0, size = sizes[0];
   const rows = [];
-  for (let offset = 0; offset < maxRows; offset += pageSize) {
-    const data = await queryJson(layerUrl, {
-      where, outFields, orderByFields: 'OBJECTID', resultOffset: offset, resultRecordCount: pageSize,
-      returnGeometry: returnGeometry ? 'true' : 'false', ...(outSR ? { outSR } : {})
-    }, { label: `${label} @${offset}` });
+  for (let offset = 0; offset < maxRows;) {
+    let data;
+    try {
+      data = await queryJson(layerUrl, {
+        where, outFields, orderByFields: 'OBJECTID', resultOffset: offset, resultRecordCount: size,
+        returnGeometry: returnGeometry ? 'true' : 'false', ...(outSR ? { outSR } : {})
+      }, { label: `${label} @${offset}${level ? ` (${size} a page)` : ''}` });
+    } catch (error) {
+      if (error?.kind !== 'json' || level + 1 >= sizes.length) throw error;
+      const next = sizes[++level];
+      log?.(`${label} @${offset}: still invalid JSON at ${size} rows a page; asking again with ${next} rows a page, from this offset on`);
+      size = next;
+      continue;
+    }
     const features = Array.isArray(data?.features) ? data.features : [];
     rows.push(...features);
     onPage?.({ rows: features, offset });
-    if (features.length < pageSize && !data?.exceededTransferLimit) break;
+    if (features.length < size && !data?.exceededTransferLimit) break;
     if (!features.length) break;
+    offset += size;
     if (delayMs) await sleep(delayMs);
   }
   return rows;
