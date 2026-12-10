@@ -7,7 +7,7 @@
 //     the flood, wetlands and slope answers of the same parcel as it does in production. In Node
 //     `caches` is otherwise undefined and every handler fetches again (src/shared/edge-cache.js).
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { USER_AGENT, RATE_LIMIT_BACKOFF_MS, MEMORY_CACHE_ENTRIES, HOST_BUDGET_DEFAULT, HOST_BUDGETS, HOST_MIN_INTERVAL_MS, LOCAL_GOVERNMENT_HOSTS, NEVER_FETCH_HOSTS, MAX_RESPONSE_BYTES } from './config.mjs';
+import { USER_AGENT, RATE_LIMIT_BACKOFF_MS, MEMORY_CACHE_ENTRIES, HOST_BUDGET_DEFAULT, HOST_BUDGETS, HOST_MIN_INTERVAL_MS, LOCAL_GOVERNMENT_HOSTS, NEVER_FETCH_HOSTS, SKIP_HOSTS, MAX_RESPONSE_BYTES } from './config.mjs';
 
 export const requestScope = new AsyncLocalStorage();
 
@@ -19,11 +19,13 @@ function hostOf(input) {
 }
 
 // A per-parcel counter: { requests, byHost: {host: n}, rateLimited }. Pass it to requestScope.run().
-// budgetRefused / budgetRefusedByHost: requests not sent because the host's budget was used up.
-export function newCounter() { return { requests: 0, byHost: {}, rateLimited: 0, errors: 0, refused: 0, budgetRefused: 0, budgetRefusedByHost: {}, challenged: 0, local: 0, localByHost: {}, fallthrough: 0, fallthroughReasons: {} }; }
+// budgetRefused / budgetRefusedByHost: requests not sent because the host's budget was used up;
+// skipped: requests to SKIP_HOSTS (answered "not fetched", never sent).
+export function newCounter() { return { requests: 0, byHost: {}, rateLimited: 0, errors: 0, refused: 0, skipped: 0, budgetRefused: 0, budgetRefusedByHost: {}, challenged: 0, local: 0, localByHost: {}, fallthrough: 0, fallthroughReasons: {} }; }
 
 function countRefused(counter, error) {
   if (!(error instanceof HostRefused)) return;
+  if (error.skipped) { counter.skipped = (counter.skipped || 0) + 1; return; }
   counter.refused = (counter.refused || 0) + 1;
   if (!error.budget) return;
   counter.budgetRefused = (counter.budgetRefused || 0) + 1;
@@ -121,12 +123,13 @@ export async function inMemory(response, { maxBytes = MAX_RESPONSE_BYTES } = {})
 // (pipeline/build-index.mjs, 'stopped: budget'), and a parcel that had a request refused for
 // budget is not written (counter.budgetRefused), so the next run scores it with every source.
 export class HostRefused extends Error {
-  constructor(host, reason, { budget = false } = {}) { super(`${host}: request not sent (${reason})`); this.name = 'HostRefused'; this.host = host; this.reason = reason; this.budget = budget; }
+  constructor(host, reason, { budget = false, skipped = false } = {}) { super(`${host}: request not sent (${reason})`); this.name = 'HostRefused'; this.host = host; this.reason = reason; this.budget = budget; this.skipped = skipped; }
 }
 
-export function hostGuard({ budgets = HOST_BUDGETS, defaultBudget = HOST_BUDGET_DEFAULT, paused = [], localHosts = LOCAL_GOVERNMENT_HOSTS, neverFetch = NEVER_FETCH_HOSTS, intervals = HOST_MIN_INTERVAL_MS, sleepImpl = sleep, nowImpl = () => Date.now() } = {}) {
+export function hostGuard({ budgets = HOST_BUDGETS, defaultBudget = HOST_BUDGET_DEFAULT, paused = [], localHosts = LOCAL_GOVERNMENT_HOSTS, neverFetch = NEVER_FETCH_HOSTS, skip = SKIP_HOSTS, intervals = HOST_MIN_INTERVAL_MS, sleepImpl = sleep, nowImpl = () => Date.now() } = {}) {
   const local = new Set(localHosts.map(h => String(h).toLowerCase()));
-  const used = {}, stopped = {}, refused = {}, paced = {};
+  const used = {}, stopped = {}, refused = {}, paced = {}, skipped = {};
+  const skipSet = new Set(skip.map(h => String(h).toLowerCase()));
   const pausedSet = new Set(paused.map(h => String(h).toLowerCase()));
   const neverSet = new Set(neverFetch.map(h => String(h).toLowerCase()));
   const budgetOf = host => (Object.prototype.hasOwnProperty.call(budgets, host) ? budgets[host] : defaultBudget);
@@ -145,7 +148,7 @@ export function hostGuard({ budgets = HOST_BUDGETS, defaultBudget = HOST_BUDGET_
     async pace(host) {
       const h = String(host).toLowerCase();
       const ms = intervalOf(h);
-      if (!ms || pausedSet.has(h) || neverSet.has(h) || stopped[h]) return;
+      if (!ms || pausedSet.has(h) || neverSet.has(h) || skipSet.has(h) || stopped[h]) return;
       const now = nowImpl();
       const at = Math.max(now, nextAt[h] || 0);
       nextAt[h] = at + ms;
@@ -155,6 +158,8 @@ export function hostGuard({ budgets = HOST_BUDGETS, defaultBudget = HOST_BUDGET_
     admit(host) {
       const h = String(host).toLowerCase();
       let reason = null, budget = false;
+      // SKIP_HOSTS: answered "not fetched", counted apart from refusals (not a budget, no stop).
+      if (skipSet.has(h)) { skipped[h] = (skipped[h] || 0) + 1; throw new HostRefused(h, 'not fetched by the index job (SKIP_HOSTS)', { skipped: true }); }
       if (neverSet.has(h)) reason = 'link-only host, never fetched';
       else if (pausedSet.has(h)) reason = 'paused';
       else if (stopped[h]) reason = `stopped after ${stopped[h].status} challenge`;
@@ -176,7 +181,7 @@ export function hostGuard({ budgets = HOST_BUDGETS, defaultBudget = HOST_BUDGET_
       if (!stopped[h]) stopped[h] = { status: response.status, at: new Date().toISOString(), url: String(url || '').split('?')[0], mitigated, rule: mitigated || challengeText ? 'challenge' : localForbidden && !html ? 'county_403' : 'html_403' };
       return true;
     },
-    report() { return { used: { ...used }, stopped: { ...stopped }, refused: { ...refused }, paused: [...pausedSet], paced: { ...paced }, spent: { ...spentHosts } }; }
+    report() { return { used: { ...used }, stopped: { ...stopped }, refused: { ...refused }, paused: [...pausedSet], paced: { ...paced }, spent: { ...spentHosts }, skipped: { ...skipped } }; }
   };
 }
 
@@ -275,11 +280,11 @@ export function quietHandlerLogs({ verbose = false } = {}) {
 // pausedHosts / budgets: the host guard's settings (the command lines pass PAUSED_HOSTS).
 // intercept(liveFetch): returns the fetch the handlers see, in front of the live one (the local
 // data store, pipeline/store/interceptor.mjs); requests it answers are never counted as requests.
-export function installRuntime({ fetchImpl = globalThis.fetch, cache = true, pausedHosts = [], budgets, defaultBudget, intervals, intercept } = {}) {
+export function installRuntime({ fetchImpl = globalThis.fetch, cache = true, pausedHosts = [], budgets, defaultBudget, intervals, skipHosts, intercept } = {}) {
   const previousFetch = globalThis.fetch;
   const hadCaches = Object.prototype.hasOwnProperty.call(globalThis, 'caches');
   const previousCaches = globalThis.caches;
-  const guard = hostGuard({ paused: pausedHosts, ...(budgets ? { budgets } : {}), ...(defaultBudget ? { defaultBudget } : {}), ...(intervals ? { intervals } : {}) });
+  const guard = hostGuard({ paused: pausedHosts, ...(budgets ? { budgets } : {}), ...(defaultBudget ? { defaultBudget } : {}), ...(intervals ? { intervals } : {}), ...(skipHosts ? { skip: skipHosts } : {}) });
   const fetch = politeFetch(fetchImpl, { guard });
   globalThis.fetch = intercept ? intercept(fetch) : fetch;
   const memory = cache ? new MemoryCache() : null;
