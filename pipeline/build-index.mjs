@@ -10,6 +10,9 @@
 //   --db FILE               SQLite file (created with the schema if missing); default tmp/index.sqlite
 //   --limit N               stop after N included parcels have been handled (scored or skipped)
 //   --ids A,B,...           only these parcel ids (still through the inclusion rule)
+//   --ids-file FILE         the same, one id per line ('#' lines and blank lines ignored; at most
+//                           IDS_MAX ids, letters, digits, '.' and '-' only). With --force this is
+//                           a targeted re-score (e.g. pipeline/repair/*.txt)
 //   --concurrency N         parcels in flight (default 4)
 //   --shard I/N             only parcels whose id hash mod N is I
 //   --mode full|incremental|rescore|pull_only   rescore: stored inputs through the current score
@@ -39,7 +42,7 @@
 // changed, else the in-process report layers and score-core.js, (5) write rows that changed,
 // (6) record the run in index_runs.
 import { createHash } from 'node:crypto';
-import { writeFileSync, writeSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, writeSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { installRuntime, requestScope, newCounter, quietHandlerLogs } from './runtime.mjs';
@@ -71,6 +74,23 @@ const shardOf = (id, n) => idHash(id).readUInt32BE(0) % n;
 const quantile = (values, q) => { const s = values.filter(Number.isFinite).sort((a, b) => a - b); if (!s.length) return null; const pos = (s.length - 1) * q, lo = Math.floor(pos), hi = Math.ceil(pos); return s[lo] + (s[hi] - s[lo]) * (pos - lo); };
 const bump = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
 
+// --ids-file: one parcel id per line. Strict, since the workflow passes a file named at dispatch.
+export const IDS_MAX = 5000;
+export const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9.-]{0,39}$/;
+export function parseIdsText(text) {
+  const ids = [];
+  for (const [i, raw] of String(text).split(/\r?\n/).entries()) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    if (!ID_PATTERN.test(line)) throw new Error(`ids file line ${i + 1}: not a parcel id`);
+    ids.push(line);
+  }
+  if (!ids.length) throw new Error('ids file holds no parcel ids');
+  if (ids.length > IDS_MAX) throw new Error(`ids file holds ${ids.length} ids, more than ${IDS_MAX}`);
+  return [...new Set(ids)];
+}
+export function readIdsFile(file) { return parseIdsText(readFileSync(file, 'utf8')); }
+
 export function parseArgs(argv) {
   const out = { county: 'spokane', db: 'tmp/index.sqlite', limit: Infinity, concurrency: DEFAULT_CONCURRENCY, mode: 'full', cache: true, force: false };
   for (let i = 0; i < argv.length; i++) {
@@ -79,6 +99,7 @@ export function parseArgs(argv) {
     else if (a === '--db') out.db = next();
     else if (a === '--limit') out.limit = Number(next());
     else if (a === '--ids') out.ids = String(next()).split(',').map(s => s.trim()).filter(Boolean);
+    else if (a === '--ids-file') out.ids = readIdsFile(next());
     else if (a === '--concurrency') out.concurrency = Math.max(1, Number(next()) || DEFAULT_CONCURRENCY);
     else if (a === '--shard') { const [s, n] = String(next()).split('/').map(Number); out.shard = { index: s, count: n }; }
     else if (a === '--mode') out.mode = next();
@@ -125,6 +146,7 @@ export async function runIndex(options) {
     intercept: store ? live => storeFetch(store, live, { stats: storeStats }) : undefined,
     ...(options.hostIntervals ? { intervals: options.hostIntervals } : {}),
     ...(options.hostBudgets ? { budgets: options.hostBudgets } : {}),
+    ...(options.skipHosts ? { skipHosts: options.skipHosts } : {}),
     ...(options.defaultHostBudget ? { defaultBudget: options.defaultHostBudget } : {})
   });
   // The first STOP_RUN_HOSTS host the guard has stopped, as a stop reason; null while none is.
