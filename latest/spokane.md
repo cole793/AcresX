@@ -1,9 +1,9 @@
 # County validation: Spokane, WA
 
 - Base URL: https://acresx.cole-groshens.workers.dev
-- Run: 2026-12-10T04:23:07.188Z
-- Parcels: 12, with an error or mismatch: 0
-- Layer results: ok 175, unavailable 17, error 0, mismatch 0, skipped 0
+- Run: 2026-12-11T06:45:09.046Z
+- Parcels: 12, with an error or mismatch: 1
+- Layer results: ok 174, unavailable 17, error 0, mismatch 1, skipped 0
 
 | Parcel | Parcel | Wells | Existing well | Soil | Terrain | Slope grid | Flood | Wetlands | Utility | Power | Public water/sewer | Zoning | Zoning rules | Assessment | Property tax | Listing |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -12,7 +12,7 @@
 | 13013.2211 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable | ok | ok | unavailable |
 | 57344.0125 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable |
 | 43341.0110 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable | unavailable |
-| 47071.9003 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable |
+| 47071.9003 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | mismatch | ok | ok | ok | ok | unavailable |
 | 46301.9025 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable |
 | 57302.9016 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable | unavailable |
 | 37094.9101 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable |
@@ -31,7 +31,7 @@ Why: Small lot inside the City of Spokane (picked by discovery 2026-11-02, seed 
 - **Existing well**: ok. No existing well match found [status=no_match, confidence=Low, score=0]
 - **Soil**: ok. moderate (Urban land-Lakespring, disturbed complex, 3 to 8 percent slopes) [feasibility=moderate, mapUnit=Urban land-Lakespring, disturbed complex, 3 to 8 percent slopes, soilSlopePct=3, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 3.3%, max 5% [gradePct=3.3, maxGradePct=5, reliefFt=4, sampleCount=9]
-- **Slope grid**: ok. 16 cells, avg 3.7% [cellCount=16, avgSlopePct=3.7, maxSlopePct=5.6, partial=false]
+- **Slope grid**: ok. 16 cells, avg 3.6% [cellCount=16, avgSlopePct=3.6, maxSlopePct=5.3, partial=false]
 - **Flood**: ok. zones X (via FEMA NFHL) [high=false, intersects=true, zones=X, category=minimal, provider=FEMA NFHL]
 - **Wetlands**: ok. no NWI wetlands [intersects=false, count=0, coveragePct=0]
 - **Utility**: ok. AVISTA CORP; MODERN ELECTRIC WATER COMPANY [providers=AVISTA CORP; MODERN ELECTRIC WATER COMPANY]
@@ -50,9 +50,9 @@ Why: Small lot inside the City of Spokane Valley (5407 E 16th Ave). No county zo
 - **Parcel**: ok. parcel 35234.0602, 0.42 ac [parcelId=35234.0602, acres=0.42, address=5407 E 16TH AVE, SPOKANE VALLEY, 99212, lat=47.642933, lon=-117.331913]
 - **Wells**: ok. 393 well record(s), 5 of nearest 5 report depth [wellCount=393, nearestDepthsCount=5, nearestMi=0.17, medianDepthFt=129]
 - **Existing well**: ok. No existing well match found [status=no_match, confidence=Low, score=25]
-- **Soil**: ok. moderate (Urban land-Lenz, disturbed complex, 3 to 15 percent slopes) [feasibility=moderate, mapUnit=Urban land-Lenz, disturbed complex, 3 to 15 percent slopes, soilSlopePct=5, source=USDA NRCS Soil Data Access, backup=false]
+- **Soil**: ok. moderate (Urban land-Lenz, disturbed complex, 3 to 15 percent slopes) [backup: Esri SSURGO copy; USDA Soil Data Access unavailable] [feasibility=moderate, mapUnit=Urban land-Lenz, disturbed complex, 3 to 15 percent slopes, soilSlopePct=5, source=USDA SSURGO via Esri Living Atlas (backup; USDA Soil Data Access unavailable), backup=true]
 - **Terrain**: ok. avg grade 6.8%, max 12.1% [gradePct=6.8, maxGradePct=12.1, reliefFt=6, sampleCount=9]
-- **Slope grid**: ok. 16 cells, avg 6.6% [cellCount=16, avgSlopePct=6.6, maxSlopePct=11.1, partial=false]
+- **Slope grid**: ok. 16 cells, avg 7.3% [cellCount=16, avgSlopePct=7.3, maxSlopePct=14.3, partial=false]
 - **Flood**: ok. zones X (via FEMA NFHL) [high=false, intersects=true, zones=X, category=minimal, provider=FEMA NFHL]
 - **Wetlands**: ok. no NWI wetlands [intersects=false, count=0, coveragePct=0]
 - **Utility**: ok. AVISTA CORP; INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION [providers=AVISTA CORP; INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION]
@@ -73,12 +73,12 @@ Why: Small lot inside the City of Cheney (3175 Pheasant St). No county zoning po
 - **Existing well**: ok. No existing well match found [status=no_match, confidence=Low, score=0]
 - **Soil**: ok. favorable (Cheney ashy silt loam, 0 to 8 percent slopes) [feasibility=favorable, mapUnit=Cheney ashy silt loam, 0 to 8 percent slopes, hydrologicGroup=B, drainage=Well drained, soilSlopePct=3, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 0%, max 0% [gradePct=0, maxGradePct=0, reliefFt=0, sampleCount=9]
-- **Slope grid**: ok. 16 cells, avg 0% [cellCount=16, avgSlopePct=0, maxSlopePct=0, partial=false]
+- **Slope grid**: ok. 16 cells, avg 6.7% [cellCount=16, avgSlopePct=6.7, maxSlopePct=13.1, partial=false]
 - **Flood**: ok. zones X (via FEMA NFHL) [high=false, intersects=true, zones=X, category=minimal, provider=FEMA NFHL]
 - **Wetlands**: ok. no NWI wetlands [intersects=false, count=0, coveragePct=0]
 - **Utility**: ok. CITY OF CHENEY - (WA) [providers=CITY OF CHENEY - (WA)]
 - **Power**: ok. CITY OF CHENEY - (WA) [provider=CITY OF CHENEY - (WA), confidence=low, distributionStatus=no_verified_distance]
-- **Public water/sewer**: ok. water served (City of Cheney) 6 m; sewer served (City of Cheney) 9 m [water=served, sewer=served, waterProvider=City of Cheney, sewerProvider=City of Cheney, waterProviders=City of Cheney, sewerProviders=City of Cheney, waterPublic=true, sewerPublic=true, waterDistanceM=6, sewerDistanceM=9, failedLayers=(none)]
+- **Public water/sewer**: ok. water served (City of Cheney) 6 m; sewer served (City of Cheney) 9 m [water=served, sewer=served, waterProvider=City of Cheney, sewerProvider=City of Cheney, waterProviders=City of Cheney, sewerProviders=City of Cheney, waterPublic=true, sewerPublic=true, waterDistanceM=6, sewerDistanceM=9, failedLayers=spokane-water-districts]
 - **Zoning**: ok. R-1 (City of Cheney) · overlays: Critical aquifer recharge area: moderate susceptibility; Planned Unit Development overlay: PUD (R-1) [code=R-1, jurisdiction=City of Cheney, countyStatus=official_adapter, zoningStatus=gis_match, permitHistoryStatus=none, source=primary, overlays=Critical aquifer recharge area: moderate susceptibility; Planned Unit Development overlay: PUD (R-1), overlayTypes=aquifer_recharge; planned_unit_development, overlaysUnavailable=(none)]
 - **Zoning rules**: unavailable. zone_not_mapped [status=zone_not_mapped]
 - **Assessment**: ok. assessed $401,500, class 11 Single Unit, no tax amount [assessedValue=401500, landValue=100000, improvementValue=301500, taxPresent=false, netValue=401500, taxYear=2027, propertyClass=11, propertyClassDescription=Single Unit, source=Spokane County Assessor (assessor parcel table, Spokane County GIS)]
@@ -92,7 +92,7 @@ Why: Small unincorporated lot with a FEMA high-risk zone and mapped NWI wetlands
 - **Parcel**: ok. parcel 57344.0125, 0.35 ac [parcelId=57344.0125, acres=0.35, address=14324 N MEADOW LN, NEWMAN LAKE, lat=47.787979, lon=-117.095636]
 - **Wells**: ok. 281 well record(s), 5 of nearest 5 report depth [wellCount=281, nearestDepthsCount=5, nearestMi=0.14, medianDepthFt=360]
 - **Existing well**: ok. No existing well match found [status=no_match, confidence=Low, score=25]
-- **Soil**: ok. favorable (Bouldercreek ashy silt loam, moist, 3 to 15 percent slopes) [feasibility=favorable, mapUnit=Bouldercreek ashy silt loam, moist, 3 to 15 percent slopes, hydrologicGroup=A, drainage=Well drained, soilSlopePct=8, source=USDA NRCS Soil Data Access, backup=false]
+- **Soil**: ok. favorable (Bouldercreek ashy silt loam, moist, 3 to 15 percent slopes) [backup: Esri SSURGO copy; USDA Soil Data Access unavailable] [feasibility=favorable, mapUnit=Bouldercreek ashy silt loam, moist, 3 to 15 percent slopes, hydrologicGroup=A, drainage=Well drained, soilSlopePct=8, source=USDA SSURGO via Esri Living Atlas (backup; USDA Soil Data Access unavailable), backup=true]
 - **Terrain**: ok. avg grade 16%, max 27.9% [gradePct=16, maxGradePct=27.9, reliefFt=35, sampleCount=9]
 - **Slope grid**: ok. 16 cells, avg 16.2% [cellCount=16, avgSlopePct=16.2, maxSlopePct=25.4, partial=false]
 - **Flood**: ok. high-risk zone (AE, X) (via FEMA NFHL) [high=true, intersects=true, zones=AE; X, category=high, provider=FEMA NFHL]
@@ -115,7 +115,7 @@ Why: Unincorporated 1-5 ac parcel with mapped wetlands (picked by discovery 2026
 - **Existing well**: ok. Possible well association [status=possible_match, confidence=Low, score=45]
 - **Soil**: ok. moderate (Glenrose ashy silt loam, 8 to 25 percent slopes) [feasibility=moderate, mapUnit=Glenrose ashy silt loam, 8 to 25 percent slopes, hydrologicGroup=C, drainage=Well drained, soilSlopePct=15, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 3.5%, max 7.5% [gradePct=3.5, maxGradePct=7.5, reliefFt=11, sampleCount=9]
-- **Slope grid**: ok. 16 cells, avg 3.3% [cellCount=16, avgSlopePct=3.3, maxSlopePct=6.6, partial=false]
+- **Slope grid**: ok. 16 cells, avg 5.6% [cellCount=16, avgSlopePct=5.6, maxSlopePct=11.1, partial=false]
 - **Flood**: ok. zones X (via FEMA NFHL) [high=false, intersects=true, zones=X, category=minimal, provider=FEMA NFHL]
 - **Wetlands**: ok. 1 NWI feature(s) [intersects=true, count=1, coveragePct=7]
 - **Utility**: ok. AVISTA CORP; INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION [providers=AVISTA CORP; INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION]
@@ -134,14 +134,15 @@ Why: Unincorporated 1-5 ac parcel (picked by discovery 2026-11-02, seed 42; its 
 - **Parcel**: ok. parcel 47071.9003, 2.27 ac [parcelId=47071.9003, acres=2.27, address=8316 E BIG MEADOWS RD, CHATTAROY, 99003, lat=47.859658, lon=-117.293143]
 - **Wells**: ok. 387 well record(s), 5 of nearest 5 report depth [wellCount=387, nearestDepthsCount=5, nearestMi=0.18, medianDepthFt=448]
 - **Existing well**: ok. No existing well match found [status=no_match, confidence=Low, score=25]
-- **Soil**: ok. moderate (Lenz-Spokane complex, 3 to 15 percent slopes) [feasibility=moderate, mapUnit=Lenz-Spokane complex, 3 to 15 percent slopes, hydrologicGroup=B, drainage=Well drained, soilSlopePct=9, source=USDA NRCS Soil Data Access, backup=false]
+- **Soil**: ok. moderate (Lenz-Spokane complex, 3 to 15 percent slopes) [backup: Esri SSURGO copy; USDA Soil Data Access unavailable] [feasibility=moderate, mapUnit=Lenz-Spokane complex, 3 to 15 percent slopes, hydrologicGroup=C, drainage=Well drained, soilSlopePct=9, source=USDA SSURGO via Esri Living Atlas (backup; USDA Soil Data Access unavailable), backup=true]
 - **Terrain**: ok. avg grade 11.8%, max 26.8% [gradePct=11.8, maxGradePct=26.8, reliefFt=32, sampleCount=9]
-- **Slope grid**: ok. 16 cells, avg 10.8% [cellCount=16, avgSlopePct=10.8, maxSlopePct=19.3, partial=false]
+- **Slope grid**: ok. 16 cells, avg 15.8% [cellCount=16, avgSlopePct=15.8, maxSlopePct=26.2, partial=false]
 - **Flood**: ok. zones X (via FEMA NFHL) [high=false, intersects=true, zones=X, category=minimal, provider=FEMA NFHL]
 - **Wetlands**: ok. no NWI wetlands [intersects=false, count=0, coveragePct=0]
 - **Utility**: ok. INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION [providers=INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION]
 - **Power**: ok. INLAND POWER & LIGHT COMPANY [provider=INLAND POWER & LIGHT COMPANY, confidence=low, distributionStatus=no_verified_distance]
-- **Public water/sewer**: ok. water likely (Whitworth Water District #2); sewer not_found [water=likely, sewer=not_found, waterProvider=Whitworth Water District #2, waterProviders=Whitworth Water District #2; Whitworth Water District 2, sewerProviders=(none), waterPublic=true, sewerPublic=false, failedLayers=(none)]
+- **Public water/sewer**: mismatch. water likely (Whitworth Water District 2); sewer not_found [water=likely, sewer=not_found, waterProvider=Whitworth Water District 2, waterProviders=Whitworth Water District 2, sewerProviders=(none), waterPublic=true, sewerPublic=false, failedLayers=spokane-water-districts]
+  - mismatch `publicUtilities.waterProviders`: expected Whitworth Water District #2, got Whitworth Water District 2
 - **Zoning**: ok. RT (Spokane County) · overlays: Critical aquifer recharge area: moderate susceptibility [code=RT, jurisdiction=Spokane County, countyStatus=official_adapter, zoningStatus=gis_match, permitHistoryStatus=none, source=primary, overlays=Critical aquifer recharge area: moderate susceptibility, overlayTypes=aquifer_recharge, overlaysUnavailable=(none)]
 - **Zoning rules**: ok. RT: Rural (10 uses) [code=RT, family=Rural, useCount=10]
 - **Assessment**: ok. assessed $247,350, class 18 Other Residential, no tax amount [assessedValue=247350, landValue=114050, improvementValue=133300, taxPresent=false, netValue=247350, taxYear=2027, propertyClass=18, propertyClassDescription=Other Residential, source=Spokane County Assessor (assessor parcel table, Spokane County GIS)]
@@ -157,12 +158,12 @@ Why: Unincorporated 1-5 ac parcel with a blank situs city (picked by discovery 2
 - **Existing well**: ok. Possible well association [status=possible_match, confidence=Low, score=30]
 - **Soil**: ok. favorable (Scrabblers ashy fine sandy loam, 3 to 8 percent slopes) [feasibility=favorable, mapUnit=Scrabblers ashy fine sandy loam, 3 to 8 percent slopes, hydrologicGroup=A, drainage=Well drained, soilSlopePct=5, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 5.3%, max 17.7% [gradePct=5.3, maxGradePct=17.7, reliefFt=29, sampleCount=9]
-- **Slope grid**: ok. 16 cells, avg 6.8% [cellCount=16, avgSlopePct=6.8, maxSlopePct=17.6, partial=false]
+- **Slope grid**: ok. 16 cells, avg 6.9% [cellCount=16, avgSlopePct=6.9, maxSlopePct=17.7, partial=false]
 - **Flood**: ok. zones X (via FEMA NFHL) [high=false, intersects=true, zones=X, category=minimal, provider=FEMA NFHL]
 - **Wetlands**: ok. no NWI wetlands [intersects=false, count=0, coveragePct=0]
 - **Utility**: ok. INLAND POWER & LIGHT COMPANY; AVISTA CORP; BONNEVILLE POWER ADMINISTRATION [providers=INLAND POWER & LIGHT COMPANY; AVISTA CORP; BONNEVILLE POWER ADMINISTRATION]
 - **Power**: ok. INLAND POWER & LIGHT COMPANY [provider=INLAND POWER & LIGHT COMPANY, confidence=low, distributionStatus=no_verified_distance]
-- **Public water/sewer**: ok. water likely (Pasadena Park Irr Dist 17); sewer not_found [water=likely, sewer=not_found, waterProvider=Pasadena Park Irr Dist 17, waterProviders=Pasadena Park Irr Dist 17, sewerProviders=(none), waterPublic=true, sewerPublic=false, failedLayers=(none)]
+- **Public water/sewer**: ok. water likely (Pasadena Park Irr Dist 17); sewer not_found [water=likely, sewer=not_found, waterProvider=Pasadena Park Irr Dist 17, waterProviders=Pasadena Park Irr Dist 17, sewerProviders=(none), waterPublic=true, sewerPublic=false, failedLayers=spokane-water-districts]
 - **Zoning**: ok. RCV (Spokane County) · overlays: Critical aquifer recharge area: low susceptibility [code=RCV, jurisdiction=Spokane County, countyStatus=official_adapter, zoningStatus=gis_match, permitHistoryStatus=none, source=primary, overlays=Critical aquifer recharge area: low susceptibility, overlayTypes=aquifer_recharge, overlaysUnavailable=(none)]
 - **Zoning rules**: ok. RCV: Rural (10 uses) [code=RCV, family=Rural, useCount=10]
 - **Assessment**: ok. assessed $199,510, class 85 Mining, no tax amount [assessedValue=199510, landValue=199510, improvementValue=0, taxPresent=false, netValue=0, taxYear=2027, propertyClass=85, propertyClassDescription=Mining, source=Spokane County Assessor (assessor parcel table, Spokane County GIS)]
@@ -178,7 +179,7 @@ Why: Unincorporated 5-40 ac parcel with mapped wetlands (picked by discovery 202
 - **Existing well**: ok. Likely existing well [status=strong_match, confidence=High, score=100]
 - **Soil**: ok. limited (Quinnamose-Micapeak complex, 30 to 55 percent slopes) [feasibility=limited, mapUnit=Quinnamose-Micapeak complex, 30 to 55 percent slopes, hydrologicGroup=B, drainage=Well drained, soilSlopePct=42, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 22.7%, max 39% [gradePct=22.7, maxGradePct=39, reliefFt=152, sampleCount=9]
-- **Slope grid**: ok. 16 cells, avg 17.9% [cellCount=16, avgSlopePct=17.9, maxSlopePct=28.1, partial=false]
+- **Slope grid**: ok. 16 cells, avg 22% [cellCount=16, avgSlopePct=22, maxSlopePct=32.5, partial=false]
 - **Flood**: ok. zones X (via FEMA NFHL) [high=false, intersects=true, zones=X, category=minimal, provider=FEMA NFHL]
 - **Wetlands**: ok. 1 NWI feature(s) [intersects=true, count=1, coveragePct=2.8]
 - **Utility**: ok. INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION [providers=INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION]
@@ -195,11 +196,11 @@ Why: Unincorporated 5-40 ac parcel with mapped wetlands (picked by discovery 202
 Why: 5-40 ac parcel with a SPOKANE situs city that is outside city limits (county zoning RCV), picked by discovery 2026-11-02, seed 42. Shows the situs city is not the jurisdiction. Assessor property class 11 Single Unit hand-checked 2026-11-10 on the county's SCOUT page (https://cp.spokanecounty.org/SCOUT/propertyinformation/Summary.aspx?PID=37094.9101, Parcel Class) and the assessor parcel table (https://gismo.spokanecounty.org/arcgis/rest/services/ISDSDE/LandCapacityAnalysis/MapServer/0/query?f=json&where=PID_NUM%3D%2737094.9101%27&outFields=PID_NUM,prop_use_code,prop_use_desc&returnGeometry=false); a tax category, not zoning.
 
 - **Parcel**: ok. parcel 37094.9101, 5 ac [parcelId=37094.9101, acres=5, address=2211 E WHISPERING SPRING LN, SPOKANE, lat=47.849368, lon=-117.37833]
-- **Wells**: ok. 557 well record(s), 5 of nearest 5 report depth [wellCount=557, nearestDepthsCount=5, nearestMi=0.16, medianDepthFt=178]
+- **Wells**: ok. 557 well record(s), 5 of nearest 5 report depth [wellCount=557, nearestDepthsCount=5, nearestMi=0.16, medianDepthFt=192]
 - **Existing well**: ok. No existing well match found [status=no_match, confidence=Low, score=0]
 - **Soil**: ok. favorable (Wapal gravelly ashy coarse sandy loam, 0 to 8 percent slopes) [feasibility=favorable, mapUnit=Wapal gravelly ashy coarse sandy loam, 0 to 8 percent slopes, hydrologicGroup=A, drainage=Somewhat excessively drained, soilSlopePct=4, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 2.1%, max 27.1% [gradePct=2.1, maxGradePct=27.1, reliefFt=20, sampleCount=9]
-- **Slope grid**: ok. 16 cells, avg 1.5% [cellCount=16, avgSlopePct=1.5, maxSlopePct=8.8, partial=false]
+- **Slope grid**: ok. 16 cells, avg 1.6% [cellCount=16, avgSlopePct=1.6, maxSlopePct=8.8, partial=false]
 - **Flood**: ok. zones X (via FEMA NFHL) [high=false, intersects=true, zones=X, category=minimal, provider=FEMA NFHL]
 - **Wetlands**: ok. no NWI wetlands [intersects=false, count=0, coveragePct=0]
 - **Utility**: ok. AVISTA CORP; INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION [providers=AVISTA CORP; INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION]
@@ -241,7 +242,7 @@ Why: Unincorporated 40+ ac parcel with mapped wetlands (picked by discovery 2026
 - **Existing well**: ok. No existing well match found [status=no_match, confidence=Low, score=12]
 - **Soil**: ok. limited (Blackprince-Ardtoo complex, 15 to 30 percent slopes) [feasibility=limited, mapUnit=Blackprince-Ardtoo complex, 15 to 30 percent slopes, hydrologicGroup=B, drainage=Well drained, soilSlopePct=22, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 15.7%, max 40.4% [gradePct=15.7, maxGradePct=40.4, reliefFt=162, sampleCount=9]
-- **Slope grid**: ok. 16 cells, avg 11.5% [cellCount=16, avgSlopePct=11.5, maxSlopePct=18.2, partial=false]
+- **Slope grid**: ok. 16 cells, avg 12.3% [cellCount=16, avgSlopePct=12.3, maxSlopePct=22.2, partial=false]
 - **Flood**: ok. zones X (via FEMA NFHL) [high=false, intersects=true, zones=X, category=minimal, provider=FEMA NFHL]
 - **Wetlands**: ok. 7 NWI feature(s) [intersects=true, count=7, coveragePct=3.7]
 - **Utility**: ok. INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION [providers=INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION]
@@ -260,7 +261,7 @@ Why: Unincorporated 40+ ac farm parcel (picked by discovery 2026-11-02, seed 42;
 - **Parcel**: ok. parcel 32322.9002, 156.55 ac [parcelId=32322.9002, acres=156.55, address=SPANGLE, 99031, lat=47.357266, lon=-117.40896]
 - **Wells**: ok. 14 well record(s), 5 of nearest 5 report depth [wellCount=14, nearestDepthsCount=5, nearestMi=0.38, medianDepthFt=260]
 - **Existing well**: ok. No existing well match found [status=no_match, confidence=Low, score=0]
-- **Soil**: ok. moderate (Naff-Thatuna complex, 8 to 25 percent slopes) [feasibility=moderate, mapUnit=Naff-Thatuna complex, 8 to 25 percent slopes, hydrologicGroup=C, drainage=Well drained, soilSlopePct=15, source=USDA NRCS Soil Data Access, backup=false]
+- **Soil**: ok. moderate (Naff-Thatuna complex, 8 to 25 percent slopes) [backup: Esri SSURGO copy; USDA Soil Data Access unavailable] [feasibility=moderate, mapUnit=Naff-Thatuna complex, 8 to 25 percent slopes, hydrologicGroup=C, drainage=Well drained, soilSlopePct=15, source=USDA SSURGO via Esri Living Atlas (backup; USDA Soil Data Access unavailable), backup=true]
 - **Terrain**: ok. avg grade 7.7%, max 24.8% [gradePct=7.7, maxGradePct=24.8, reliefFt=95, sampleCount=9]
 - **Slope grid**: ok. 16 cells, avg 3.4% [cellCount=16, avgSlopePct=3.4, maxSlopePct=5.8, partial=false]
 - **Flood**: ok. zones X (via FEMA NFHL) [high=false, intersects=true, zones=X, category=minimal, provider=FEMA NFHL]
