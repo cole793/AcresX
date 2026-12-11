@@ -182,3 +182,32 @@ test('every county store source on its own server is a local-government host', a
     assert.ok(LOCAL_GOVERNMENT_HOSTS.includes(host), `${s.id}: ${host}`);
   }
 });
+
+// Host guard: a challenge page served with HTTP 200 stops the host, as a 403 challenge does.
+test('host guard: an HTTP 200 challenge page stops the host for the run', async () => {
+  for (const headers of [{ 'Content-Type': 'text/html; charset=UTF-8' }, { 'Content-Type': 'text/html', 'cf-mitigated': 'challenge' }]) {
+    const calls = [];
+    const fetch = politeFetch(async (url) => { calls.push(String(url)); return new Response(CHALLENGE_HTML, { status: 200, headers }); }, { backoff: () => 0 });
+    const first = await fetch(`https://gismo.spokanecounty.org/arcgis/rest/services/A/MapServer/0/query?f=json`);
+    assert.equal(first.status, 200, 'the challenge answer itself is handed on');
+    const stop = fetch.guard.report().stopped["gismo.spokanecounty.org"];
+    assert.equal(stop.status, 200);
+    assert.equal(stop.rule, 'challenge');
+    assert.equal(stop.url, `https://gismo.spokanecounty.org/arcgis/rest/services/A/MapServer/0/query`, 'no query string kept');
+    await assert.rejects(fetch(`https://gismo.spokanecounty.org/arcgis/rest/services/B/MapServer/0/query`), err => err instanceof HostRefused && /stopped after 200 challenge/.test(err.message));
+    assert.equal(calls.length, 1, 'nothing more reached the host');
+  }
+});
+
+test('host guard: an ordinary 200 page, even one saying "Just a moment", does not stop the host', async () => {
+  const pages = [
+    new Response('<html><body>Just a moment while the map loads</body></html>', { status: 200, headers: { 'Content-Type': 'text/html' } }),
+    new Response('{"features":[]}', { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    new Response('challenge-platform', { status: 200, headers: { 'Content-Type': 'text/plain' } })
+  ];
+  const fetch = politeFetch(async () => pages.shift(), { backoff: () => 0 });
+  for (let i = 0; i < 3; i++) assert.equal((await fetch(`https://gismo.spokanecounty.org/q`)).status, 200);
+  assert.deepEqual(fetch.guard.report().stopped, {});
+  assert.equal(fetch.guard.report().used["gismo.spokanecounty.org"], 3);
+});
+

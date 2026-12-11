@@ -105,8 +105,8 @@ export async function inMemory(response, { maxBytes = MAX_RESPONSE_BYTES } = {})
 // ---- Host guard (coordinator rule, 2026-12-01, after gismo.spokanecounty.org started answering
 // the job and the production Worker with a Cloudflare "Just a moment" challenge):
 //   - a hard request budget per host for the run (HOST_BUDGETS, else HOST_BUDGET_DEFAULT);
-//   - the first challenge page (HTTP 403/429/503 with `cf-mitigated: challenge`, or an HTML 403)
-//     from a host stops every further request to that host for the run; from a county or city
+//   - the first challenge page (HTTP 403/429/503 with `cf-mitigated: challenge`, an HTML 403, or
+//     an HTTP 200 challenge: the header or Cloudflare's challenge markup) from a host stops every further request to that host for the run; from a county or city
 //     host (LOCAL_GOVERNMENT_HOSTS) any HTTP 403 does, JSON 403s included (coordinator,
 //     2026-12-01); federal and shared hosts keep the challenge-only rule;
 //   - paused hosts (pipeline/config.mjs PAUSED_HOSTS, applied by the command lines) get no request;
@@ -122,6 +122,13 @@ export async function inMemory(response, { maxBytes = MAX_RESPONSE_BYTES } = {})
 // names the first host whose budget is used up; the run stops handing out parcels then
 // (pipeline/build-index.mjs, 'stopped: budget'), and a parcel that had a request refused for
 // budget is not written (counter.budgetRefused), so the next run scores it with every source.
+// The text of a Cloudflare challenge page (also read by pipeline/arcgis.mjs queryJson).
+export const CHALLENGE_TEXT = /just a moment|challenge-platform|cf-chl/i;
+// A challenge served with HTTP 200 needs Cloudflare's own markup (its /cdn-cgi/challenge-platform/
+// script or cf-chl names), or the cf-mitigated header: "Just a moment" alone may be an ordinary
+// page's loading text.
+export const CHALLENGE_MARKUP = /challenge-platform|cf-chl/i;
+
 export class HostRefused extends Error {
   constructor(host, reason, { budget = false, skipped = false } = {}) { super(`${host}: request not sent (${reason})`); this.name = 'HostRefused'; this.host = host; this.reason = reason; this.budget = budget; this.skipped = skipped; }
 }
@@ -169,13 +176,22 @@ export function hostGuard({ budgets = HOST_BUDGETS, defaultBudget = HOST_BUDGET_
       if (used[h] >= budgetOf(h)) markSpent(h);
     },
     // Looks at an answer; a challenge stops the host. Returns true when it did.
+    // A challenge page served with HTTP 200 (the cf-mitigated header, or an HTML page with
+    // Cloudflare's challenge markup) stops the host too (coordinator, 2026-12-10).
     async inspect(host, response, url) {
       const h = String(host).toLowerCase();
-      if (![403, 429, 503].includes(response.status)) return false;
       const mitigated = String(response.headers.get('cf-mitigated') || '').toLowerCase() === 'challenge';
       const html = /text\/html/i.test(response.headers.get('Content-Type') || '');
+      if (response.status === 200) {
+        let markup = false;
+        if (!mitigated && html) { try { markup = CHALLENGE_MARKUP.test(await response.clone().text()); } catch { /* unreadable */ } }
+        if (!(mitigated || markup)) return false;
+        if (!stopped[h]) stopped[h] = { status: 200, at: new Date().toISOString(), url: String(url || '').split('?')[0], mitigated, rule: 'challenge' };
+        return true;
+      }
+      if (![403, 429, 503].includes(response.status)) return false;
       let challengeText = false;
-      if (!mitigated && html) { try { challengeText = /just a moment|challenge-platform|cf-chl/i.test(await response.clone().text()); } catch { /* unreadable */ } }
+      if (!mitigated && html) { try { challengeText = CHALLENGE_TEXT.test(await response.clone().text()); } catch { /* unreadable */ } }
       const localForbidden = response.status === 403 && local.has(h);
       if (!(mitigated || challengeText || (response.status === 403 && html) || localForbidden)) return false;
       if (!stopped[h]) stopped[h] = { status: response.status, at: new Date().toISOString(), url: String(url || '').split('?')[0], mitigated, rule: mitigated || challengeText ? 'challenge' : localForbidden && !html ? 'county_403' : 'html_403' };

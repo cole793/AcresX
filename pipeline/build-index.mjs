@@ -359,7 +359,8 @@ export async function runIndex(options) {
       log(`run stopped: ${error.message}`);
     } else {
       status = 'failed';
-      notes.push(String(error?.message || error).slice(0, 300));
+      // 500: room for queryJson's answer description (status, type, size, first 200 characters).
+      notes.push(String(error?.message || error).slice(0, 500));
       log(`run failed: ${error?.stack || error}`);
     }
   } finally {

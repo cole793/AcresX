@@ -27,6 +27,19 @@ export const LAYER_RETRIES = 1;
 export const LAYER_RETRY_BACKOFF_MS = [3000, 10000];
 export const PAGE_RETRIES = 3;
 export const PAGE_RETRY_BACKOFF_MS = [2000, 6000, 15000];
+// A bulk page answered with a body that is not JSON (cut off, or an HTML error page) is asked
+// again on a slower schedule of its own: the server needs time, not another try 2 s later (runs
+// 47628605214 and 48457678424: four tries of spokane-assessor @0 within 23 s all came back
+// invalid, and a run started later worked). A challenge page or a 403 is never asked again.
+export const PAGE_JSON_RETRIES = 2;
+export const PAGE_JSON_RETRY_BACKOFF_MS = [15000, 60000];
+// Still invalid after those retries: the bulk pull (pipeline/arcgis.mjs pageAll) asks the same
+// offset again with the next smaller page size below its own, and keeps that size for the rest of
+// the pull. Spokane: 2000 -> 1000 -> 500 (Kootenai's 1000 -> 500). Worst case for a full Spokane
+// pull (214,848 rows, 108 pages of 2000; run 48392678761 used 109 gismo requests in all): 3 failed
+// tries at 2000 + 3 at 1000 + 430 pages of 500 = 436 requests, 328 more than usual, under the
+// 1,500 gismo budget.
+export const PAGE_FALLBACK_SIZES = Object.freeze([1000, 500]);
 // HTTP 429 / 503 from any host: wait (Retry-After when given, else this) before the next try.
 export const RATE_LIMIT_BACKOFF_MS = 5000;
 // Host guard (pipeline/runtime.mjs hostGuard). A hard request budget per host for one run: once
