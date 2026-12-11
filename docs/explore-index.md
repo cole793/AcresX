@@ -668,6 +668,18 @@ Phase 1 step 3. Code: `src/services/explore.js` (routed from `src/index.js`, not
   `deep-link.js`), bound as one JSON array through `json_each`; GeoJSON FeatureCollection.
 - **`GET /api/explore/meta`**: counties with active parcel counts, state, last run time and status
   (`index_runs` and `index_meta`).
+- **`GET /api/explore/pins`** (2026-12-09, branch `claude/explore-map-ui`): every row matching the
+  `/search` filters (same parser and filter SQL, `buildFilter()`), compact:
+  `{ county, total, capped, cap, fields: ["id","lat","lng","score","land_type"], rows }`, coordinates
+  rounded to 5 decimals, best score first, at most 40,000 rows (`MAX_PINS`). One query after the
+  county check; `COUNT(*) OVER ()` gives the full total, so `capped` says when rows were cut.
+- **`GET /api/explore/parcel?county=..&id=..`**: one active, vacant parcel in the `/search` result
+  row shape (`{ county, countyName, state, result }`) for the map's summary card; anything else 404.
+- **Page layout** (owner feedback 2026-12-08, modeled on common listing-site patterns): filters on
+  the left (any change re-fetches pins and list), the map in the middle with every match drawn on
+  one canvas layer, a results panel on the right (40 compact cards per page, sort, paging). Pin
+  click opens a summary card (popup; bottom sheet on phones) with "More details" to the full
+  report. "Search as I move the map" limits the list and count to the view; pins stay unchanged.
 - A missing `INDEX_DB` binding, missing tables or any D1 error is a 503 JSON answer.
 - Result rows carry no owner or listing fields (the index stores none).
 

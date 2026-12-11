@@ -1,19 +1,26 @@
 // Explore page (public/explore.html; docs/explore-index.md Phase 1 step 3).
-// Filters -> GET /api/explore/search -> score-colored pins + a sortable list. Outlines come from
-// GET /api/explore/shapes once the map is zoomed in. Each result links to the full report in the
-// main app with the deep-link form of public/deep-link.js (/?state=..&county=..&parcel=..).
+// Filters (left) -> GET /api/explore/pins (every match, drawn on one canvas layer) and
+// GET /api/explore/search (one page of compact cards in the results panel, right). Clicking a pin
+// opens a quick summary card (GET /api/explore/parcel when the parcel is not on the current page)
+// with a "More details" link to the full report in the main app, in the deep-link form of
+// public/deep-link.js (/?state=..&county=..&parcel=..). Outlines come from GET
+// /api/explore/shapes once the map is zoomed in.
 // Not injected by maybeInjectUiPolish(); plain script, no build step.
 (function (root) {
   'use strict';
   const doc = root.document;
-  const PAGE = 200;
+  const PAGE = 40;
   const OUTLINE_ZOOM = 15;
   const MAX_SHAPE_IDS = 200;
+  const MOBILE = '(max-width:860px)';
 
   // ---- Pure helpers (also used by test/explore.test.js)
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const fmt = (n, digits = 1) => (n === null || n === undefined || !Number.isFinite(Number(n)) ? null : Number(n).toLocaleString('en-US', { maximumFractionDigits: digits }));
-  const scoreColor = s => (s === null || s === undefined ? '#8a948e' : s >= 8.5 ? '#2f8a58' : s >= 7 ? '#7aa63a' : s >= 5.5 ? '#d08b25' : '#bd4b42');
+  const fmt = (n, digits = 1) => (n === null || n === undefined || n === '' || !Number.isFinite(Number(n)) ? null : Number(n).toLocaleString('en-US', { maximumFractionDigits: digits }));
+  const SCORE_COLORS = ['#8a948e', '#bd4b42', '#d08b25', '#7aa63a', '#2f8a58'];
+  // 0 not scored, 1 under 5.5, 2 5.5-6.9, 3 7-8.4, 4 8.5+ (the legend's order, low to high).
+  const scoreBucket = s => (s === null || s === undefined || !Number.isFinite(Number(s)) ? 0 : s >= 8.5 ? 4 : s >= 7 ? 3 : s >= 5.5 ? 2 : 1);
+  const scoreColor = s => SCORE_COLORS[scoreBucket(s)];
 
   // Same form as AcresXDeepLink.link() in public/deep-link.js.
   function reportLink({ state, county, parcel }) {
@@ -51,112 +58,354 @@
     const t = LAND_TYPE_LABELS[type] ? type : 'unknown';
     return `<span class="ex-chip ex-chip-${t}" title="${esc(LAND_TYPE_HELP)}">${esc(LAND_TYPE_LABELS[t])}</span>`;
   }
-  // "1,234 vacant parcels match in Kootenai County."
-  function statusText(total, countyName) {
-    if (!total) return 'No vacant parcels match these filters.';
-    return `${fmt(total, 0)} vacant parcel${total === 1 ? '' : 's'} match${total === 1 ? 'es' : ''} in ${countyName} County.`;
+  // "1,234 vacant parcels match in Kootenai County." With inView, the count is the map area's.
+  function statusText(total, countyName, inView = false) {
+    if (!total) return inView ? 'No vacant parcels match in this map area.' : 'No vacant parcels match these filters.';
+    const head = `${fmt(total, 0)} vacant parcel${total === 1 ? '' : 's'} match${total === 1 ? 'es' : ''}`;
+    return inView ? `${head} in this map area.` : `${head} in ${countyName} County.`;
+  }
+  // "Showing 1–40 of 19,783"
+  function pageText(offset, shown, total) {
+    if (!total || !shown) return '';
+    return `Showing ${fmt(offset + 1, 0)}–${fmt(offset + shown, 0)} of ${fmt(total, 0)}`;
   }
 
-  root.AcresXExplore = { reportLink, unknownMessages, scoreColor, esc, landTypeChip, statusText };
+  // The summary card's facts, [label, text or null]; null is shown as "unknown".
+  const WET = { none: 'None mapped', nearby: 'Nearby, not on the parcel', present: 'Mapped on the parcel' };
+  const WATER = { served: 'Served', likely: 'Likely available', none: 'Not available' };
+  function summaryFacts(r) {
+    const flood = r.flood_share_pct === null || r.flood_share_pct === undefined ? null : Number(r.flood_share_pct) === 0 ? 'Not in a flood zone' : `${fmt(r.flood_share_pct, 0)}% in a flood zone`;
+    const slope = [r.slope_median_pct != null ? `${fmt(r.slope_median_pct, 0)}% typical` : null, r.slope_max_pct != null ? `${fmt(r.slope_max_pct, 0)}% steepest` : null].filter(Boolean).join(', ') || null;
+    const zoning = [r.zoning_code, r.zoning_name].filter(Boolean).join(' · ') || null;
+    const powerDist = fmt(r.power_line_distance_ft, 0);
+    const power = powerDist === null && !r.power_provider ? null : [powerDist === null ? 'line distance unknown' : `${powerDist} ft to a line`, r.power_provider || null].filter(Boolean).join(' · ');
+    const buildable = fmt(r.buildable_acres, 2);
+    const well = fmt(r.well_depth_ft, 0);
+    return [
+      ['Buildable', buildable === null ? null : `${buildable} ac`],
+      ['Zoning', zoning],
+      ['Flood', flood],
+      ['Wetlands', WET[r.wetlands_category] || null],
+      ['Slope', slope],
+      ['Septic', r.septic_grade ? r.septic_grade.charAt(0).toUpperCase() + r.septic_grade.slice(1) : null],
+      ['Well depth', well === null ? null : `about ${well} ft`],
+      ['Power', power],
+      ['Public water', WATER[r.public_water] || null],
+      ['Nearest city', r.situs_city || null]
+    ];
+  }
+
+  // /api/explore/pins body -> columns (typed arrays for the canvas layer).
+  function decodePins(body) {
+    const fields = body?.fields || [];
+    const at = name => fields.indexOf(name);
+    const [iId, iLat, iLng, iScore, iLand] = ['id', 'lat', 'lng', 'score', 'land_type'].map(at);
+    const rows = (body?.rows || []).filter(r => Number.isFinite(r[iLat]) && Number.isFinite(r[iLng]));
+    const n = rows.length;
+    const out = { n, ids: new Array(n), lat: new Float64Array(n), lng: new Float64Array(n), score: new Array(n), bucket: new Uint8Array(n), land: new Array(n) };
+    rows.forEach((r, i) => {
+      out.ids[i] = String(r[iId]); out.lat[i] = r[iLat]; out.lng[i] = r[iLng];
+      out.score[i] = r[iScore] ?? null; out.bucket[i] = scoreBucket(r[iScore]); out.land[i] = r[iLand] || 'unknown';
+    });
+    return out;
+  }
+
+  root.AcresXExplore = { reportLink, unknownMessages, scoreColor, esc, landTypeChip, statusText, pageText, summaryFacts, decodePins };
   if (!doc || !root.L || !doc.getElementById('map')) return;
 
   // ---- Page
   const L = root.L;
   const $ = id => doc.getElementById(id);
   const form = $('filters');
-  const state = { sort: 'score', offset: 0, total: 0, results: [], county: null, countyName: '', st: '', shapes: new Map(), seq: 0 };
+  const layout = $('layout');
+  const isMobile = () => Boolean(root.matchMedia?.(MOBILE).matches);
+  const state = {
+    sort: 'score', offset: 0, total: 0, results: [], county: null, countyName: '', st: '',
+    shapes: new Map(), seq: 0, pinSeq: 0, pinKey: null, filterKey: null, pins: decodePins(null),
+    hover: null, selected: null, summaries: new Map()
+  };
+  const stats = root.__exploreStats = { pinsFetchMs: null, pinsDrawMs: null, lastDrawMs: null, pinCount: 0 };
 
-  const map = L.map('map', { preferCanvas: true }).setView([47.67, -116.78], 9);
+  const map = L.map('map', { preferCanvas: true, zoomControl: true }).setView([47.67, -116.78], 9);
   const street = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(map);
   const imagery = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles © Esri' });
   L.control.layers({ Map: street, Imagery: imagery }, null, { position: 'topright' }).addTo(map);
-  const pins = L.layerGroup().addTo(map);
-  const outlines = L.geoJSON(null, { style: { color: '#1d5d3a', weight: 2, fillOpacity: 0.08 } }).addTo(map);
-  const markers = new Map();
+  const outlines = L.geoJSON(null, { style: { color: '#1d5d3a', weight: 2, fillOpacity: 0.08 }, interactive: false }).addTo(map);
+  map.createPane('exPins').style.zIndex = 450;
 
-  function setStatus(text, error = false) { const el = $('status'); el.textContent = text; el.className = `ex-status${error ? ' error' : ''}`; }
+  // ---- One canvas for every pin. Points are projected once to Web Mercator (0..1) and scaled per
+  // zoom on each draw, drawn in five paths (one per score colour, high scores on top). Clicks and
+  // hovers are hit-tested against the screen positions of the last draw; the canvas itself takes
+  // no pointer events, so map dragging is untouched.
+  const PinLayer = L.Layer.extend({
+    initialize() { this._d = decodePins(null); this._mx = new Float64Array(0); this._my = new Float64Array(0); this._sx = new Float32Array(0); this._sy = new Float32Array(0); this._order = []; this._frame = null; },
+    setData(d) {
+      this._d = d;
+      const n = d.n;
+      this._mx = new Float64Array(n); this._my = new Float64Array(n);
+      this._sx = new Float32Array(n); this._sy = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const s = Math.sin(Math.max(-85.0511, Math.min(85.0511, d.lat[i])) * Math.PI / 180);
+        this._mx[i] = (d.lng[i] + 180) / 360;
+        this._my[i] = 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
+      }
+      // Draw order: not scored first, best scores last (on top).
+      this._order = [[], [], [], [], []];
+      for (let i = 0; i < n; i++) this._order[d.bucket[i]].push(i);
+      this.redraw(true);
+    },
+    onAdd(map) {
+      const c = this._canvas = L.DomUtil.create('canvas', 'ex-pins');
+      c.style.pointerEvents = 'none';
+      const animated = map.options.zoomAnimation && L.Browser.any3d;
+      L.DomUtil.addClass(c, `leaflet-zoom-${animated ? 'animated' : 'hide'}`);
+      map.getPane('exPins').appendChild(c);
+      this._ctx = c.getContext('2d');
+      this._reset();
+    },
+    onRemove() { L.DomUtil.remove(this._canvas); },
+    getEvents() {
+      const e = { viewreset: this._reset, moveend: this._reset, resize: this._reset };
+      if (this._map.options.zoomAnimation && L.Browser.any3d) e.zoomanim = this._animateZoom;
+      return e;
+    },
+    _animateZoom(e) {
+      const scale = this._map.getZoomScale(e.zoom);
+      const offset = this._map._getCenterOffset(e.center)._multiplyBy(-scale).subtract(this._map._getMapPanePos());
+      L.DomUtil.setTransform(this._canvas, offset, scale);
+    },
+    _reset() {
+      const map = this._map; if (!map) return;
+      const size = map.getSize();
+      L.DomUtil.setPosition(this._canvas, map.containerPointToLayerPoint([0, 0]));
+      const dpr = root.devicePixelRatio || 1;
+      if (this._canvas.width !== Math.round(size.x * dpr) || this._canvas.height !== Math.round(size.y * dpr)) {
+        this._canvas.width = Math.round(size.x * dpr); this._canvas.height = Math.round(size.y * dpr);
+        this._canvas.style.width = `${size.x}px`; this._canvas.style.height = `${size.y}px`;
+      }
+      this.redraw(true);
+    },
+    radius() { const z = this._map.getZoom(); return z < 9 ? 2.2 : z < 11 ? 3 : z < 13 ? 4 : z < 15 ? 5.5 : 7; },
+    redraw(now = false) {
+      if (!this._map) return;
+      if (now) { if (this._frame) { root.cancelAnimationFrame(this._frame); this._frame = null; } this._draw(); return; }
+      if (!this._frame) this._frame = root.requestAnimationFrame(() => { this._frame = null; this._draw(); });
+    },
+    _draw() {
+      const t0 = root.performance?.now?.() ?? 0;
+      const map = this._map, ctx = this._ctx, d = this._d;
+      const size = map.getSize();
+      const dpr = root.devicePixelRatio || 1;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, size.x, size.y);
+      const scale = 256 * Math.pow(2, map.getZoom());
+      // container point = projected pixel - pixel origin + map pane offset
+      const origin = map.getPixelOrigin(), pane = map._getMapPanePos();
+      const ox = pane.x - origin.x, oy = pane.y - origin.y;
+      const r = this.radius(), pad = r + 2;
+      const stroke = map.getZoom() >= 11;
+      const sx = this._sx, sy = this._sy;
+      for (let b = 0; b < 5; b++) {
+        const idx = this._order[b]; if (!idx || !idx.length) continue;
+        ctx.beginPath();
+        let any = false;
+        for (let k = 0; k < idx.length; k++) {
+          const i = idx[k];
+          const x = this._mx[i] * scale + ox, y = this._my[i] * scale + oy;
+          if (x < -pad || y < -pad || x > size.x + pad || y > size.y + pad) { sx[i] = NaN; continue; }
+          sx[i] = x; sy[i] = y;
+          ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, Math.PI * 2); any = true;
+        }
+        if (!any) continue;
+        ctx.fillStyle = SCORE_COLORS[b]; ctx.globalAlpha = 0.92; ctx.fill(); ctx.globalAlpha = 1;
+        if (stroke) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke(); }
+      }
+      // Hovered and selected pins on top, larger, with a dark ring.
+      for (const id of new Set([state.hover, state.selected])) {
+        const i = id == null ? -1 : this.indexOf(id);
+        if (i < 0 || Number.isNaN(sx[i])) continue;
+        ctx.beginPath(); ctx.arc(sx[i], sy[i], r + 4, 0, Math.PI * 2);
+        ctx.fillStyle = SCORE_COLORS[d.bucket[i]]; ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = '#143f2a'; ctx.stroke();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(sx[i], sy[i], r + 2, 0, Math.PI * 2); ctx.stroke();
+      }
+      stats.lastDrawMs = (root.performance?.now?.() ?? 0) - t0;
+    },
+    indexOf(id) {
+      if (this._idIndex?.src !== this._d) { const m = new Map(); this._d.ids.forEach((v, i) => m.set(v, i)); this._idIndex = { src: this._d, m }; }
+      const i = this._idIndex.m.get(id); return i === undefined ? -1 : i;
+    },
+    // Nearest pin to a container point within the touch radius, else -1.
+    hit(pt, extra = 4) {
+      const r = this.radius() + extra; let best = -1, bestD = r * r;
+      const sx = this._sx, sy = this._sy;
+      for (let i = 0; i < this._d.n; i++) {
+        const x = sx[i]; if (Number.isNaN(x)) continue;
+        const dx = x - pt.x, dy = sy[i] - pt.y, dd = dx * dx + dy * dy;
+        if (dd <= bestD) { bestD = dd; best = i; }
+      }
+      return best;
+    }
+  });
+  const pinLayer = new PinLayer().addTo(map);
 
-  function fact(label, value, unit = '') { return value === null ? `<span class="unk">${esc(label)}: unknown</span>` : `<span>${esc(label)}: ${esc(value)}${unit}</span>`; }
-  function factsHtml(r) {
-    const flood = r.flood_share_pct === null ? null : Number(r.flood_share_pct) === 0 ? 'none' : `${fmt(r.flood_share_pct, 0)}%`;
-    const water = r.public_water && r.public_water !== 'unavailable' ? r.public_water : null;
-    return [
-      fact('Buildable', fmt(r.buildable_acres, 1), ' ac'),
-      fact('Zoning', r.zoning_code || null),
-      fact('Flood zone', flood),
-      fact('Wetlands', r.wetlands_category && r.wetlands_category !== 'unmeasured' ? r.wetlands_category : null),
-      fact('Max slope', fmt(r.slope_max_pct, 0), '%'),
-      fact('Septic', r.septic_grade || null),
-      fact('Well depth', fmt(r.well_depth_ft, 0), ' ft'),
-      fact('Public water', water),
-      fact('Power line', fmt(r.power_line_distance_ft, 0), ' ft')
-    ].join('');
-  }
+  // ---- Formatting
+  function setStatus(text, error = false) { const el = $('status'); el.textContent = text; el.className = `ex-status${error ? ' error' : ''}`; const m = $('mobileCount'); m.textContent = text.replace(/\.$/, ''); m.classList.toggle('error', error); }
   const linkFor = r => reportLink({ state: r.state || state.st, county: r.county || state.countyName, parcel: r.parcel_id });
-  const scoreText = r => (r.score === null ? '–' : fmt(r.score, 1));
-  const place = r => [r.situs_city, `${fmt(r.acres, 2)} ac`, r.zoning_name].filter(Boolean).join(' · ');
+  const scoreText = r => (r.score === null || r.score === undefined ? '–' : fmt(r.score, 1));
+  const badge = r => `<span class="ex-badge" style="background:${scoreColor(r.score)}" title="AcresX score">${esc(scoreText(r))}${r.score_provisional ? '<small>prov.</small>' : ''}</span>`;
+  const unk = '<span class="unk">unknown</span>';
 
-  function popupHtml(r) {
-    return `<div class="ex-popup"><h4>${esc(r.parcel_id)}</h4><p>${esc(place(r))}</p><p>${landTypeChip(r.land_type)}</p><p>Score: <b>${esc(scoreText(r))}</b> ${esc(r.score_rating || '')}${r.score_provisional ? ' (provisional)' : ''}</p>${r.layers_missing ? `<p>Not checked: ${esc(r.layers_missing.replace(/,/g, ', '))}</p>` : ''}<p><a href="${esc(linkFor(r))}" target="_blank" rel="noopener">Open full report</a></p></div>`;
+  function cardHtml(r, i) {
+    const facts = [];
+    const b = fmt(r.buildable_acres, 1); facts.push(b === null ? `<span>Buildable ${unk}</span>` : `<span>${esc(b)} ac buildable</span>`);
+    const slope = fmt(r.slope_max_pct, 0); facts.push(slope === null ? `<span>Slope ${unk}</span>` : `<span>${esc(slope)}% max slope</span>`);
+    facts.push(r.flood_share_pct === null ? `<span>Flood ${unk}</span>` : Number(r.flood_share_pct) === 0 ? '<span>No flood zone</span>' : `<span>${esc(fmt(r.flood_share_pct, 0))}% flood zone</span>`);
+    const p = fmt(r.power_line_distance_ft, 0); facts.push(p === null ? `<span>Power ${unk}</span>` : `<span>Power ${esc(p)} ft</span>`);
+    const line = [r.zoning_code ? `Zoning ${esc(r.zoning_code)}` : `Zoning ${unk}`, r.situs_city ? esc(r.situs_city) : null].filter(Boolean).join(' · ');
+    return `<li class="ex-card" tabindex="0" data-i="${i}" data-id="${esc(r.parcel_id)}">
+      <div class="ex-card-top">${badge(r)}<span class="ex-acres">${esc(fmt(r.acres, 2) ?? '?')} ac</span>${landTypeChip(r.land_type)}</div>
+      <div class="ex-card-line">${line}</div>
+      <div class="ex-card-facts">${facts.join('')}</div>
+      <div class="ex-card-foot"><span class="ex-pid">Parcel ${esc(r.parcel_id)}</span><a href="${esc(linkFor(r))}" target="_blank" rel="noopener">More details</a></div></li>`;
   }
 
+  function summaryHtml(r, { loading = false, error = '' } = {}) {
+    const head = `<div class="ex-sum-top">${badge(r)}<span class="ex-sum-acres">${r.acres == null ? '' : `${esc(fmt(r.acres, 2))} acres`}</span>${r.land_type ? landTypeChip(r.land_type) : ''}</div>
+      <div class="ex-sum-sub">Parcel ${esc(r.parcel_id)}${state.countyName ? ` · ${esc(state.countyName)} County` : ''}</div>`;
+    if (loading || error) return `<div class="ex-sum">${head}<p class="ex-sum-loading">${esc(error || 'Loading summary…')}</p></div>`;
+    const rating = r.score === null || r.score === undefined ? 'Not scored' : `Score ${fmt(r.score, 1)} / 10${r.score_rating ? ` · ${r.score_rating}` : ''}${r.score_provisional ? ' (provisional)' : ''}`;
+    const rows = summaryFacts(r).map(([label, value]) => `<dt>${esc(label)}</dt><dd>${value === null ? unk : esc(value)}</dd>`).join('');
+    return `<div class="ex-sum">${head}<div class="ex-sum-rating">${esc(rating)}</div>
+      <dl class="ex-sum-grid">${rows}</dl>
+      <div class="ex-sum-actions"><a class="ex-more" href="${esc(linkFor(r))}" target="_blank" rel="noopener">More details</a></div>
+      <p class="ex-sum-note">Screening info from public GIS data. Verify with the responsible agency.</p></div>`;
+  }
+
+  // ---- Results panel
   function renderList() {
     const list = $('list');
-    list.innerHTML = state.results.map((r, i) => `<li class="ex-item" tabindex="0" data-i="${i}">
-      <div class="ex-score" style="background:${scoreColor(r.score)}">${esc(scoreText(r))}${r.score_provisional ? '<small>prov.</small>' : ''}</div>
-      <div><h3>${esc(r.parcel_id)} ${landTypeChip(r.land_type)}</h3><div class="ex-meta">${esc(place(r))}${r.layers_missing ? ` · not checked: ${esc(r.layers_missing.replace(/,/g, ', '))}` : ''}</div>
-      <div class="ex-facts">${factsHtml(r)}</div>
-      <a href="${esc(linkFor(r))}" target="_blank" rel="noopener">Open full report</a></div></li>`).join('') || '<li class="ex-meta">No vacant parcels match these filters.</li>';
-    $('pageInfo').textContent = state.total ? `${fmt(state.offset + 1, 0)}-${fmt(state.offset + state.results.length, 0)} of ${fmt(state.total, 0)}` : '';
+    list.innerHTML = state.results.map(cardHtml).join('') || '<li class="ex-empty">No vacant parcels match these filters.</li>';
+    const shown = pageText(state.offset, state.results.length, state.total);
+    $('showing').textContent = shown;
+    $('pageInfo').textContent = shown;
     $('prev').disabled = state.offset <= 0;
     $('next').disabled = state.offset + state.results.length >= state.total;
+    $('scroll').scrollTop = 0;
+    markCards();
   }
-
-  function focusResult(i, openPopup = true) {
-    const r = state.results[i]; if (!r) return;
-    doc.querySelectorAll('.ex-item.active').forEach(el => el.classList.remove('active'));
-    doc.querySelector(`.ex-item[data-i="${i}"]`)?.classList.add('active');
-    map.setView([r.lat, r.lng], Math.max(map.getZoom(), OUTLINE_ZOOM));
-    if (openPopup) markers.get(r.parcel_id)?.openPopup();
-  }
-
-  function renderPins(fit) {
-    pins.clearLayers(); markers.clear();
-    const pts = [];
-    state.results.forEach((r, i) => {
-      if (!Number.isFinite(r.lat) || !Number.isFinite(r.lng)) return;
-      const m = L.circleMarker([r.lat, r.lng], { radius: 7, weight: 1.5, color: '#fff', fillColor: scoreColor(r.score), fillOpacity: 0.95 }).bindPopup(popupHtml(r));
-      m.on('click', () => doc.querySelector(`.ex-item[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
-      m.addTo(pins); markers.set(r.parcel_id, m); pts.push([r.lat, r.lng]);
+  function markCards() {
+    doc.querySelectorAll('.ex-card').forEach(el => {
+      el.classList.toggle('hover', el.dataset.id === state.hover);
+      el.classList.toggle('active', el.dataset.id === state.selected);
     });
-    if (fit && pts.length) map.fitBounds(pts, { padding: [24, 24], maxZoom: 15 });
   }
-
+  // Scroll the results panel (never the page) so a card is visible.
+  function revealCard(id) {
+    const el = [...doc.querySelectorAll('.ex-card')].find(c => c.dataset.id === id);
+    const box = $('scroll');
+    if (!el || !box) return;
+    const top = el.offsetTop - box.offsetTop, bottom = top + el.offsetHeight;
+    if (top < box.scrollTop) box.scrollTop = top - 8;
+    else if (bottom > box.scrollTop + box.clientHeight) box.scrollTop = bottom - box.clientHeight + 8;
+  }
+  function setHover(id) {
+    if (state.hover === id) return;
+    state.hover = id; markCards(); pinLayer.redraw();
+  }
   function renderUnknown(counts) {
     $('unknown').innerHTML = unknownMessages(counts).map(m => `<li>${esc(m)}</li>`).join('');
   }
 
-  function queryString() {
+  // ---- Summary card
+  let popup = null, switching = false;
+  function closeSummary() {
+    state.selected = null; markCards(); pinLayer.redraw();
+    $('sheet').hidden = true; $('sheet').innerHTML = '';
+    if (popup && map.hasLayer(popup)) map.closePopup(popup);
+  }
+  function showSummaryContent(latlng, html) {
+    if (isMobile()) {
+      const sheet = $('sheet');
+      sheet.innerHTML = `<button type="button" class="ex-sheet-close" aria-label="Close summary">&times;</button>${html}`;
+      sheet.hidden = false;
+      sheet.querySelector('.ex-sheet-close').addEventListener('click', closeSummary);
+      // Keep the pin above the sheet.
+      const pt = map.latLngToContainerPoint(latlng);
+      const visible = sheet.getBoundingClientRect().top - map.getContainer().getBoundingClientRect().top - 24;
+      if (pt.y > visible && visible > 60) map.panBy([0, pt.y - visible / 2], { animate: true });
+      return;
+    }
+    if (!popup) {
+      popup = L.popup({ className: 'ex-pop', maxWidth: 320, minWidth: 300, autoPanPaddingTopLeft: [60, 60], autoPanPaddingBottomRight: [20, 20], offset: [0, -4] });
+      popup.on('remove', () => { if (!switching && state.selected) { state.selected = null; markCards(); pinLayer.redraw(); } });
+    }
+    if (map.hasLayer(popup) && popup.getLatLng()?.equals(latlng)) { popup.setContent(html); return; }
+    // Reopen (not move) so Leaflet pans the new card into view; keep the selection meanwhile.
+    switching = true;
+    if (map.hasLayer(popup)) map.closePopup(popup);
+    switching = false;
+    popup.setLatLng(latlng).setContent(html).openOn(map);
+  }
+  async function openSummary(id) {
+    const i = pinLayer.indexOf(id);
+    const fromPage = state.results.find(r => r.parcel_id === id);
+    const latlng = fromPage ? L.latLng(fromPage.lat, fromPage.lng) : i >= 0 ? L.latLng(state.pins.lat[i], state.pins.lng[i]) : null;
+    if (!latlng) return;
+    state.selected = id; markCards(); pinLayer.redraw(); revealCard(id);
+    const county = state.county;
+    let row = fromPage || state.summaries.get(`${county}|${id}`);
+    if (!row) {
+      const stub = { parcel_id: id, score: i >= 0 ? state.pins.score[i] : null, land_type: i >= 0 ? state.pins.land[i] : null };
+      showSummaryContent(latlng, summaryHtml(stub, { loading: true }));
+      try {
+        const res = await fetch(`/api/explore/parcel?${new URLSearchParams({ county, id })}`, { headers: { Accept: 'application/json' } });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(body.error || `Summary failed (${res.status})`);
+        row = body.result;
+        state.summaries.set(`${county}|${id}`, row);
+      } catch (error) {
+        if (state.selected === id) showSummaryContent(latlng, summaryHtml(stub, { error: error.message || 'Summary unavailable.' }));
+        return;
+      }
+      if (state.selected !== id || county !== state.county) return;
+    }
+    showSummaryContent(latlng, summaryHtml(row));
+    loadOutlines([id]);
+  }
+
+  // ---- Requests
+  function filterParams() {
     const data = new FormData(form);
     const p = new URLSearchParams();
-    for (const [k, v] of data.entries()) { if (k === 'in_view') continue; const s = String(v).trim(); if (s !== '' && s !== 'any') p.set(k, s); }
+    for (const [k, v] of data.entries()) { const s = String(v).trim(); if (s !== '' && s !== 'any') p.set(k, s); }
     if (!p.get('max_slope')) p.delete('slope_stat');
+    return p;
+  }
+  function listQuery() {
+    const p = filterParams();
     if ($('inView').checked) {
       const b = map.getBounds();
-      p.set('bbox', [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(n => n.toFixed(6)).join(','));
+      const c = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      p.set('bbox', [c(b.getSouth(), -90, 90), c(b.getWest(), -180, 180), c(b.getNorth(), -90, 90), c(b.getEast(), -180, 180)].map(n => n.toFixed(6)).join(','));
     }
     p.set('sort', state.sort);
     p.set('limit', String(PAGE));
     if (state.offset) p.set('offset', String(state.offset));
     return p.toString();
   }
+  function updateFilterCount() {
+    const p = filterParams(); p.delete('county'); p.delete('slope_stat');
+    const n = [...p.keys()].length;
+    $('filterCount').textContent = n ? String(n) : '';
+  }
 
-  async function search({ fit = true } = {}) {
+  async function search() {
     const seq = ++state.seq;
     setStatus('Searching…');
     let body;
     try {
-      const res = await fetch(`/api/explore/search?${queryString()}`, { headers: { Accept: 'application/json' } });
+      const res = await fetch(`/api/explore/search?${listQuery()}`, { headers: { Accept: 'application/json' } });
       body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error || `Search failed (${res.status})`);
     } catch (error) {
@@ -166,18 +415,52 @@
     if (seq !== state.seq) return;
     Object.assign(state, { total: body.total || 0, results: body.results || [], county: body.county, countyName: body.countyName || '', st: body.state || '' });
     state.shapes.clear(); outlines.clearLayers();
-    setStatus(statusText(state.total, state.countyName));
+    setStatus(statusText(state.total, state.countyName, $('inView').checked));
+    $('filtersDone').textContent = state.total ? `Show ${fmt(state.total, 0)} results` : 'Show results';
     if (state.countyName) { $('pageTitle').textContent = `Vacant land in ${state.countyName} County`; doc.title = `AcresX Explore: vacant land in ${state.countyName} County`; }
     renderUnknown(body.unknownCounts);
     renderList();
-    renderPins(fit && !$('inView').checked);
     loadOutlines();
   }
 
-  async function loadOutlines() {
+  // Every match for the map (not the bbox: "Search as I move" limits the list, not the pins).
+  async function loadPins({ fit = false } = {}) {
+    const p = filterParams();
+    const key = p.toString();
+    if (key === state.pinKey && !fit) return;
+    state.pinKey = key;
+    const seq = ++state.pinSeq;
+    $('mapNote').textContent = 'Loading parcels…';
+    const t0 = root.performance.now();
+    let body;
+    try {
+      const res = await fetch(`/api/explore/pins?${key}`, { headers: { Accept: 'application/json' } });
+      body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || `Map pins failed (${res.status})`);
+    } catch (error) {
+      if (seq === state.pinSeq) { $('mapNote').textContent = error.message || 'Map pins unavailable.'; state.pinKey = null; }
+      return;
+    }
+    if (seq !== state.pinSeq) return;
+    const t1 = root.performance.now();
+    state.pins = decodePins(body);
+    pinLayer.setData(state.pins);
+    const t2 = root.performance.now();
+    Object.assign(stats, { pinsFetchMs: Math.round(t1 - t0), pinsDrawMs: Math.round(t2 - t1), pinCount: state.pins.n });
+    $('mapNote').textContent = body.capped ? `Map shows the ${fmt(state.pins.n, 0)} highest-scored of ${fmt(body.total, 0)} matches.` : '';
+    if (state.selected && pinLayer.indexOf(state.selected) < 0) closeSummary();
+    if (fit && state.pins.n) {
+      let s = 90, w = 180, n = -90, e = -180;
+      for (let i = 0; i < state.pins.n; i++) { const a = state.pins.lat[i], o = state.pins.lng[i]; if (a < s) s = a; if (a > n) n = a; if (o < w) w = o; if (o > e) e = o; }
+      map.fitBounds([[s, w], [n, e]], { padding: [20, 20], maxZoom: 15 });
+    }
+  }
+
+  async function loadOutlines(extra = []) {
     if (map.getZoom() < OUTLINE_ZOOM || !state.county) return;
     const bounds = map.getBounds().pad(0.2);
-    const ids = state.results.filter(r => !state.shapes.has(r.parcel_id) && bounds.contains([r.lat, r.lng])).map(r => r.parcel_id).slice(0, MAX_SHAPE_IDS);
+    const ids = [...new Set([...extra, ...state.results.filter(r => bounds.contains([r.lat, r.lng])).map(r => r.parcel_id)])]
+      .filter(id => !state.shapes.has(id)).slice(0, MAX_SHAPE_IDS);
     if (!ids.length) return;
     ids.forEach(id => state.shapes.set(id, true));
     const county = state.county;
@@ -203,23 +486,93 @@
     }
   }
 
+  // Any filter change: pins and the first page of the list again.
+  function refresh({ fit = false } = {}) {
+    state.filterKey = filterParams().toString();
+    state.offset = 0;
+    updateFilterCount();
+    closeSummary();
+    loadPins({ fit });
+    search();
+  }
+
+  // ---- Events
+  let filterTimer = null;
+  // Only when a filter value really changed (a number input fires input and then change on blur).
+  const refreshSoon = (ms = 350) => { clearTimeout(filterTimer); filterTimer = setTimeout(() => { if (filterParams().toString() !== state.filterKey) refresh(); }, ms); };
+  form.addEventListener('submit', e => { e.preventDefault(); clearTimeout(filterTimer); refresh(); });
+  form.addEventListener('change', e => { if (e.target.id === 'county') return; refreshSoon(150); });
+  form.addEventListener('input', e => { if (e.target.matches('input[type="number"]')) refreshSoon(700); });
+  $('county').addEventListener('change', () => { $('inView').checked = false; state.summaries.clear(); clearTimeout(filterTimer); refresh({ fit: true }); });
+  $('reset').addEventListener('click', () => { const c = $('county').value; form.reset(); $('county').value = c; clearTimeout(filterTimer); refresh(); });
+  $('sort').addEventListener('change', () => { state.sort = $('sort').value; state.offset = 0; search(); });
+  $('prev').addEventListener('click', () => { state.offset = Math.max(0, state.offset - PAGE); search(); });
+  $('next').addEventListener('click', () => { state.offset += PAGE; search(); });
+  $('inView').addEventListener('change', () => { state.offset = 0; search(); });
+
   let moveTimer = null;
   map.on('moveend', () => {
-    loadOutlines();
-    if ($('inView').checked) { clearTimeout(moveTimer); moveTimer = setTimeout(() => { state.offset = 0; search({ fit: false }); }, 500); }
+    loadOutlines(state.selected ? [state.selected] : []);
+    if ($('inView').checked) { clearTimeout(moveTimer); moveTimer = setTimeout(() => { state.offset = 0; search(); }, 400); }
   });
-  form.addEventListener('submit', e => { e.preventDefault(); state.offset = 0; search(); if (root.matchMedia?.('(max-width:860px)').matches) $('filtersBox').open = false; });
-  $('reset').addEventListener('click', () => { const c = $('county').value; form.reset(); $('county').value = c; state.offset = 0; search(); });
-  $('county').addEventListener('change', () => { $('inView').checked = false; state.offset = 0; search(); });
-  $('prev').addEventListener('click', () => { state.offset = Math.max(0, state.offset - PAGE); search({ fit: false }); });
-  $('next').addEventListener('click', () => { state.offset += PAGE; search({ fit: false }); });
-  doc.querySelectorAll('.ex-sort button').forEach(b => b.addEventListener('click', () => {
-    state.sort = b.dataset.sort; state.offset = 0;
-    doc.querySelectorAll('.ex-sort button').forEach(x => x.classList.toggle('active', x === b));
-    search({ fit: false });
-  }));
-  $('list').addEventListener('click', e => { if (e.target.closest('a')) return; const li = e.target.closest('.ex-item'); if (li) focusResult(Number(li.dataset.i)); });
-  $('list').addEventListener('keydown', e => { if (e.key !== 'Enter' || e.target.closest('a')) return; const li = e.target.closest('.ex-item'); if (li) focusResult(Number(li.dataset.i)); });
 
-  loadMeta().then(() => search());
+  // Pins: hover highlights the card, click opens the summary.
+  let moveFrame = null, lastPt = null;
+  map.on('mousemove', e => {
+    lastPt = e.containerPoint;
+    if (moveFrame) return;
+    moveFrame = root.requestAnimationFrame(() => {
+      moveFrame = null;
+      const i = pinLayer.hit(lastPt, 2);
+      map.getContainer().style.cursor = i >= 0 ? 'pointer' : '';
+      setHover(i >= 0 ? state.pins.ids[i] : null);
+    });
+  });
+  map.on('mouseout', () => { map.getContainer().style.cursor = ''; setHover(null); });
+  map.on('click', e => {
+    const i = pinLayer.hit(e.containerPoint, isMobile() ? 8 : 4);
+    if (i >= 0) openSummary(state.pins.ids[i]);
+    else if (isMobile()) closeSummary();
+  });
+  map.on('zoomend', () => pinLayer.redraw());
+
+  // Cards: hover highlights the pin, click opens the summary on the map.
+  const cardOf = e => (e.target.closest('a') ? null : e.target.closest('.ex-card'));
+  $('list').addEventListener('mouseover', e => { const c = e.target.closest('.ex-card'); setHover(c ? c.dataset.id : null); });
+  $('list').addEventListener('mouseleave', () => setHover(null));
+  function pickCard(card) {
+    const r = state.results[Number(card.dataset.i)]; if (!r) return;
+    if (isMobile()) setView('map');
+    const ll = L.latLng(r.lat, r.lng);
+    // Open the card once the map has settled, so the popup pans fully into view.
+    if (!map.getBounds().pad(-0.1).contains(ll) || map.getZoom() < 12) {
+      state.selected = r.parcel_id; markCards();
+      map.once('moveend', () => openSummary(r.parcel_id));
+      map.setView(ll, Math.max(map.getZoom(), 14));
+    } else openSummary(r.parcel_id);
+  }
+  $('list').addEventListener('click', e => { const c = cardOf(e); if (c) pickCard(c); });
+  $('list').addEventListener('keydown', e => { if (e.key !== 'Enter') return; const c = cardOf(e); if (c) pickCard(c); });
+
+  // Phones: Map / List toggle and the Filters slide-over.
+  function setView(view) {
+    layout.dataset.view = view;
+    $('viewToggle').textContent = view === 'map' ? 'List' : 'Map';
+    if (view === 'map') setTimeout(() => map.invalidateSize(), 0);
+    else { $('sheet').hidden = true; }
+  }
+  $('viewToggle').addEventListener('click', () => setView(layout.dataset.view === 'map' ? 'list' : 'map'));
+  function setFilters(open) {
+    $('filtersBox').classList.toggle('open', open);
+    $('backdrop').hidden = !open;
+    $('filtersOpen').setAttribute('aria-expanded', String(open));
+  }
+  $('filtersOpen').addEventListener('click', () => setFilters(true));
+  $('filtersClose').addEventListener('click', () => setFilters(false));
+  $('filtersDone').addEventListener('click', () => setFilters(false));
+  $('backdrop').addEventListener('click', () => setFilters(false));
+  doc.addEventListener('keydown', e => { if (e.key === 'Escape') { setFilters(false); if (!$('sheet').hidden) closeSummary(); } });
+  root.matchMedia?.(MOBILE).addEventListener?.('change', () => { closeSummary(); setFilters(false); setView('map'); });
+
+  loadMeta().then(() => refresh({ fit: true }));
 })(typeof window !== 'undefined' ? window : globalThis);
