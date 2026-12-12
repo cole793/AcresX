@@ -49,34 +49,43 @@ const OUTLINE_BATCH = 100;
 // and cities' layers the Worker handlers query per parcel, downloaded whole (extent 'all').
 // The state and federal layers come from pipeline/store/sources.mjs.
 const GIS = 'https://gismo.spokanecounty.org/arcgis/rest/services';
+// layer: the index layer (pipeline/columns.mjs layerStatuses) a parcel's answer from this source
+// feeds, recorded as not ok when the source's download failed and a parcel's query to it was
+// answered as unavailable (pipeline/score-parcel.mjs markStoreUnavailable). null: nothing to mark
+// (parcel search falls back to the bulk outline from the same layer).
 const county = (id, url, variants = [{}], extra = {}) => ({ id, url, variants, extent: 'all', ttlDays: WEEKLY, ...extra });
+const feeds = (layer, sources) => sources.map(s => ({ ...s, layer }));
 export const BULK_SOURCES = Object.freeze([
   // /api/parcel-search and the outline batches: by PID_NUM, full geometry, outSR 4326.
-  county('spokane-parcels', SPOKANE_PARCEL_LAYER, [{}], { keyFields: ['PID_NUM'], fields: SPOKANE_PARCEL_FIELDS.split(',') }),
+  county('spokane-parcels', SPOKANE_PARCEL_LAYER, [{}], { keyFields: ['PID_NUM'], fields: SPOKANE_PARCEL_FIELDS.split(','), layer: null }),
   // /api/zoning-permits: jurisdiction, zoning, comprehensive plan, UGA, permits, overlays.
+  ...feeds('zoning', [
   county('spokane-jurisdictions', SPOKANE_JURISDICTIONS, [DETAIL]),
   county('spokane-zoning', `${GIS}/SCOUT/ZoningLookup/MapServer/3`, [DETAIL]),
   county('spokane-uga', `${GIS}/SCOUT/ZoningLookup/MapServer/2`),
   county('spokane-comp-plan', `${GIS}/SCOUT/ZoningLookup/MapServer/4`),
   county('spokane-permits', `${GIS}/BPPublic/BPPublic/MapServer/5`),
-  ...SPOKANE_OVERLAY_LAYERS.map(l => county(`spokane-overlay-${l.label}`, l.url, [DETAIL])),
+  ...SPOKANE_OVERLAY_LAYERS.map(l => county(`spokane-overlay-${l.label}`, l.url, [DETAIL]))]),
   // /api/public-utilities
+  ...feeds('public_utilities', [
   county('spokane-water-districts', SPOKANE_WATER_DISTRICTS),
   county('spokane-city-water-mains', SPOKANE_CITY_WATER_MAINS, [PRECISION_6]),
   county('spokane-city-sewer-mains', SPOKANE_CITY_SEWER_MAINS, [PRECISION_6]),
   county('spokane-county-sewer-mains', SPOKANE_COUNTY_SEWER_MAINS, [PRECISION_6]),
   county('cheney-water-mains', 'https://services.arcgis.com/yP5WvH3YqutU0LDh/arcgis/rest/services/Cheney_WA_All_Utilities_2026/FeatureServer/52', [PRECISION_6]),
-  county('cheney-sewer-mains', 'https://services.arcgis.com/yP5WvH3YqutU0LDh/arcgis/rest/services/Cheney_WA_All_Utilities_2026/FeatureServer/36', [PRECISION_6]),
+  county('cheney-sewer-mains', 'https://services.arcgis.com/yP5WvH3YqutU0LDh/arcgis/rest/services/Cheney_WA_All_Utilities_2026/FeatureServer/36', [PRECISION_6])]),
   // /api/cost-context (road access, 330 ft around the homesite point)
+  ...feeds('road', [
   county('spokane-road-centerlines', `${GIS}/OpenData/Transportation/MapServer/0`, [PRECISION_6]),
-  county('spokane-road-segments', `${GIS}/OpenData/Transportation/MapServer/1`, [PRECISION_6]),
+  county('spokane-road-segments', `${GIS}/OpenData/Transportation/MapServer/1`, [PRECISION_6])]),
   // City zoning (parcels inside a city; src/counties/spokane-cities.js CITIES)
+  ...feeds('zoning', [
   county('spokane-city-zoning', 'https://services.arcgis.com/3PDwyTturHqnGCu0/arcgis/rest/services/Zoning/FeatureServer/5', [DETAIL]),
   county('spokane-valley-zoning', 'https://arcgis.spokanevalley.org/arcgis/rest/services/ViewerV3/LandUse/MapServer/1', [DETAIL]),
   county('cheney-zoning', 'https://services.arcgis.com/yP5WvH3YqutU0LDh/arcgis/rest/services/Cheney__WA___Zoning_Map___2025_WFL1/FeatureServer/4', [DETAIL]),
   county('cheney-pud-overlay', 'https://services.arcgis.com/yP5WvH3YqutU0LDh/arcgis/rest/services/Cheney__WA___Zoning_Map___2025_WFL1/FeatureServer/3', [DETAIL]),
   county('airway-heights-zoning', 'https://services6.arcgis.com/yrsL3gWPR8ZySnTr/arcgis/rest/services/Current_Zoning_Districts/FeatureServer/0', [DETAIL]),
-  county('liberty-lake-zoning', 'https://services.arcgis.com/sAiTgWHcD4FbRdCu/arcgis/rest/services/Liberty_Lake_Zoning/FeatureServer/0', [DETAIL])
+  county('liberty-lake-zoning', 'https://services.arcgis.com/sAiTgWHcD4FbRdCu/arcgis/rest/services/Liberty_Lake_Zoning/FeatureServer/0', [DETAIL])])
 ]);
 
 // ---- Exclusion codes (docs/explore-index.md section 1). WA DOR land use codes, WAC 458-53-030(5).

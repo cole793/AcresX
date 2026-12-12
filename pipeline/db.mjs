@@ -109,6 +109,10 @@ function wrap(db) {
     finishRun({ runId, status, finishedAt, pulled, included, scored, partial, removed, excluded, layerFailures, notes }) {
       finishRun.run(status, finishedAt, pulled ?? null, included ?? null, scored ?? null, partial ?? null, removed ?? null, JSON.stringify(excluded || {}), JSON.stringify(layerFailures || {}), notes ?? null, runId);
     },
+    // The latest other run of the county that refreshed the local data store (any status), for
+    // the repeat-failure note (pipeline/build-index.mjs storeFailureNotes).
+    previousStoreRun: (county, runId) => db.prepare(`SELECT run_id, notes FROM index_runs WHERE county_key = ? AND run_id != ? AND mode != 'rescore'
+      AND rules_json LIKE '%"data_store":"local"%' ORDER BY started_at DESC LIMIT 1`).get(county, runId) || null,
     lastRun: county => db.prepare("SELECT * FROM index_runs WHERE county_key = ? AND status IN ('succeeded','partial') ORDER BY started_at DESC LIMIT 1").get(county) || null,
     activeIds: county => db.prepare("SELECT parcel_id FROM parcels WHERE county_key = ? AND index_status = 'active'").all(county).map(r => r.parcel_id),
     markRemoved(county, ids, now) {

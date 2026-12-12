@@ -99,3 +99,25 @@ export async function failedParcel(cand, error, { county, state, labels = {}, no
   const row = { ...(await baseRow({ county, state, cand, parcel, now, runId })), score: null, score_band: null, score_rating: 'Not scored', score_factors_measured: 0, score_provisional: 1, score_why: null, score_factors_json: null, score_version: String(C.SCORE_RULES_VERSION), layers_missing: layersMissing(layers) };
   return { row, layers, shape: simplifiedShape(parcel.geometry), inputs: null };
 }
+
+// A parcel whose query to a failed county-host store layer was answered as unavailable
+// (pipeline/store/interceptor.mjs STORE_UNAVAILABLE; counter.storeUnavailable: { source id:
+// { layer, n } }): each layer those sources feed is recorded as 'unavailable' even when the
+// handler carried on without the source (public utilities answers from its other sources), so
+// layers_missing names it and the next run redoes the parcel (plan 'layer_retry'). The score is
+// not changed: it already left the source out, as the report would with that layer down.
+export function markStoreUnavailable(out, storeUnavailable) {
+  const entries = Object.entries(storeUnavailable || {}).filter(([, v]) => v?.layer && out?.layers?.[v.layer]);
+  if (!entries.length) return [];
+  const marked = new Set();
+  for (const [id, { layer }] of entries) {
+    const l = out.layers[layer];
+    if (l.status !== 'unavailable' && l.status !== 'timeout') out.layers[layer] = { ...l, status: 'unavailable' };
+    const note = `${id}: not in the local data store this run`;
+    const error = out.layers[layer].error;
+    if (!String(error || '').includes(note)) out.layers[layer].error = (error ? `${note}; ${error}` : note).slice(0, 160);
+    marked.add(layer);
+  }
+  out.row.layers_missing = layersMissing(out.layers);
+  return [...marked];
+}

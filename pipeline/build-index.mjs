@@ -51,12 +51,12 @@ import { openIndexDb } from './db.mjs';
 import { rulesFor, rulesKey, inputsKey, gitSha } from './rules.mjs';
 import { preExclusion, needsOutline, smallWithoutOutline, decide } from './inclusion.mjs';
 import { parcelSamples } from './overlay.mjs';
-import { scoreParcel, failedParcel, sourceHash, headlineAcres } from './score-parcel.mjs';
+import { scoreParcel, failedParcel, sourceHash, headlineAcres, markStoreUnavailable } from './score-parcel.mjs';
 import { scoreOf, scoreColumns, rehydrateInputs } from './columns.mjs';
 import { loadScoreCore } from './browser-scripts.mjs';
-import { INCLUDE_MIN_ACRES, MIN_VACANT_ACRES, DEFAULT_CONCURRENCY, MAX_AGE_DAYS, PAUSED_HOSTS, STORE_DIR, STOP_RUN_HOSTS, NEVER_FETCH_HOSTS } from './config.mjs';
+import { INCLUDE_MIN_ACRES, MIN_VACANT_ACRES, DEFAULT_CONCURRENCY, MAX_AGE_DAYS, PAUSED_HOSTS, STORE_DIR, STOP_RUN_HOSTS, NEVER_FETCH_HOSTS, NO_LIVE_FALLBACK_HOSTS } from './config.mjs';
 import { join } from 'node:path';
-import { openStore } from './store/store.mjs';
+import { openStore, normalizeUrl } from './store/store.mjs';
 import { storeFetch, newStoreStats } from './store/interceptor.mjs';
 import { refreshStore } from './store/bulk.mjs';
 import { sourcesFor } from './store/sources.mjs';
@@ -141,9 +141,11 @@ export async function runIndex(options) {
   const ownsStore = options.store && !options.live && typeof options.store !== 'object';
   const store = options.store && !options.live ? (ownsStore ? openStore(join(options.store, `${options.county}.sqlite`)) : options.store) : null;
   const storeStats = newStoreStats();
+  // Failed county-host store layers (filled after the store refresh): no per-parcel live queries.
+  const noLive = new Map();
   const runtime = installRuntime({
     fetchImpl: options.fetchImpl || globalThis.fetch, cache: options.cache !== false, pausedHosts: options.pausedHosts || [],
-    intercept: store ? live => storeFetch(store, live, { stats: storeStats }) : undefined,
+    intercept: store ? live => storeFetch(store, live, { stats: storeStats, noLive }) : undefined,
     ...(options.hostIntervals ? { intervals: options.hostIntervals } : {}),
     ...(options.hostBudgets ? { budgets: options.hostBudgets } : {}),
     ...(options.skipHosts ? { skipHosts: options.skipHosts } : {}),
@@ -214,7 +216,7 @@ export async function runIndex(options) {
       const sum = k => layers.reduce((a, l) => a + (l[k] || 0), 0);
       stats.store = { ms: Date.now() - tStore, downloaded: layers.filter(l => l.action === 'downloaded').length, fresh: layers.filter(l => l.action === 'fresh').length, failed: layers.filter(l => l.action === 'failed').map(l => `${l.id}: ${l.error}`), paused: layers.filter(l => l.action === 'paused').map(l => l.id), bytes: sum('bytes'), requests: sum('requests'), layers };
       log(`data store: ${stats.store.downloaded} downloaded, ${stats.store.fresh} fresh, ${stats.store.failed.length} failed, ${stats.store.paused.length} paused (${Math.round(stats.store.ms / 1000)} s, ${(stats.store.bytes / 1e6).toFixed(1)} MB)`);
-      if (stats.store.failed.length) notes.push(`data store: ${stats.store.failed.length} layers failed to download (their queries go live)`);
+      for (const line of storeFailureNotes(layers, { noLive, noLiveHosts: options.noLiveHosts || NO_LIVE_FALLBACK_HOSTS, previous: db.previousStoreRun?.(options.county, runId) })) { notes.push(line); log(line); }
       checkHostStop();
     }
     // (1) Attributes.
@@ -324,6 +326,8 @@ export async function runIndex(options) {
           log(`${cand.pid} ${cand.reason} not written: ${Object.entries(counter.budgetRefusedByHost).map(([h, n]) => `${n} requests to ${h}`).join(', ')} refused for budget (${ms} ms)`);
           continue;
         }
+        const unavailable = markStoreUnavailable(out, counter.storeUnavailable);
+        if (unavailable.length) bump(stats, 'storeUnavailableParcels');
         db.writeParcel({ row: out.row, layers: out.layers, shape: out.shape, inputs: out.inputs, inputsVersion, now: clock(), runId });
         stats.scored++;
         if (out.row.layers_missing) stats.partial++;
@@ -340,6 +344,7 @@ export async function runIndex(options) {
     if (stopReason) { status = 'stopped'; notes.push(`stopped: ${stopReason}`); }
     else if (Number.isFinite(options.limit) || options.ids?.length || options.shard) { status = 'partial'; notes.push(Number.isFinite(options.limit) ? `limit ${options.limit}` : options.ids?.length ? 'id list' : `shard ${shardLabel}`); }
     if (stats.failed) notes.push(`${stats.failed} parcels hit a pipeline error`);
+    if (stats.storeUnavailableParcels) notes.push(`${stats.storeUnavailableParcels} parcels written with a layer missing: ${storeStats.unavailable} queries to failed county-host store layers answered as unavailable, not sent live`);
     if (stats.deferred) notes.push(`${stats.deferred} parcels not written (a request they needed was refused for budget; the next run scores them)`);
 
     // Removal marking: only a complete, unsharded full pull, and never after a short pull.
@@ -368,6 +373,38 @@ export async function runIndex(options) {
     finish();
   }
   return result;
+}
+
+// The run notes for the store layers that failed to download, and the noLive entries for the
+// interceptor. A failed layer on a noLiveHosts host (the county servers) gets no per-parcel live
+// queries this run: they are answered as unavailable and the parcels are redone next run. Any
+// other failed layer's queries go live, as before. A layer that also failed in the previous run
+// that refreshed the store (index_runs notes) is called out as a repeat failure.
+//   layers: refreshStore results; previous: { run_id, notes } or null.
+export function storeFailureNotes(layers, { noLive = new Map(), noLiveHosts = NO_LIVE_FALLBACK_HOSTS, previous = null } = {}) {
+  const failed = layers.filter(l => l.action === 'failed');
+  if (!failed.length) return [];
+  const hosts = new Set(noLiveHosts.map(h => String(h).toLowerCase()));
+  const hostOf = l => String(l.host || (l.url ? new URL(l.url).host : '')).toLowerCase();
+  const county = failed.filter(l => hosts.has(hostOf(l)));
+  const other = failed.filter(l => !hosts.has(hostOf(l)));
+  for (const l of county) if (l.url) noLive.set(normalizeUrl(l.url), { id: l.id, layer: l.layer ?? null });
+  const ids = list => [...new Set(list.map(l => l.id))].join(', ');
+  const notes = [`data store: ${failed.length} layers failed to download: ${ids(failed)}`];
+  if (county.length) notes.push(`data store: county-host layers not asked live this run (parcel queries answered as unavailable, the parcels redone next run): ${ids(county)}`);
+  if (other.length) notes.push(`data store: their queries go live: ${ids(other)}`);
+  // Repeat: listed in the previous store run's notes, or (runs recorded before this note had ids)
+  // the store's own record of that layer's last download attempt (store.markFailed).
+  const before = new Set(previousStoreFailures(previous?.notes));
+  const repeated = [...new Set(failed.filter(l => before.has(l.id) || l.previousError).map(l => l.id))];
+  if (repeated.length) notes.push(`data store: REPEAT FAILURE, failed to download on 2 consecutive runs${previous?.run_id ? ` (previous run ${previous.run_id})` : ''}: ${repeated.join(', ')}`);
+  return notes;
+}
+
+// The layer ids a run's notes list as failed to download (storeFailureNotes' first note).
+export function previousStoreFailures(notes) {
+  const m = String(notes || '').match(/data store: \d+ layers failed to download: ([a-z0-9-]+(?:, [a-z0-9-]+)*)/);
+  return m ? m[1].split(', ') : [];
 }
 
 // The runs in progress, each as its finish(crash) function (handleFatal calls them).
