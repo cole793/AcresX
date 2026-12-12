@@ -85,6 +85,8 @@ export const LOCAL_GOVERNMENT_HOSTS = Object.freeze([
   'gismo.spokanecounty.org', 'cp.spokanecounty.org', 'arcgis.spokanevalley.org',
   'map.kcgov.us', 'gis.cdaid.org', 'gis.postfalls.gov'
 ]);
+// Hosts whose failed store layers get no per-parcel live fallback (BULK_LAYER_RETRIES above).
+export const NO_LIVE_FALLBACK_HOSTS = LOCAL_GOVERNMENT_HOSTS;
 // Hosts the command lines send nothing to until this list changes (--allow-paused overrides it for
 // one run). Empty since 2026-12-04: gismo.spokanecounty.org served Cloudflare challenges to the job
 // and the production Worker from about 2026-12-01 and was paused; it answered again on
@@ -103,7 +105,15 @@ export const BULK_CONCURRENCY_PER_HOST = 2;
 export const PAGE_DELAY_MS = 300;
 // A store layer whose download fails (after queryJson's own page retries) is downloaded again
 // after BULK_LAYER_RETRY_BACKOFF_MS[i], at most BULK_LAYER_RETRIES more times, inside the host
-// budget. Still failing: the layer is marked failed for the run and its queries go live.
+// budget. Still failing: the layer is marked failed for the run. A failed layer on a county host
+// (NO_LIVE_FALLBACK_HOSTS) is then answered as unavailable for every parcel's query to it, never
+// asked live per parcel: run 48948121380 lost spokane-water-districts (its ids query answered
+// "Unable to complete operation." on every try) and the live fallback, one gismo request per
+// parcel, used up the whole 1,500 gismo budget in 1,153 parcels. Those parcels are written with
+// that layer missing and redone by the next run (plan 'layer_retry'). A failed layer elsewhere
+// (federal and shared hosts) still has its queries go live.
+// Worst case per run for a failed gismo layer: (1 description + 1 ids query x (1 + PAGE_RETRIES))
+// x (1 + BULK_LAYER_RETRIES) = 15 requests.
 export const BULK_LAYER_RETRIES = 2;
 export const BULK_LAYER_RETRY_BACKOFF_MS = [15000, 60000];
 // The job's live fetch (pipeline/runtime.mjs politeFetch) reads every answer into memory before

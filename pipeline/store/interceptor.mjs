@@ -9,7 +9,7 @@
 import { requestScope } from '../runtime.mjs';
 import { compileWhere, parseWhere, WhereUnsupported } from './where.mjs';
 import { parseQueryGeometry, GeometryUnsupported, bboxOf, bboxContains, expandBbox, intersects, distanceMetres, roundEsri, UNIT_METRES } from './geometry.mjs';
-import { canonicalVariant } from './store.mjs';
+import { canonicalVariant, normalizeUrl } from './store.mjs';
 import { TILE_SOURCES } from './sources.mjs';
 
 export class Fallthrough extends Error { constructor(reason) { super(reason); this.reason = reason; } }
@@ -175,12 +175,30 @@ export function answerQuery(store, layers, params, { now = Date.now() } = {}) {
 
 const jsonResponse = body => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 
-// stats: { local, localByLayer, fallthrough, fallthroughByReason, tileHits, tileMisses } for the run;
-// per-parcel counters (requestScope) get local / localByHost / fallthrough / fallthroughReasons.
-export function newStoreStats() { return { local: 0, localByLayer: {}, fallthrough: 0, fallthroughByReason: {}, fallthroughByLayer: {}, tileHits: 0, tileMisses: 0 }; }
+// A store layer on a county host whose download failed this run (run 48948121380: the gismo
+// water-district layer's ids query answered "Unable to complete operation.", and its per-parcel
+// live fallback used up the whole gismo budget in 1,153 parcels). A parcel's query to it that the
+// store cannot answer is not sent live: it is answered with this ArcGIS error, which the handlers'
+// client (src/shared/upstream.js) does not retry (a 4xx code), so that one source fails and its
+// layer is recorded as not ok (pipeline/score-parcel.mjs markStoreUnavailable); the next run
+// retries the parcel (layers_missing -> plan 'layer_retry') once the download works.
+export const STORE_UNAVAILABLE = 'not in the local data store this run (its download failed); not asked live';
+export const STORE_UNAVAILABLE_CODE = 400;
+const unavailableResponse = id => new Response(JSON.stringify({ error: { code: STORE_UNAVAILABLE_CODE, message: `${id}: ${STORE_UNAVAILABLE}`, details: [] } }), {
+  status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'X-AcresX-Store': 'unavailable' }
+});
+
+// stats: { local, localByLayer, fallthrough, fallthroughByReason, tileHits, tileMisses, unavailable,
+// unavailableByLayer } for the run; per-parcel counters (requestScope) get local / localByHost /
+// fallthrough / fallthroughReasons / storeUnavailable ({ source id: { layer, n } }).
+export function newStoreStats() { return { local: 0, localByLayer: {}, fallthrough: 0, fallthroughByReason: {}, fallthroughByLayer: {}, tileHits: 0, tileMisses: 0, unavailable: 0, unavailableByLayer: {} }; }
 
 // storeFetch(store, liveFetch): a fetch that answers from the store and sends the rest to liveFetch.
-export function storeFetch(store, liveFetch, { stats = newStoreStats(), now = () => Date.now(), tileSources = TILE_SOURCES } = {}) {
+// noLive: a Map (filled after the store refresh) of layer URL -> { id, layer } for the failed
+// county-host layers: a parcel's query (inside a requestScope) to one of them that the store
+// cannot answer gets the STORE_UNAVAILABLE error instead of going live. Requests outside a parcel
+// (the parcel list, outline batches, the city-limits overlay) still go live as before.
+export function storeFetch(store, liveFetch, { stats = newStoreStats(), now = () => Date.now(), tileSources = TILE_SOURCES, noLive = new Map() } = {}) {
   const bump = (o, k) => { o[k] = (o[k] || 0) + 1; };
   const local = (host, layerKey) => {
     stats.local++; bump(stats.localByLayer, layerKey);
@@ -191,6 +209,17 @@ export function storeFetch(store, liveFetch, { stats = newStoreStats(), now = ()
     stats.fallthrough++; bump(stats.fallthroughByReason, reason.split(':')[0]); bump(stats.fallthroughByLayer, layerUrl);
     const c = requestScope.getStore();
     if (c) { c.fallthrough = (c.fallthrough || 0) + 1; c.fallthroughReasons ||= {}; bump(c.fallthroughReasons, reason.split(':')[0]); }
+  };
+  // The unavailable answer for a parcel's query to a failed county-host layer, or null (go live).
+  const blocked = layerUrl => {
+    const entry = noLive.get(normalizeUrl(layerUrl));
+    const c = requestScope.getStore();
+    if (!entry || !c) return null;
+    stats.unavailable++; bump(stats.unavailableByLayer, entry.id);
+    c.storeUnavailable ||= {};
+    c.storeUnavailable[entry.id] ||= { layer: entry.layer ?? null, n: 0 };
+    c.storeUnavailable[entry.id].n++;
+    return unavailableResponse(entry.id);
   };
   const fetch = async function (input, init = {}) {
     let req;
@@ -216,18 +245,25 @@ export function storeFetch(store, liveFetch, { stats = newStoreStats(), now = ()
     if (!/\/query$/i.test(req.url)) return liveFetch(input, init);
     const layerUrl = req.url.replace(/\/query$/i, '');
     const layers = store.layersFor(layerUrl);
-    if (!layers.length) return liveFetch(input, init);
-    if (req.opaqueBody) { fellThrough(layerUrl, 'opaque_body'); return liveFetch(input, init); }
+    // Not answered here: a failed county-host layer is answered as unavailable (not counted as a
+    // fallthrough, nothing is sent); anything else goes live with its reason counted.
+    const goLive = reason => {
+      const unavailable = blocked(layerUrl);
+      if (unavailable) return unavailable;
+      if (reason) fellThrough(layerUrl, reason);
+      return liveFetch(input, init);
+    };
+    if (!layers.length) return goLive(null);
+    if (req.opaqueBody) return goLive('opaque_body');
     try {
       const body = answerQuery(store, layers, req.params, { now: now() });
       local(req.host, layerUrl);
       return jsonResponse(body);
     } catch (error) {
-      if (!(error instanceof Fallthrough)) { fellThrough(layerUrl, `error: ${error?.message}`); return liveFetch(input, init); }
-      fellThrough(layerUrl, error.reason);
-      return liveFetch(input, init);
+      return goLive(error instanceof Fallthrough ? error.reason : `error: ${error?.message}`);
     }
   };
   fetch.stats = stats;
+  fetch.noLive = noLive;
   return fetch;
 }

@@ -422,6 +422,19 @@ Why the five stay live:
   lacks, a query reaching past the stored extent, a where-only query on an extent copy, a stale
   or failed copy, and **more matches than the record limit** (the server would cut the list in
   its own order).
+- **Failed county layers get no live fallback** (since run 48948121380, 2026-12-12). A layer whose
+  download still fails after the retries (queryJson's own, then the whole layer again after
+  15 s and 60 s) is not in the store for the run. On a county or city host (`LOCAL_GOVERNMENT_HOSTS`,
+  `NO_LIVE_FALLBACK_HOSTS` in `pipeline/config.mjs`) a parcel's query to it is answered with a
+  non-retried ArcGIS error ("not in the local data store this run") instead of going live. The
+  layer that source feeds (`layer` on the county's store sources: zoning, public_utilities, road)
+  is recorded `unavailable` for that parcel, so the parcel is written with it missing and the next
+  run redoes it (`layer_retry`). In run 48948121380 the gismo water-district layer
+  (SCOUT/DistrictLookup/6) failed its `returnIdsOnly` query on every try, and its live fallback
+  used up the 1,500 gismo budget in 1,153 parcels. Failed layers on federal and shared hosts still
+  go live. Requests outside a parcel (the parcel list, outline batches, overlays) are not affected.
+  The run notes list the failed layers; a layer that also failed in the previous store run is
+  flagged `REPEAT FAILURE`.
 - **Known limits**: the spatial test runs on the stored copy, which for the DETAIL variant is
   generalised to about 1 m. The server tests full geometry, so features within about 1 m of the
   parcel can differ. Distance is planar in a local frame per measured point, not each server's
