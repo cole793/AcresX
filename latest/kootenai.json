@@ -2,8 +2,8 @@
   "county": "Kootenai",
   "state": "ID",
   "baseUrl": "https://acresx.cole-groshens.workers.dev",
-  "startedAt": "2026-12-11T06:39:38.356Z",
-  "finishedAt": "2026-12-11T06:48:14.826Z",
+  "startedAt": "2026-12-12T06:36:29.056Z",
+  "finishedAt": "2026-12-12T06:42:14.925Z",
   "results": [
     {
       "parcelId": "0L8210010030",
@@ -13,7 +13,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 802,
+          "ms": 899,
           "status": "ok",
           "detail": "parcel 0L8210010030, 4.79 ac",
           "values": {
@@ -27,7 +27,7 @@
         "wells": {
           "route": "/api/well-search",
           "httpStatus": 502,
-          "ms": 20326,
+          "ms": 20341,
           "status": "error",
           "detail": "HTTP 502: Idaho well service timed out after 8s",
           "values": {}
@@ -35,7 +35,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 272,
+          "ms": 373,
           "status": "ok",
           "detail": "KOOTENAI ELECTRIC COOPERATIVE; AVISTA CORP",
           "values": {
@@ -48,7 +48,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 2272,
+          "ms": 1014,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -66,7 +66,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 155,
+          "ms": 252,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -78,7 +78,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 8683,
+          "ms": 451,
           "status": "ok",
           "detail": "RURAL (Kootenai County) · overlays: none mapped",
           "values": {
@@ -98,7 +98,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 1849,
+          "ms": 3135,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -118,7 +118,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 768,
+          "ms": 6019,
           "status": "ok",
           "detail": "favorable (Kootenai gravelly silt loam, 0 to 7 percent slopes)",
           "values": {
@@ -134,7 +134,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 768,
+          "ms": 6019,
           "status": "ok",
           "detail": "avg grade 0.6%, max 1.4%",
           "values": {
@@ -147,7 +147,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 28,
+          "ms": 18,
           "status": "unavailable",
           "detail": "Existing-well matching is not configured for this county yet.",
           "values": {
@@ -157,7 +157,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 462,
+          "ms": 448,
           "status": "ok",
           "detail": "assessed $372,460, class 515 Rural residential sub, no tax amount",
           "values": {
@@ -176,7 +176,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 282,
+          "ms": 200,
           "status": "ok",
           "detail": "estimated 2026 tax $310.77",
           "values": {
@@ -189,7 +189,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 786,
+          "ms": 1314,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -201,7 +201,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 744,
+          "ms": 1549,
           "status": "ok",
           "detail": "KOOTENAI ELECTRIC COOPERATIVE",
           "values": {
@@ -226,13 +226,13 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 327,
+          "ms": 6060,
           "status": "ok",
-          "detail": "16 cells, avg 0.8%",
+          "detail": "16 cells, avg 0.6%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 0.8,
-            "maxSlopePct": 1.9,
+            "avgSlopePct": 0.6,
+            "maxSlopePct": 1,
             "partial": false
           }
         }
@@ -247,7 +247,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 543,
+          "ms": 443,
           "status": "ok",
           "detail": "parcel 015270010070, 10.01 ac",
           "values": {
@@ -260,16 +260,21 @@
         },
         "wells": {
           "route": "/api/well-search",
-          "httpStatus": 502,
-          "ms": 20325,
-          "status": "error",
-          "detail": "HTTP 502: Idaho well service timed out after 8s",
-          "values": {}
+          "httpStatus": 200,
+          "ms": 657,
+          "status": "ok",
+          "detail": "40 well record(s), 5 of nearest 5 report depth",
+          "values": {
+            "wellCount": 40,
+            "nearestDepthsCount": 5,
+            "nearestMi": 0.07,
+            "medianDepthFt": 360
+          }
         },
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 313,
+          "ms": 495,
           "status": "ok",
           "detail": "KOOTENAI ELECTRIC COOPERATIVE; AVISTA CORP",
           "values": {
@@ -282,7 +287,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 159,
+          "ms": 641,
           "status": "ok",
           "detail": "zones D (via FEMA NFHL)",
           "values": {
@@ -300,7 +305,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 281,
+          "ms": 800,
           "status": "ok",
           "detail": "1 NWI feature(s)",
           "values": {
@@ -312,7 +317,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 445,
+          "ms": 435,
           "status": "ok",
           "detail": "RURAL (Kootenai County) · overlays: none mapped",
           "values": {
@@ -332,7 +337,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 1540,
+          "ms": 3249,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -352,23 +357,23 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6015,
+          "ms": 6027,
           "status": "ok",
-          "detail": "limited (Santa ashy silt loam, 15 to 35 percent slopes) [backup: Esri SSURGO copy; USDA Soil Data Access unavailable]",
+          "detail": "limited (Santa ashy silt loam, 15 to 35 percent slopes)",
           "values": {
             "feasibility": "limited",
             "mapUnit": "Santa ashy silt loam, 15 to 35 percent slopes",
             "hydrologicGroup": "C/D",
             "drainage": "Moderately well drained",
             "soilSlopePct": 16,
-            "source": "USDA SSURGO via Esri Living Atlas (backup; USDA Soil Data Access unavailable)",
-            "backup": true
+            "source": "USDA NRCS Soil Data Access",
+            "backup": false
           }
         },
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6015,
+          "ms": 6027,
           "status": "ok",
           "detail": "avg grade 25.5%, max 61.8%",
           "values": {
@@ -381,7 +386,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 24,
+          "ms": 48,
           "status": "unavailable",
           "detail": "Existing-well matching is not configured for this county yet.",
           "values": {
@@ -391,7 +396,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 565,
+          "ms": 611,
           "status": "ok",
           "detail": "assessed $217,018, class 537 Imp res rural sub, no tax amount",
           "values": {
@@ -410,7 +415,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 244,
+          "ms": 233,
           "status": "ok",
           "detail": "estimated 2026 tax $712.58",
           "values": {
@@ -423,7 +428,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 773,
+          "ms": 1338,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -435,7 +440,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1518,
+          "ms": 962,
           "status": "ok",
           "detail": "KOOTENAI ELECTRIC COOPERATIVE",
           "values": {
@@ -448,7 +453,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 28,
+          "ms": 14,
           "status": "ok",
           "detail": "R: Rural Lands (7 uses)",
           "values": {
@@ -460,13 +465,13 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6031,
+          "ms": 3827,
           "status": "ok",
-          "detail": "16 cells, avg 21.3%",
+          "detail": "16 cells, avg 22.9%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 21.3,
-            "maxSlopePct": 31.1,
+            "avgSlopePct": 22.9,
+            "maxSlopePct": 37.5,
             "partial": false
           }
         }
@@ -481,7 +486,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 236,
+          "ms": 227,
           "status": "ok",
           "detail": "parcel C72150030040, 0.27 ac",
           "values": {
@@ -494,16 +499,21 @@
         },
         "wells": {
           "route": "/api/well-search",
-          "httpStatus": 502,
-          "ms": 20335,
-          "status": "error",
-          "detail": "HTTP 502: Idaho well service timed out after 8s",
-          "values": {}
+          "httpStatus": 200,
+          "ms": 501,
+          "status": "ok",
+          "detail": "53 well record(s), 5 of nearest 5 report depth",
+          "values": {
+            "wellCount": 53,
+            "nearestDepthsCount": 5,
+            "nearestMi": 0.74,
+            "medianDepthFt": 330
+          }
         },
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 279,
+          "ms": 394,
           "status": "ok",
           "detail": "KOOTENAI ELECTRIC COOPERATIVE; AVISTA CORP",
           "values": {
@@ -516,7 +526,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 1115,
+          "ms": 940,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -534,7 +544,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 71,
+          "ms": 84,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -546,7 +556,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 764,
+          "ms": 2216,
           "status": "ok",
           "detail": "R-12 (City of Coeur d'Alene) · overlays: none mapped",
           "values": {
@@ -566,7 +576,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 3766,
+          "ms": 249,
           "status": "ok",
           "detail": "water served (City of Coeur d'Alene (CDA Water)) 13 m; sewer served (City of Coeur d'Alene) 7 m",
           "values": {
@@ -591,23 +601,23 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6017,
+          "ms": 6029,
           "status": "ok",
-          "detail": "favorable (McGuire-Marble association, 0 to 7 percent slopes) [backup: Esri SSURGO copy; USDA Soil Data Access unavailable]",
+          "detail": "favorable (McGuire-Marble association, 0 to 7 percent slopes)",
           "values": {
             "feasibility": "favorable",
             "mapUnit": "McGuire-Marble association, 0 to 7 percent slopes",
             "hydrologicGroup": "A",
             "drainage": "Somewhat excessively drained",
             "soilSlopePct": 4,
-            "source": "USDA SSURGO via Esri Living Atlas (backup; USDA Soil Data Access unavailable)",
-            "backup": true
+            "source": "USDA NRCS Soil Data Access",
+            "backup": false
           }
         },
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6017,
+          "ms": 6029,
           "status": "ok",
           "detail": "avg grade 2.1%, max 3.7%",
           "values": {
@@ -620,7 +630,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 38,
+          "ms": 18,
           "status": "unavailable",
           "detail": "Existing-well matching is not configured for this county yet.",
           "values": {
@@ -630,7 +640,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 403,
+          "ms": 302,
           "status": "ok",
           "detail": "assessed $496,440, class 541 Imp res lot/tract in city, no tax amount",
           "values": {
@@ -649,7 +659,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 275,
+          "ms": 271,
           "status": "ok",
           "detail": "estimated 2026 tax $2,025.31",
           "values": {
@@ -662,7 +672,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 686,
+          "ms": 719,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -674,7 +684,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 706,
+          "ms": 1561,
           "status": "ok",
           "detail": "KOOTENAI ELECTRIC COOPERATIVE",
           "values": {
@@ -687,7 +697,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 35,
+          "ms": 14,
           "status": "unavailable",
           "detail": "zone_not_mapped",
           "values": {
@@ -697,7 +707,7 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6016,
+          "ms": 6040,
           "status": "ok",
           "detail": "16 cells, avg 2%",
           "values": {
@@ -718,7 +728,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 424,
+          "ms": 178,
           "status": "ok",
           "detail": "parcel 47N02W035500, 51.64 ac",
           "values": {
@@ -731,16 +741,21 @@
         },
         "wells": {
           "route": "/api/well-search",
-          "httpStatus": 502,
-          "ms": 20311,
-          "status": "error",
-          "detail": "HTTP 502: Idaho well service timed out after 8s",
-          "values": {}
+          "httpStatus": 200,
+          "ms": 884,
+          "status": "ok",
+          "detail": "40 well record(s), 5 of nearest 5 report depth",
+          "values": {
+            "wellCount": 40,
+            "nearestDepthsCount": 5,
+            "nearestMi": 0.06,
+            "medianDepthFt": 262
+          }
         },
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 232,
+          "ms": 403,
           "status": "ok",
           "detail": "KOOTENAI ELECTRIC COOPERATIVE; AVISTA CORP",
           "values": {
@@ -753,7 +768,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 154,
+          "ms": 848,
           "status": "ok",
           "detail": "high-risk zone (A, X, AE) (via FEMA NFHL)",
           "values": {
@@ -773,7 +788,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 368,
+          "ms": 1038,
           "status": "ok",
           "detail": "16 NWI feature(s)",
           "values": {
@@ -785,7 +800,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 652,
+          "ms": 407,
           "status": "ok",
           "detail": "AGRICULTURE (Kootenai County) · overlays: none mapped",
           "values": {
@@ -805,7 +820,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 533,
+          "ms": 382,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -825,7 +840,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 3337,
+          "ms": 6018,
           "status": "ok",
           "detail": "limited (Cougarbay silt loam)",
           "values": {
@@ -841,7 +856,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 3337,
+          "ms": 6018,
           "status": "ok",
           "detail": "avg grade 6.1%, max 51.1%",
           "values": {
@@ -864,7 +879,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 886,
+          "ms": 609,
           "status": "ok",
           "detail": "assessed $449,687, class 534 Imp res rural tract, no tax amount",
           "values": {
@@ -883,7 +898,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 263,
+          "ms": 258,
           "status": "ok",
           "detail": "estimated 2026 tax $1,407.78",
           "values": {
@@ -896,7 +911,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 617,
+          "ms": 633,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -908,7 +923,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 597,
+          "ms": 631,
           "status": "ok",
           "detail": "KOOTENAI ELECTRIC COOPERATIVE",
           "values": {
@@ -921,7 +936,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 26,
+          "ms": 12,
           "status": "ok",
           "detail": "A: Resource Lands (7 uses)",
           "values": {
@@ -933,7 +948,7 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6017,
+          "ms": 6019,
           "status": "ok",
           "detail": "16 cells, avg 6.3%",
           "values": {
@@ -954,7 +969,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 260,
+          "ms": 676,
           "status": "ok",
           "detail": "parcel 48N03W312100, 65.33 ac",
           "values": {
@@ -967,16 +982,21 @@
         },
         "wells": {
           "route": "/api/well-search",
-          "httpStatus": 502,
-          "ms": 20309,
-          "status": "error",
-          "detail": "HTTP 502: Idaho well service timed out after 8s",
-          "values": {}
+          "httpStatus": 200,
+          "ms": 633,
+          "status": "ok",
+          "detail": "41 well record(s), 5 of nearest 5 report depth",
+          "values": {
+            "wellCount": 41,
+            "nearestDepthsCount": 5,
+            "nearestMi": 0.33,
+            "medianDepthFt": 280
+          }
         },
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 330,
+          "ms": 394,
           "status": "ok",
           "detail": "AVISTA CORP; KOOTENAI ELECTRIC COOPERATIVE",
           "values": {
@@ -989,7 +1009,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 167,
+          "ms": 587,
           "status": "ok",
           "detail": "high-risk zone (AE, X) (via FEMA NFHL)",
           "values": {
@@ -1008,7 +1028,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 272,
+          "ms": 992,
           "status": "ok",
           "detail": "7 NWI feature(s)",
           "values": {
@@ -1020,7 +1040,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 494,
+          "ms": 626,
           "status": "ok",
           "detail": "AGRICULTURE (Kootenai County) · overlays: none mapped",
           "values": {
@@ -1040,7 +1060,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 1917,
+          "ms": 434,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -1060,23 +1080,23 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6018,
+          "ms": 6089,
           "status": "ok",
-          "detail": "limited (Aeric Fluvaquents-Typic Fluvaquents-Typic Haplosaprist association, 0 to 1 percent slopes) [backup: Esri SSURGO copy; USDA Soil Data Access unavailable]",
+          "detail": "limited (Aeric Fluvaquents-Typic Fluvaquents-Typic Haplosaprist association, 0 to 1 percent slopes)",
           "values": {
             "feasibility": "limited",
             "mapUnit": "Aeric Fluvaquents-Typic Fluvaquents-Typic Haplosaprist association, 0 to 1 percent slopes",
             "hydrologicGroup": "B/D",
             "drainage": "Very poorly drained",
             "soilSlopePct": 0,
-            "source": "USDA SSURGO via Esri Living Atlas (backup; USDA Soil Data Access unavailable)",
-            "backup": true
+            "source": "USDA NRCS Soil Data Access",
+            "backup": false
           }
         },
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6018,
+          "ms": 6089,
           "status": "ok",
           "detail": "avg grade 14.3%, max 117%",
           "values": {
@@ -1089,7 +1109,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 11,
+          "ms": 15,
           "status": "unavailable",
           "detail": "Existing-well matching is not configured for this county yet.",
           "values": {
@@ -1099,7 +1119,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 589,
+          "ms": 679,
           "status": "ok",
           "detail": "assessed $677,433, class 534 Imp res rural tract, no tax amount",
           "values": {
@@ -1118,7 +1138,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 255,
+          "ms": 261,
           "status": "ok",
           "detail": "estimated 2026 tax $1,973.83",
           "values": {
@@ -1131,7 +1151,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 691,
+          "ms": 1279,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -1143,7 +1163,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1521,
+          "ms": 1586,
           "status": "ok",
           "detail": "AVISTA CORP, ~16 ft to mapped power",
           "values": {
@@ -1156,7 +1176,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 15,
+          "ms": 38,
           "status": "ok",
           "detail": "A: Resource Lands (7 uses)",
           "values": {
@@ -1168,7 +1188,7 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6018,
+          "ms": 6049,
           "status": "ok",
           "detail": "16 cells, avg 5.9%",
           "values": {
@@ -1189,7 +1209,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 532,
+          "ms": 242,
           "status": "ok",
           "detail": "parcel 0K245001002B, 1.62 ac",
           "values": {
@@ -1202,16 +1222,21 @@
         },
         "wells": {
           "route": "/api/well-search",
-          "httpStatus": 502,
-          "ms": 20313,
-          "status": "error",
-          "detail": "HTTP 502: Idaho well service timed out after 8s",
-          "values": {}
+          "httpStatus": 200,
+          "ms": 343,
+          "status": "ok",
+          "detail": "81 well record(s), 5 of nearest 5 report depth",
+          "values": {
+            "wellCount": 81,
+            "nearestDepthsCount": 5,
+            "nearestMi": 0.24,
+            "medianDepthFt": 540
+          }
         },
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 253,
+          "ms": 312,
           "status": "ok",
           "detail": "KOOTENAI ELECTRIC COOPERATIVE; AVISTA CORP",
           "values": {
@@ -1224,7 +1249,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 147,
+          "ms": 190,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -1242,7 +1267,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 168,
+          "ms": 100,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -1254,7 +1279,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 510,
+          "ms": 477,
           "status": "ok",
           "detail": "RESTRICTED RESIDENTIAL (Kootenai County) · overlays: none mapped",
           "values": {
@@ -1274,7 +1299,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 524,
+          "ms": 300,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -1294,7 +1319,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6013,
+          "ms": 14274,
           "status": "ok",
           "detail": "favorable (Kootenai gravelly silt loam, 0 to 7 percent slopes)",
           "values": {
@@ -1310,7 +1335,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6013,
+          "ms": 14274,
           "status": "ok",
           "detail": "avg grade 8.1%, max 15.5%",
           "values": {
@@ -1323,7 +1348,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 12,
+          "ms": 16,
           "status": "unavailable",
           "detail": "Existing-well matching is not configured for this county yet.",
           "values": {
@@ -1333,7 +1358,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 423,
+          "ms": 413,
           "status": "ok",
           "detail": "assessed $266,147, class 537 Imp res rural sub, no tax amount",
           "values": {
@@ -1352,7 +1377,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 286,
+          "ms": 212,
           "status": "ok",
           "detail": "estimated 2026 tax $888.25",
           "values": {
@@ -1365,7 +1390,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 638,
+          "ms": 1238,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -1377,7 +1402,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 602,
+          "ms": 1519,
           "status": "ok",
           "detail": "KOOTENAI ELECTRIC COOPERATIVE",
           "values": {
@@ -1390,7 +1415,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 27,
+          "ms": 15,
           "status": "unavailable",
           "detail": "zone_not_mapped",
           "values": {
@@ -1400,7 +1425,7 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6013,
+          "ms": 6017,
           "status": "ok",
           "detail": "16 cells, avg 8.3%",
           "values": {
@@ -1421,7 +1446,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 212,
+          "ms": 199,
           "status": "ok",
           "detail": "parcel 49N03W324950, 10 ac",
           "values": {
@@ -1434,16 +1459,21 @@
         },
         "wells": {
           "route": "/api/well-search",
-          "httpStatus": 502,
-          "ms": 20310,
-          "status": "error",
-          "detail": "HTTP 502: Idaho well service timed out after 8s",
-          "values": {}
+          "httpStatus": 200,
+          "ms": 417,
+          "status": "ok",
+          "detail": "105 well record(s), 5 of nearest 5 report depth",
+          "values": {
+            "wellCount": 105,
+            "nearestDepthsCount": 5,
+            "nearestMi": 0.09,
+            "medianDepthFt": 405
+          }
         },
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 210,
+          "ms": 297,
           "status": "ok",
           "detail": "AVISTA CORP; KOOTENAI ELECTRIC COOPERATIVE",
           "values": {
@@ -1456,7 +1486,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 94,
+          "ms": 179,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -1474,7 +1504,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 242,
+          "ms": 783,
           "status": "ok",
           "detail": "1 NWI feature(s)",
           "values": {
@@ -1486,7 +1516,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 664,
+          "ms": 400,
           "status": "ok",
           "detail": "RURAL (Kootenai County) · overlays: none mapped",
           "values": {
@@ -1506,7 +1536,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 366,
+          "ms": 283,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -1526,7 +1556,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6017,
+          "ms": 9794,
           "status": "ok",
           "detail": "limited (Blinn loam, 35 to 65 percent slopes, very stony)",
           "values": {
@@ -1542,7 +1572,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6017,
+          "ms": 9794,
           "status": "ok",
           "detail": "avg grade 30.9%, max 58.7%",
           "values": {
@@ -1555,7 +1585,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 14,
+          "ms": 13,
           "status": "unavailable",
           "detail": "Existing-well matching is not configured for this county yet.",
           "values": {
@@ -1565,7 +1595,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 695,
+          "ms": 720,
           "status": "ok",
           "detail": "assessed $154,534, class 512 Rural residential tract, no tax amount",
           "values": {
@@ -1584,7 +1614,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 285,
+          "ms": 237,
           "status": "ok",
           "detail": "estimated 2026 tax $18.24",
           "values": {
@@ -1597,7 +1627,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 655,
+          "ms": 1267,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -1609,7 +1639,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 588,
+          "ms": 1093,
           "status": "ok",
           "detail": "AVISTA CORP, ~11 ft to mapped power",
           "values": {
@@ -1634,13 +1664,13 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 1225,
+          "ms": 6030,
           "status": "ok",
-          "detail": "16 cells, avg 25.5%",
+          "detail": "16 cells, avg 28.3%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 25.5,
-            "maxSlopePct": 34.3,
+            "avgSlopePct": 28.3,
+            "maxSlopePct": 39,
             "partial": false
           }
         }
@@ -1655,7 +1685,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 806,
+          "ms": 246,
           "status": "ok",
           "detail": "parcel 007740020050, 0.58 ac",
           "values": {
@@ -1668,16 +1698,21 @@
         },
         "wells": {
           "route": "/api/well-search",
-          "httpStatus": 502,
-          "ms": 20318,
-          "status": "error",
-          "detail": "HTTP 502: Idaho well service timed out after 8s",
-          "values": {}
+          "httpStatus": 200,
+          "ms": 463,
+          "status": "ok",
+          "detail": "154 well record(s), 5 of nearest 5 report depth",
+          "values": {
+            "wellCount": 154,
+            "nearestDepthsCount": 5,
+            "nearestMi": 0.42,
+            "medianDepthFt": 563
+          }
         },
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 358,
+          "ms": 538,
           "status": "ok",
           "detail": "KOOTENAI ELECTRIC COOPERATIVE; AVISTA CORP",
           "values": {
@@ -1690,7 +1725,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 122,
+          "ms": 247,
           "status": "ok",
           "detail": "zones D (via FEMA NFHL)",
           "values": {
@@ -1708,7 +1743,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 174,
+          "ms": 106,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -1720,7 +1755,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 501,
+          "ms": 355,
           "status": "ok",
           "detail": "RURAL (Kootenai County) · overlays: none mapped",
           "values": {
@@ -1740,7 +1775,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 381,
+          "ms": 281,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -1760,7 +1795,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 333,
+          "ms": 6029,
           "status": "ok",
           "detail": "limited (Taney silt loam, 7 to 25 percent slopes)",
           "values": {
@@ -1776,7 +1811,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 333,
+          "ms": 6029,
           "status": "ok",
           "detail": "avg grade 6.9%, max 8.8%",
           "values": {
@@ -1789,7 +1824,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 9,
+          "ms": 23,
           "status": "unavailable",
           "detail": "Existing-well matching is not configured for this county yet.",
           "values": {
@@ -1799,7 +1834,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 1012,
+          "ms": 635,
           "status": "ok",
           "detail": "assessed $95,000, class 515 Rural residential sub, no tax amount",
           "values": {
@@ -1818,7 +1853,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 429,
+          "ms": 239,
           "status": "ok",
           "detail": "estimated 2026 tax $345.99",
           "values": {
@@ -1831,7 +1866,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 800,
+          "ms": 1438,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -1843,7 +1878,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1518,
+          "ms": 1522,
           "status": "ok",
           "detail": "KOOTENAI ELECTRIC COOPERATIVE",
           "values": {
@@ -1856,7 +1891,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 10,
+          "ms": 24,
           "status": "ok",
           "detail": "R: Rural Lands (7 uses)",
           "values": {
@@ -1868,7 +1903,7 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6032,
+          "ms": 6020,
           "status": "ok",
           "detail": "16 cells, avg 6.7%",
           "values": {
@@ -1889,7 +1924,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 365,
+          "ms": 262,
           "status": "ok",
           "detail": "parcel 0K2660010030, 4.95 ac",
           "values": {
@@ -1902,16 +1937,21 @@
         },
         "wells": {
           "route": "/api/well-search",
-          "httpStatus": 502,
-          "ms": 20329,
-          "status": "error",
-          "detail": "HTTP 502: Idaho well service timed out after 8s",
-          "values": {}
+          "httpStatus": 200,
+          "ms": 219,
+          "status": "ok",
+          "detail": "86 well record(s), 5 of nearest 5 report depth",
+          "values": {
+            "wellCount": 86,
+            "nearestDepthsCount": 5,
+            "nearestMi": 0.02,
+            "medianDepthFt": 460
+          }
         },
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 224,
+          "ms": 441,
           "status": "ok",
           "detail": "KOOTENAI ELECTRIC COOPERATIVE; AVISTA CORP",
           "values": {
@@ -1924,7 +1964,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 106,
+          "ms": 158,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -1942,7 +1982,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 67,
+          "ms": 108,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -1954,7 +1994,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 442,
+          "ms": 443,
           "status": "ok",
           "detail": "RURAL (Kootenai County) · overlays: none mapped",
           "values": {
@@ -1974,7 +2014,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 402,
+          "ms": 223,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -1994,7 +2034,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 4095,
+          "ms": 6057,
           "status": "ok",
           "detail": "favorable (Kootenai gravelly silt loam, 0 to 7 percent slopes)",
           "values": {
@@ -2010,7 +2050,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 4095,
+          "ms": 6057,
           "status": "ok",
           "detail": "avg grade 2.1%, max 3.3%",
           "values": {
@@ -2023,7 +2063,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 10,
+          "ms": 11,
           "status": "unavailable",
           "detail": "Existing-well matching is not configured for this county yet.",
           "values": {
@@ -2033,7 +2073,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 426,
+          "ms": 313,
           "status": "ok",
           "detail": "assessed $635,039, class 537 Imp res rural sub, no tax amount",
           "values": {
@@ -2052,7 +2092,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 234,
+          "ms": 269,
           "status": "ok",
           "detail": "estimated 2026 tax $1,664.58",
           "values": {
@@ -2065,7 +2105,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 650,
+          "ms": 705,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -2077,7 +2117,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1534,
+          "ms": 1517,
           "status": "ok",
           "detail": "KOOTENAI ELECTRIC COOPERATIVE",
           "values": {
@@ -2090,7 +2130,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 27,
+          "ms": 14,
           "status": "ok",
           "detail": "R: Rural Lands (7 uses)",
           "values": {
@@ -2102,13 +2142,13 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6016,
+          "ms": 3222,
           "status": "ok",
-          "detail": "16 cells, avg 2.1%",
+          "detail": "16 cells, avg 1.7%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 2.1,
-            "maxSlopePct": 2.8,
+            "avgSlopePct": 1.7,
+            "maxSlopePct": 4.5,
             "partial": false
           }
         }
@@ -2123,7 +2163,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 210,
+          "ms": 221,
           "status": "ok",
           "detail": "parcel 0153400A001A, 9.52 ac",
           "values": {
@@ -2136,16 +2176,21 @@
         },
         "wells": {
           "route": "/api/well-search",
-          "httpStatus": 502,
-          "ms": 20310,
-          "status": "error",
-          "detail": "HTTP 502: Idaho well service timed out after 8s",
-          "values": {}
+          "httpStatus": 200,
+          "ms": 241,
+          "status": "ok",
+          "detail": "73 well record(s), 5 of nearest 5 report depth",
+          "values": {
+            "wellCount": 73,
+            "nearestDepthsCount": 5,
+            "nearestMi": 0.09,
+            "medianDepthFt": 304
+          }
         },
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 231,
+          "ms": 428,
           "status": "ok",
           "detail": "AVISTA CORP",
           "values": {
@@ -2157,7 +2202,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 66,
+          "ms": 124,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -2175,7 +2220,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 80,
+          "ms": 96,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -2187,7 +2232,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 411,
+          "ms": 410,
           "status": "ok",
           "detail": "AGRICULTURE (Kootenai County) · overlays: none mapped",
           "values": {
@@ -2207,7 +2252,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 402,
+          "ms": 281,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -2227,7 +2272,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 2464,
+          "ms": 829,
           "status": "ok",
           "detail": "favorable (Avonville fine gravelly silt loam, 0 to 7 percent slopes)",
           "values": {
@@ -2243,7 +2288,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 2464,
+          "ms": 829,
           "status": "ok",
           "detail": "avg grade 1%, max 2.3%",
           "values": {
@@ -2256,7 +2301,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 10,
+          "ms": 16,
           "status": "unavailable",
           "detail": "Existing-well matching is not configured for this county yet.",
           "values": {
@@ -2266,7 +2311,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 732,
+          "ms": 886,
           "status": "ok",
           "detail": "assessed $5,825,620, class 438 Com Imp rural subdiv, no tax amount",
           "values": {
@@ -2285,7 +2330,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 235,
+          "ms": 210,
           "status": "ok",
           "detail": "estimated 2026 tax $21,797.87",
           "values": {
@@ -2298,7 +2343,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 689,
+          "ms": 1137,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -2310,7 +2355,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1515,
+          "ms": 1524,
           "status": "ok",
           "detail": "AVISTA CORP, ~11 ft to mapped power",
           "values": {
@@ -2323,7 +2368,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 29,
+          "ms": 14,
           "status": "ok",
           "detail": "A: Resource Lands (7 uses)",
           "values": {
@@ -2335,7 +2380,7 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6015,
+          "ms": 6022,
           "status": "ok",
           "detail": "16 cells, avg 0.9%",
           "values": {
@@ -2356,7 +2401,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 222,
+          "ms": 363,
           "status": "ok",
           "detail": "parcel 47N02W040800, 99.74 ac",
           "values": {
@@ -2369,16 +2414,21 @@
         },
         "wells": {
           "route": "/api/well-search",
-          "httpStatus": 502,
-          "ms": 20308,
-          "status": "error",
-          "detail": "HTTP 502: Idaho well service timed out after 8s",
-          "values": {}
+          "httpStatus": 200,
+          "ms": 260,
+          "status": "ok",
+          "detail": "60 well record(s), 5 of nearest 5 report depth",
+          "values": {
+            "wellCount": 60,
+            "nearestDepthsCount": 5,
+            "nearestMi": 0.15,
+            "medianDepthFt": 205
+          }
         },
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 194,
+          "ms": 395,
           "status": "ok",
           "detail": "KOOTENAI ELECTRIC COOPERATIVE; AVISTA CORP",
           "values": {
@@ -2391,7 +2441,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 199,
+          "ms": 506,
           "status": "ok",
           "detail": "high-risk zone (X, AE) (via FEMA NFHL)",
           "values": {
@@ -2410,7 +2460,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 385,
+          "ms": 723,
           "status": "ok",
           "detail": "7 NWI feature(s)",
           "values": {
@@ -2422,7 +2472,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 534,
+          "ms": 445,
           "status": "ok",
           "detail": "AGRICULTURE (Kootenai County) · overlays: none mapped",
           "values": {
@@ -2442,7 +2492,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 473,
+          "ms": 309,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -2462,7 +2512,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 2171,
+          "ms": 2425,
           "status": "ok",
           "detail": "limited (Lacy-Bobbitt association, 5 to 35 percent slopes, very stony)",
           "values": {
@@ -2478,7 +2528,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 2171,
+          "ms": 2425,
           "status": "ok",
           "detail": "avg grade 11.4%, max 49.9%",
           "values": {
@@ -2491,7 +2541,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 25,
+          "ms": 11,
           "status": "unavailable",
           "detail": "Existing-well matching is not configured for this county yet.",
           "values": {
@@ -2501,7 +2551,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 692,
+          "ms": 827,
           "status": "ok",
           "detail": "assessed $549,398, class 534 Imp res rural tract, no tax amount",
           "values": {
@@ -2520,7 +2570,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 254,
+          "ms": 227,
           "status": "ok",
           "detail": "estimated 2026 tax $1,692.54",
           "values": {
@@ -2533,7 +2583,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 683,
+          "ms": 1117,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -2545,7 +2595,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1534,
+          "ms": 1109,
           "status": "ok",
           "detail": "KOOTENAI ELECTRIC COOPERATIVE",
           "values": {
@@ -2558,7 +2608,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 10,
+          "ms": 55,
           "status": "ok",
           "detail": "A: Resource Lands (7 uses)",
           "values": {
@@ -2570,13 +2620,13 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 765,
+          "ms": 6047,
           "status": "ok",
-          "detail": "16 cells, avg 6.5%",
+          "detail": "16 cells, avg 6.6%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 6.5,
-            "maxSlopePct": 17.5,
+            "avgSlopePct": 6.6,
+            "maxSlopePct": 18,
             "partial": false
           }
         }
@@ -2591,7 +2641,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 220,
+          "ms": 460,
           "status": "ok",
           "detail": "parcel C72150040140, 0.23 ac",
           "values": {
@@ -2604,16 +2654,21 @@
         },
         "wells": {
           "route": "/api/well-search",
-          "httpStatus": 502,
-          "ms": 20310,
-          "status": "error",
-          "detail": "HTTP 502: Idaho well service timed out after 8s",
-          "values": {}
+          "httpStatus": 200,
+          "ms": 383,
+          "status": "ok",
+          "detail": "55 well record(s), 5 of nearest 5 report depth",
+          "values": {
+            "wellCount": 55,
+            "nearestDepthsCount": 5,
+            "nearestMi": 0.77,
+            "medianDepthFt": 300
+          }
         },
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 241,
+          "ms": 432,
           "status": "ok",
           "detail": "KOOTENAI ELECTRIC COOPERATIVE; AVISTA CORP",
           "values": {
@@ -2626,7 +2681,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 84,
+          "ms": 630,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -2644,7 +2699,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 61,
+          "ms": 214,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -2656,7 +2711,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 656,
+          "ms": 948,
           "status": "ok",
           "detail": "R-12 (City of Coeur d'Alene) · overlays: none mapped",
           "values": {
@@ -2676,7 +2731,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 378,
+          "ms": 302,
           "status": "ok",
           "detail": "water served (City of Coeur d'Alene (CDA Water)) 5 m; sewer served (City of Coeur d'Alene) 11 m",
           "values": {
@@ -2701,7 +2756,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 2299,
+          "ms": 6035,
           "status": "ok",
           "detail": "favorable (McGuire-Marble association, 0 to 7 percent slopes)",
           "values": {
@@ -2717,7 +2772,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 2299,
+          "ms": 6035,
           "status": "ok",
           "detail": "avg grade 5.6%, max 6.2%",
           "values": {
@@ -2730,7 +2785,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 13,
+          "ms": 35,
           "status": "unavailable",
           "detail": "Existing-well matching is not configured for this county yet.",
           "values": {
@@ -2740,7 +2795,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 515,
+          "ms": 338,
           "status": "ok",
           "detail": "assessed $533,760, class 541 Imp res lot/tract in city, no tax amount",
           "values": {
@@ -2759,7 +2814,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 307,
+          "ms": 257,
           "status": "ok",
           "detail": "estimated 2026 tax $2,228.81",
           "values": {
@@ -2772,7 +2827,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 772,
+          "ms": 1373,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -2784,7 +2839,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1516,
+          "ms": 1236,
           "status": "ok",
           "detail": "KOOTENAI ELECTRIC COOPERATIVE",
           "values": {
@@ -2797,7 +2852,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 10,
+          "ms": 16,
           "status": "unavailable",
           "detail": "zone_not_mapped",
           "values": {
@@ -2807,13 +2862,13 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 563,
+          "ms": 6047,
           "status": "ok",
-          "detail": "16 cells, avg 6.6%",
+          "detail": "16 cells, avg 5.6%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 6.6,
-            "maxSlopePct": 22.5,
+            "avgSlopePct": 5.6,
+            "maxSlopePct": 6.1,
             "partial": false
           }
         }
@@ -2823,11 +2878,11 @@
   ],
   "summary": {
     "parcels": 12,
-    "failed": 12,
+    "failed": 1,
     "layerCounts": {
-      "ok": 153,
+      "ok": 164,
       "unavailable": 27,
-      "error": 12,
+      "error": 1,
       "mismatch": 0,
       "skipped": 0
     }
