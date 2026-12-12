@@ -161,7 +161,7 @@ jobs:
             {
               echo "### Parcel index build: $COUNTY"
               echo '```json'
-              jq '{runId, status, error, notes, parcels, wallSeconds, throughputPerHour, plans, layerFailureRates, writes, hosts: {refused: .hosts.refused, stopped: .hosts.stopped}}' run-summary/build.json
+              jq '{runId, status, error, notes, parcels, wallSeconds, throughputPerHour, plans, backupRetry, layerFailureRates, writes, hosts: {refused: .hosts.refused, stopped: .hosts.stopped}}' run-summary/build.json
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           else

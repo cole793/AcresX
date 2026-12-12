@@ -113,6 +113,19 @@ function wrap(db) {
     // the repeat-failure note (pipeline/build-index.mjs storeFailureNotes).
     previousStoreRun: (county, runId) => db.prepare(`SELECT run_id, notes FROM index_runs WHERE county_key = ? AND run_id != ? AND mode != 'rescore'
       AND rules_json LIKE '%"data_store":"local"%' ORDER BY started_at DESC LIMIT 1`).get(county, runId) || null,
+    // Active parcels whose stored layers include a backup answer: Map parcel_id -> [layer, ...]
+    // (plan 'backup_retry'), and the count per layer (run summary).
+    backupLayers(county) {
+      const rows = db.prepare(`SELECT l.parcel_id, l.layer FROM parcel_layers l JOIN parcels p ON p.county_key = l.county_key AND p.parcel_id = l.parcel_id
+        WHERE l.county_key = ? AND l.backup = 1 AND p.index_status = 'active' ORDER BY l.parcel_id, l.layer`).all(county);
+      const out = new Map();
+      for (const r of rows) { if (!out.has(r.parcel_id)) out.set(r.parcel_id, []); out.get(r.parcel_id).push(r.layer); }
+      return out;
+    },
+    backupCounts(county) {
+      return Object.fromEntries(db.prepare(`SELECT l.layer, COUNT(*) AS n FROM parcel_layers l JOIN parcels p ON p.county_key = l.county_key AND p.parcel_id = l.parcel_id
+        WHERE l.county_key = ? AND l.backup = 1 AND p.index_status = 'active' GROUP BY l.layer ORDER BY l.layer`).all(county).map(r => [r.layer, r.n]));
+    },
     lastRun: county => db.prepare("SELECT * FROM index_runs WHERE county_key = ? AND status IN ('succeeded','partial') ORDER BY started_at DESC LIMIT 1").get(county) || null,
     activeIds: county => db.prepare("SELECT parcel_id FROM parcels WHERE county_key = ? AND index_status = 'active'").all(county).map(r => r.parcel_id),
     markRemoved(county, ids, now) {

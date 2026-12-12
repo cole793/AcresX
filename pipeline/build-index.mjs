@@ -54,7 +54,7 @@ import { parcelSamples } from './overlay.mjs';
 import { scoreParcel, failedParcel, sourceHash, headlineAcres, markStoreUnavailable } from './score-parcel.mjs';
 import { scoreOf, scoreColumns, rehydrateInputs } from './columns.mjs';
 import { loadScoreCore } from './browser-scripts.mjs';
-import { INCLUDE_MIN_ACRES, MIN_VACANT_ACRES, DEFAULT_CONCURRENCY, MAX_AGE_DAYS, PAUSED_HOSTS, STORE_DIR, STOP_RUN_HOSTS, NEVER_FETCH_HOSTS, NO_LIVE_FALLBACK_HOSTS } from './config.mjs';
+import { BACKUP_RETRY_MAX_PER_RUN, INCLUDE_MIN_ACRES, MIN_VACANT_ACRES, DEFAULT_CONCURRENCY, MAX_AGE_DAYS, PAUSED_HOSTS, STORE_DIR, STOP_RUN_HOSTS, NEVER_FETCH_HOSTS, NO_LIVE_FALLBACK_HOSTS } from './config.mjs';
 import { join } from 'node:path';
 import { openStore, normalizeUrl } from './store/store.mjs';
 import { storeFetch, newStoreStats } from './store/interceptor.mjs';
@@ -120,8 +120,10 @@ export function parseArgs(argv) {
 }
 
 // What to do with an included parcel that is already stored: 'skip' (current), 'rescore' (inputs
-// current, score rules newer) or 'score'.
-export function plan(existing, inputsRow, { sourceHash: hash, inputsVersion, scoreVersion, now, force, maxAgeDays = MAX_AGE_DAYS }) {
+// current, score rules newer) or 'score'. backupLayers: the parcel's stored layers answered by a
+// backup source (db.backupLayers); 'backup_retry' is only a proposal, the run's backupRetryGate
+// admits it or the parcel falls back to the plan without it.
+export function plan(existing, inputsRow, { sourceHash: hash, inputsVersion, scoreVersion, now, force, maxAgeDays = MAX_AGE_DAYS, backupLayers = null }) {
   if (!existing || force) return { action: 'score', why: existing ? 'forced' : 'new' };
   if (existing.index_status !== 'active') return { action: 'score', why: 'reactivated' };
   if (existing.source_hash !== hash) return { action: 'score', why: 'source_changed' };
@@ -129,8 +131,75 @@ export function plan(existing, inputsRow, { sourceHash: hash, inputsVersion, sco
   if (existing.layers_missing) return { action: 'score', why: 'layer_retry' };
   const age = (Date.parse(now) - Date.parse(existing.scored_at || 0)) / 86400000;
   if (!(age <= maxAgeDays)) return { action: 'score', why: 'age' };
+  if (backupLayers?.length) return { action: 'score', why: 'backup_retry', layers: [...backupLayers] };
   if (existing.score_version !== scoreVersion) return { action: 'rescore', why: 'score_version' };
   return { action: 'skip', why: 'current' };
+}
+
+// Backup retries for one run (plan 'backup_retry', config.mjs BACKUP_RETRY_MAX_PER_RUN). Per
+// layer the primary is 'unknown' until the first retried parcel needing that layer comes back
+// (the probe; parcels needing the same layer wait for it, so a primary that is still down costs
+// one parcel), then 'up' (the layer was measured from its primary) or 'down' (still on the backup,
+// or failed): no further parcel is admitted for a layer that is down. A parcel with several backup
+// layers is admitted while any of them is not down. At most `max` parcels are admitted per run.
+//   const t = await gate.admit(pid, layers)  -> { ok: true, layers } | { ok: false, why: 'backup_primary_down' | 'backup_cap' }
+//   gate.settle(t, newLayers)                -> newLayers: the parcel's written layer statuses, or null (not written: unknown)
+export function backupRetryGate({ max = BACKUP_RETRY_MAX_PER_RUN } = {}) {
+  const state = {}; // layer -> 'up' | 'down' | { promise, resolve } (probe in flight)
+  const stats = { cap: max, planned: 0, plannedByLayer: {}, recovered: 0, recoveredByLayer: {}, stillBackup: 0, stillBackupByLayer: {}, notWritten: 0, skippedPrimaryDown: 0, skippedCap: 0, primary: {}, downAt: {} };
+  const pending = l => state[l] && typeof state[l] === 'object';
+  return {
+    stats,
+    async admit(pid, layers) {
+      for (;;) {
+        const wait = layers.find(pending);
+        if (!wait) break;
+        await state[wait].promise;
+      }
+      const open = layers.filter(l => state[l] !== 'down');
+      if (!open.length) { stats.skippedPrimaryDown++; return { ok: false, why: 'backup_primary_down' }; }
+      if (stats.planned >= max) { stats.skippedCap++; return { ok: false, why: 'backup_cap' }; }
+      stats.planned++;
+      const probes = [];
+      for (const l of layers) {
+        bump(stats.plannedByLayer, l);
+        if (state[l] === undefined) { let resolve; const promise = new Promise(r => { resolve = r; }); state[l] = { promise, resolve }; probes.push(l); }
+      }
+      return { ok: true, pid, layers: [...layers], probes };
+    },
+    settle(ticket, newLayers) {
+      if (!ticket?.ok || ticket.settled) return;
+      ticket.settled = true;
+      if (!newLayers) stats.notWritten++;
+      let recovered = false, still = false;
+      for (const l of ticket.layers) {
+        const n = newLayers?.[l];
+        const verdict = !n ? null : (n.status === 'unavailable' || n.status === 'timeout' || Number(n.backup) === 1) ? 'down' : 'up';
+        if (verdict === 'up') { recovered = true; bump(stats.recoveredByLayer, l); }
+        if (verdict === 'down') { still = true; bump(stats.stillBackupByLayer, l); }
+        const probe = pending(l) && ticket.probes.includes(l) ? state[l] : null;
+        // Unknown (not written): a probe hands the layer back for the next parcel to probe.
+        if (verdict) { if (verdict === 'down' && state[l] !== 'down') stats.downAt[l] = ticket.pid; state[l] = verdict; stats.primary[l] = verdict; }
+        else if (probe) delete state[l];
+        probe?.resolve();
+      }
+      if (recovered) stats.recovered++;
+      if (still) stats.stillBackup++;
+    }
+  };
+}
+
+// Run notes for the backup retries (gate stats, plus the backup layers stored before the run).
+export function backupRetryNotes(s, storedCounts = {}) {
+  const notes = [];
+  const list = o => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(', ');
+  const stored = Object.values(storedCounts).reduce((a, b) => a + b, 0);
+  if (!stored && !s.planned) return notes;
+  if (s.planned) notes.push(`${s.planned} parcels planned to retry backup data (layers: ${list(s.plannedByLayer)}); ${s.recovered} back on the primary source, ${s.stillBackup} still on a backup`);
+  for (const [l, pid] of Object.entries(s.downAt)) notes.push(`backup retry: primary for ${l} still down (parcel ${pid}); no more ${l} retries this run`);
+  if (s.skippedPrimaryDown) notes.push(`${s.skippedPrimaryDown} parcels left on backup data (primary still down)`);
+  if (s.skippedCap) notes.push(`${s.skippedCap} parcels left on backup data (backup retry cap ${s.cap} reached; the next run carries on)`);
+  return notes;
 }
 
 // The run. options: parseArgs() output plus { db (an open index db), log, fetchImpl, now }.
@@ -168,7 +237,9 @@ export async function runIndex(options) {
   db.startRun({ runId, county: options.county, shard: shardLabel, mode: options.mode, startedAt: started, gitSha: options.gitSha || gitSha(), scoreVersion, rulesJson: JSON.stringify({ ...rules, rules_key: rulesKey(rules), inputs_version: inputsVersion, data_store: store ? 'local' : 'live' }), minAcres: INCLUDE_MIN_ACRES });
 
   const includedIds = new Set();
-  const stats = { store: null, pulled: 0, included: 0, scored: 0, rescored: 0, skipped: 0, deferred: 0, partial: 0, failed: 0, removed: 0, excluded: {}, layerFailures: {}, layerStatus: {}, plans: {}, perParcel: [], inputsMismatch: 0, includedByReason: {} };
+  const backupGate = backupRetryGate({ max: options.backupRetryMax ?? BACKUP_RETRY_MAX_PER_RUN });
+  let backupStored = new Map(), backupBefore = {};
+  const stats = { backupRetry: null, store: null, pulled: 0, included: 0, scored: 0, rescored: 0, skipped: 0, deferred: 0, partial: 0, failed: 0, removed: 0, excluded: {}, layerFailures: {}, layerStatus: {}, plans: {}, perParcel: [], inputsMismatch: 0, includedByReason: {} };
   const deadline = options.maxMinutes ? Date.now() + options.maxMinutes * 60000 : Infinity;
   let stopReason = null;
   const onSignal = () => { stopReason = 'signal'; log('Stopping after the parcels in flight…'); };
@@ -186,6 +257,7 @@ export async function runIndex(options) {
     if (crash) { status = 'failed'; notes.push(`crashed: ${String(crash?.message || crash).slice(0, 300)}`); }
     process.removeListener('SIGINT', onSignal);
     stats.hosts = runtime.guard.report();
+    try { stats.backupRetry = { ...backupGate.stats, storedBefore: backupBefore, remaining: db.backupCounts(options.county) }; } catch { stats.backupRetry = { ...backupGate.stats, storedBefore: backupBefore }; }
     if (store) { try { stats.store = { ...(stats.store || {}), interceptor: storeStats, tiles: store.tileStats() }; } catch { /* store closed */ } }
     for (const [host, h] of Object.entries(stats.hosts.stopped)) notes.push(`${host} answered with a ${h.status} challenge; no further requests sent to it this run`);
     for (const [host, n] of Object.entries(stats.hosts.refused)) if (!stats.hosts.stopped[host]) notes.push(`${n} requests to ${host} not sent (${NEVER_FETCH_HOSTS.includes(host) ? 'link-only host' : stats.hosts.paused.includes(host) ? 'paused host' : 'request budget'})`);
@@ -234,6 +306,8 @@ export async function runIndex(options) {
     checkHostStop();
     const now = clock();
     cityLimitsOk = Boolean(cityLimits);
+    // Parcels with a stored backup answer (the local index copy; nothing asked of D1).
+    if (!['rescore', 'pull_only'].includes(options.mode)) { backupStored = db.backupLayers(options.county); backupBefore = db.backupCounts(options.county); }
     const cityLayer = cityLimits ? { status: 'ok', source: county.LABELS.cityLimits } : { status: 'unavailable', source: county.LABELS.cityLimits, error: 'city-limits layer failed; acreage test only' };
 
     // (3) Rule, in id-hash order (a --limit sample spreads over the county; shards split by it).
@@ -294,8 +368,19 @@ export async function runIndex(options) {
         includedIds.add(cand.pid);
         const existing = db.getParcel(options.county, cand.pid);
         const inputsRow = existing ? db.getInputs(options.county, cand.pid) : null;
-        const p = options.mode === 'rescore' ? (inputsRow ? { action: 'rescore', why: 'mode' } : { action: 'skip', why: 'no stored inputs' })
-          : plan(existing, inputsRow, { sourceHash: cand.sourceHash, inputsVersion, scoreVersion, now, force: options.force });
+        const planOptions = { sourceHash: cand.sourceHash, inputsVersion, scoreVersion, now, force: options.force };
+        let p = options.mode === 'rescore' ? (inputsRow ? { action: 'rescore', why: 'mode' } : { action: 'skip', why: 'no stored inputs' })
+          : plan(existing, inputsRow, { ...planOptions, backupLayers: backupStored.get(cand.pid) });
+        // A backup retry only while the layer's primary is not known to be down and under the cap.
+        let backupTicket = null;
+        if (p.why === 'backup_retry' && options.mode !== 'pull_only') {
+          backupTicket = await backupGate.admit(cand.pid, p.layers);
+          if (!backupTicket.ok) {
+            const fallback = plan(existing, inputsRow, planOptions);
+            p = fallback.action === 'skip' ? { action: 'skip', why: backupTicket.why } : fallback;
+            backupTicket = null;
+          }
+        }
         bump(stats.plans, `${p.action}:${p.why}`);
         if (options.mode === 'pull_only') { bump(stats.includedByReason, cand.reason); continue; }
         bump(stats.includedByReason, cand.reason);
@@ -313,6 +398,7 @@ export async function runIndex(options) {
           out = await requestScope.run(counter, () => scoreParcel(cand, { api, where: county.WHERE, county: options.county, state: county.STATE, labels: county.LABELS, now: clock(), runId, inputsVersion, assembleOptions: options.assembleOptions }));
         } catch (error) {
           stats.failed++;
+          backupGate.settle(backupTicket, null);
           log(`${cand.pid}: pipeline error ${error?.stack || error}`);
           out = await failedParcel(cand, error, { county: options.county, state: county.STATE, labels: county.LABELS, now: clock(), runId });
         }
@@ -321,6 +407,7 @@ export async function runIndex(options) {
         // so nothing is written. The stored row (if any) stays as it was and the next run plans
         // the parcel again (new, rules_version, ...), with the budget fresh.
         if (counter.budgetRefused) {
+          backupGate.settle(backupTicket, null);
           stats.deferred++;
           stats.perParcel.push({ pid: cand.pid, ms, requests: counter.requests, local: counter.local, byHost: counter.byHost, reason: cand.reason, deferred: true, budgetRefused: { ...counter.budgetRefusedByHost } });
           log(`${cand.pid} ${cand.reason} not written: ${Object.entries(counter.budgetRefusedByHost).map(([h, n]) => `${n} requests to ${h}`).join(', ')} refused for budget (${ms} ms)`);
@@ -328,7 +415,8 @@ export async function runIndex(options) {
         }
         const unavailable = markStoreUnavailable(out, counter.storeUnavailable);
         if (unavailable.length) bump(stats, 'storeUnavailableParcels');
-        db.writeParcel({ row: out.row, layers: out.layers, shape: out.shape, inputs: out.inputs, inputsVersion, now: clock(), runId });
+        try { db.writeParcel({ row: out.row, layers: out.layers, shape: out.shape, inputs: out.inputs, inputsVersion, now: clock(), runId }); }
+        finally { backupGate.settle(backupTicket, out.layers); }
         stats.scored++;
         if (out.row.layers_missing) stats.partial++;
         if (out.inputsMatch === false) stats.inputsMismatch++;
@@ -345,6 +433,7 @@ export async function runIndex(options) {
     else if (Number.isFinite(options.limit) || options.ids?.length || options.shard) { status = 'partial'; notes.push(Number.isFinite(options.limit) ? `limit ${options.limit}` : options.ids?.length ? 'id list' : `shard ${shardLabel}`); }
     if (stats.failed) notes.push(`${stats.failed} parcels hit a pipeline error`);
     if (stats.storeUnavailableParcels) notes.push(`${stats.storeUnavailableParcels} parcels written with a layer missing: ${storeStats.unavailable} queries to failed county-host store layers answered as unavailable, not sent live`);
+    for (const line of backupRetryNotes(backupGate.stats, backupBefore)) { notes.push(line); log(line); }
     if (stats.deferred) notes.push(`${stats.deferred} parcels not written (a request they needed was refused for budget; the next run scores them)`);
 
     // Removal marking: only a complete, unsharded full pull, and never after a short pull.
@@ -427,8 +516,15 @@ export function summarize(stats) {
     liveByHostPerParcel: n ? Object.fromEntries(Object.entries(stats.perParcel.reduce((o, p) => { for (const [h, c] of Object.entries(p.byHost || {})) o[h] = (o[h] || 0) + c; return o; }, {})).map(([h, c]) => [h, Math.round(c / n * 10) / 10])) : {},
     throughputPerHour: n && stats.wallMs ? Math.round(n / (stats.wallMs / 3600000)) : null,
     layerFailureRates: rate, included: stats.includedByReason, excluded: stats.excluded, plans: stats.plans,
-    ...(stats.deferred ? { deferred: stats.deferred } : {})
+    ...(stats.deferred ? { deferred: stats.deferred } : {}),
+    ...(stats.backupRetry ? { backupRetry: backupRetrySummary(stats.backupRetry) } : {})
   };
+}
+
+// The backup-retry counts for the run summary (and the workflow's artifact): parcels planned,
+// recovered and still on a backup, and the stored backup layers per layer before and after.
+export function backupRetrySummary(b) {
+  return { planned: b.planned, plannedByLayer: b.plannedByLayer, recovered: b.recovered, stillBackup: b.stillBackup, skippedPrimaryDown: b.skippedPrimaryDown, skippedCap: b.skippedCap, cap: b.cap, primary: b.primary, storedBefore: b.storedBefore || {}, remaining: b.remaining ?? null };
 }
 
 // The run summary the workflow saves (stdout, run-summary/build.json).
