@@ -1,7 +1,7 @@
 # County validation: Gallatin, MT
 
 - Base URL: https://acresx.cole-groshens.workers.dev
-- Run: 2026-12-12T06:36:27.343Z
+- Run: 2026-12-13T05:16:11.144Z
 - Parcels: 12, with an error or mismatch: 0
 - Layer results: ok 173, unavailable 19, error 0, mismatch 0, skipped 0
 
