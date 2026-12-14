@@ -2,8 +2,8 @@
   "county": "Spokane",
   "state": "WA",
   "baseUrl": "https://acresx.cole-groshens.workers.dev",
-  "startedAt": "2026-12-13T05:19:05.577Z",
-  "finishedAt": "2026-12-13T05:22:35.736Z",
+  "startedAt": "2026-12-14T04:32:36.389Z",
+  "finishedAt": "2026-12-14T04:38:34.532Z",
   "results": [
     {
       "parcelId": "35204.2729",
@@ -13,7 +13,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 225,
+          "ms": 565,
           "status": "ok",
           "detail": "parcel 35204.2729, 0.14 ac",
           "values": {
@@ -27,7 +27,7 @@
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 272,
+          "ms": 261,
           "status": "ok",
           "detail": "170 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -40,7 +40,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 245,
+          "ms": 482,
           "status": "ok",
           "detail": "AVISTA CORP; MODERN ELECTRIC WATER COMPANY",
           "values": {
@@ -53,7 +53,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 33,
+          "ms": 1104,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -71,7 +71,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 16,
+          "ms": 238,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -83,7 +83,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 5798,
+          "ms": 5026,
           "status": "ok",
           "detail": "R1 (City of Spokane) · overlays: Critical aquifer recharge area: high susceptibility",
           "values": {
@@ -107,7 +107,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 460,
+          "ms": 598,
           "status": "ok",
           "detail": "water served (City of Spokane) 7 m; sewer served (City of Spokane) 9 m",
           "values": {
@@ -131,7 +131,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 30,
+          "ms": 6053,
           "status": "ok",
           "detail": "moderate (Urban land-Lakespring, disturbed complex, 3 to 8 percent slopes)",
           "values": {
@@ -147,7 +147,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 30,
+          "ms": 6053,
           "status": "ok",
           "detail": "avg grade 3.3%, max 5%",
           "values": {
@@ -160,7 +160,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 184,
+          "ms": 300,
           "status": "ok",
           "detail": "No existing well match found",
           "values": {
@@ -172,7 +172,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 34,
+          "ms": 204,
           "status": "ok",
           "detail": "assessed $72,900, class 77 Churches, no tax amount",
           "values": {
@@ -191,7 +191,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 44,
+          "ms": 1846,
           "status": "ok",
           "detail": "billed 2026 tax $15.00",
           "values": {
@@ -204,7 +204,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 919,
+          "ms": 1255,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -216,7 +216,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 695,
+          "ms": 1540,
           "status": "ok",
           "detail": "AVISTA CORP, ~1 ft to mapped power",
           "values": {
@@ -229,7 +229,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 9,
+          "ms": 21,
           "status": "unavailable",
           "detail": "zone_not_mapped",
           "values": {
@@ -239,13 +239,13 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 16,
+          "ms": 6075,
           "status": "ok",
-          "detail": "16 cells, avg 3.6%",
+          "detail": "16 cells, avg 3.7%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 3.6,
-            "maxSlopePct": 5.3,
+            "avgSlopePct": 3.7,
+            "maxSlopePct": 5.6,
             "partial": false
           }
         }
@@ -260,7 +260,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 111,
+          "ms": 415,
           "status": "ok",
           "detail": "parcel 35234.0602, 0.42 ac",
           "values": {
@@ -274,7 +274,7 @@
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 199,
+          "ms": 185,
           "status": "ok",
           "detail": "393 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -287,7 +287,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 244,
+          "ms": 380,
           "status": "ok",
           "detail": "AVISTA CORP; INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION",
           "values": {
@@ -301,7 +301,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 29,
+          "ms": 427,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -318,20 +318,16 @@
         },
         "wetlands": {
           "route": "/api/hazards",
-          "httpStatus": 200,
-          "ms": 16,
-          "status": "ok",
-          "detail": "no NWI wetlands",
-          "values": {
-            "intersects": false,
-            "count": 0,
-            "coveragePct": 0
-          }
+          "httpStatus": 502,
+          "ms": 915,
+          "status": "error",
+          "detail": "HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503",
+          "values": {}
         },
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 4420,
+          "ms": 790,
           "status": "ok",
           "detail": "R-3 (City of Spokane Valley) · overlays: Critical aquifer recharge area: high susceptibility",
           "values": {
@@ -355,7 +351,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 497,
+          "ms": 473,
           "status": "ok",
           "detail": "water served (Spokane County Water District #3 System #1); sewer likely (Spokane County Utilities) 5 m",
           "values": {
@@ -381,7 +377,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 40,
+          "ms": 5248,
           "status": "ok",
           "detail": "moderate (Urban land-Lenz, disturbed complex, 3 to 15 percent slopes)",
           "values": {
@@ -397,7 +393,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 40,
+          "ms": 5248,
           "status": "ok",
           "detail": "avg grade 6.8%, max 12.1%",
           "values": {
@@ -410,7 +406,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 173,
+          "ms": 208,
           "status": "ok",
           "detail": "No existing well match found",
           "values": {
@@ -422,7 +418,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 71,
+          "ms": 209,
           "status": "ok",
           "detail": "assessed $589,000, class 11 Single Unit, no tax amount",
           "values": {
@@ -441,7 +437,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 15,
+          "ms": 2097,
           "status": "ok",
           "detail": "billed 2026 tax $1,449.88",
           "values": {
@@ -454,7 +450,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 621,
+          "ms": 1208,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -466,7 +462,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 733,
+          "ms": 1342,
           "status": "ok",
           "detail": "AVISTA CORP, ~2 ft to mapped power",
           "values": {
@@ -479,7 +475,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 9,
+          "ms": 18,
           "status": "unavailable",
           "detail": "zone_not_mapped",
           "values": {
@@ -489,7 +485,7 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 31,
+          "ms": 4000,
           "status": "ok",
           "detail": "16 cells, avg 7.3%",
           "values": {
@@ -510,7 +506,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 82,
+          "ms": 462,
           "status": "ok",
           "detail": "parcel 13013.2211, 0.16 ac",
           "values": {
@@ -524,7 +520,7 @@
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 184,
+          "ms": 243,
           "status": "ok",
           "detail": "228 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -537,7 +533,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 281,
+          "ms": 597,
           "status": "ok",
           "detail": "CITY OF CHENEY - (WA)",
           "values": {
@@ -549,7 +545,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 33,
+          "ms": 561,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -567,7 +563,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 20,
+          "ms": 5471,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -579,7 +575,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 1301,
+          "ms": 1034,
           "status": "ok",
           "detail": "R-1 (City of Cheney) · overlays: Critical aquifer recharge area: moderate susceptibility; Planned Unit Development overlay: PUD (R-1)",
           "values": {
@@ -605,7 +601,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 17,
+          "ms": 463,
           "status": "ok",
           "detail": "water served (City of Cheney) 6 m; sewer served (City of Cheney) 9 m",
           "values": {
@@ -629,7 +625,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 34,
+          "ms": 6068,
           "status": "ok",
           "detail": "favorable (Cheney ashy silt loam, 0 to 8 percent slopes)",
           "values": {
@@ -645,7 +641,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 34,
+          "ms": 6068,
           "status": "ok",
           "detail": "avg grade 0%, max 0%",
           "values": {
@@ -658,7 +654,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 181,
+          "ms": 167,
           "status": "ok",
           "detail": "No existing well match found",
           "values": {
@@ -670,7 +666,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 31,
+          "ms": 210,
           "status": "ok",
           "detail": "assessed $401,500, class 11 Single Unit, no tax amount",
           "values": {
@@ -689,7 +685,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 15,
+          "ms": 1638,
           "status": "ok",
           "detail": "billed 2026 tax $4,141.86",
           "values": {
@@ -702,7 +698,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 625,
+          "ms": 1328,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -714,7 +710,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1536,
+          "ms": 939,
           "status": "ok",
           "detail": "CITY OF CHENEY - (WA)",
           "values": {
@@ -727,7 +723,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 113,
+          "ms": 39,
           "status": "unavailable",
           "detail": "zone_not_mapped",
           "values": {
@@ -737,13 +733,13 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 37,
+          "ms": 6029,
           "status": "ok",
-          "detail": "16 cells, avg 6.7%",
+          "detail": "16 cells, avg 0%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 6.7,
-            "maxSlopePct": 13.1,
+            "avgSlopePct": 0,
+            "maxSlopePct": 0,
             "partial": false
           }
         }
@@ -758,7 +754,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 87,
+          "ms": 485,
           "status": "ok",
           "detail": "parcel 57344.0125, 0.35 ac",
           "values": {
@@ -772,7 +768,7 @@
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 177,
+          "ms": 233,
           "status": "ok",
           "detail": "281 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -785,7 +781,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 240,
+          "ms": 402,
           "status": "ok",
           "detail": "INLAND POWER & LIGHT COMPANY; AVISTA CORP; BONNEVILLE POWER ADMINISTRATION",
           "values": {
@@ -799,7 +795,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 19,
+          "ms": 1034,
           "status": "ok",
           "detail": "high-risk zone (AE, X) (via FEMA NFHL)",
           "values": {
@@ -818,7 +814,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 27,
+          "ms": 981,
           "status": "ok",
           "detail": "1 NWI feature(s)",
           "values": {
@@ -830,7 +826,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 857,
+          "ms": 761,
           "status": "ok",
           "detail": "RCV (Spokane County) · overlays: Shoreline designation: Rural Conservancy; Critical aquifer recharge area: low susceptibility; Mapped wetland buffer: 190 foot buffer; Mapped wetland buffer: 250 foot buffer",
           "values": {
@@ -859,7 +855,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 381,
+          "ms": 462,
           "status": "ok",
           "detail": "water likely (Moab Irrigation Dist #20); sewer not_found",
           "values": {
@@ -881,7 +877,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6013,
+          "ms": 2687,
           "status": "ok",
           "detail": "favorable (Bouldercreek ashy silt loam, moist, 3 to 15 percent slopes)",
           "values": {
@@ -897,7 +893,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6013,
+          "ms": 2687,
           "status": "ok",
           "detail": "avg grade 16%, max 27.9%",
           "values": {
@@ -910,7 +906,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 176,
+          "ms": 302,
           "status": "ok",
           "detail": "No existing well match found",
           "values": {
@@ -922,7 +918,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 45,
+          "ms": 195,
           "status": "ok",
           "detail": "assessed $387,870, class 91 Vacant Land, no tax amount",
           "values": {
@@ -941,7 +937,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 16,
+          "ms": 3570,
           "status": "ok",
           "detail": "billed 2026 tax $3,864.93",
           "values": {
@@ -954,7 +950,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 682,
+          "ms": 1187,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -966,7 +962,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 705,
+          "ms": 1043,
           "status": "ok",
           "detail": "INLAND POWER & LIGHT COMPANY",
           "values": {
@@ -979,7 +975,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 8,
+          "ms": 19,
           "status": "ok",
           "detail": "RCV: Rural (10 uses)",
           "values": {
@@ -991,7 +987,7 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6038,
+          "ms": 6034,
           "status": "ok",
           "detail": "16 cells, avg 16.2%",
           "values": {
@@ -1012,7 +1008,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 63,
+          "ms": 237,
           "status": "ok",
           "detail": "parcel 43341.0110, 1.5 ac",
           "values": {
@@ -1026,7 +1022,7 @@
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 141,
+          "ms": 268,
           "status": "ok",
           "detail": "62 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -1039,7 +1035,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 229,
+          "ms": 436,
           "status": "ok",
           "detail": "AVISTA CORP; INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION",
           "values": {
@@ -1053,7 +1049,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 36,
+          "ms": 404,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -1071,7 +1067,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 17,
+          "ms": 483,
           "status": "ok",
           "detail": "1 NWI feature(s)",
           "values": {
@@ -1083,7 +1079,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 637,
+          "ms": 549,
           "status": "ok",
           "detail": "LTA (Spokane County) · overlays: Critical aquifer recharge area: low susceptibility",
           "values": {
@@ -1107,7 +1103,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 393,
+          "ms": 339,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -1127,7 +1123,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6015,
+          "ms": 6036,
           "status": "ok",
           "detail": "moderate (Glenrose ashy silt loam, 8 to 25 percent slopes)",
           "values": {
@@ -1143,7 +1139,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6015,
+          "ms": 6036,
           "status": "ok",
           "detail": "avg grade 3.5%, max 7.5%",
           "values": {
@@ -1156,7 +1152,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 186,
+          "ms": 152,
           "status": "ok",
           "detail": "Possible well association",
           "values": {
@@ -1168,7 +1164,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 16,
+          "ms": 189,
           "status": "ok",
           "detail": "assessed $382,790, class 11 Single Unit, no tax amount",
           "values": {
@@ -1187,7 +1183,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 2515,
+          "ms": 3385,
           "status": "unavailable",
           "detail": "unavailable: property tax not available",
           "values": {
@@ -1197,7 +1193,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 647,
+          "ms": 1564,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -1209,7 +1205,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1432,
+          "ms": 1534,
           "status": "ok",
           "detail": "AVISTA CORP, ~48 ft to mapped power",
           "values": {
@@ -1222,7 +1218,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 42,
+          "ms": 19,
           "status": "ok",
           "detail": "LTA: Resource Lands (8 uses)",
           "values": {
@@ -1234,13 +1230,13 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 29,
+          "ms": 6058,
           "status": "ok",
-          "detail": "16 cells, avg 5.6%",
+          "detail": "16 cells, avg 3.3%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 5.6,
-            "maxSlopePct": 11.1,
+            "avgSlopePct": 3.3,
+            "maxSlopePct": 6.6,
             "partial": false
           }
         }
@@ -1255,7 +1251,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 106,
+          "ms": 303,
           "status": "ok",
           "detail": "parcel 47071.9003, 2.27 ac",
           "values": {
@@ -1269,7 +1265,7 @@
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 161,
+          "ms": 180,
           "status": "ok",
           "detail": "387 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -1282,7 +1278,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 241,
+          "ms": 575,
           "status": "ok",
           "detail": "INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION",
           "values": {
@@ -1295,7 +1291,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 33,
+          "ms": 156,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -1313,7 +1309,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 37,
+          "ms": 250,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -1325,7 +1321,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 789,
+          "ms": 514,
           "status": "ok",
           "detail": "RT (Spokane County) · overlays: Critical aquifer recharge area: moderate susceptibility",
           "values": {
@@ -1349,7 +1345,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 39,
+          "ms": 365,
           "status": "ok",
           "detail": "water likely (Whitworth Water District #2); sewer not_found",
           "values": {
@@ -1372,7 +1368,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 41,
+          "ms": 6029,
           "status": "ok",
           "detail": "moderate (Lenz-Spokane complex, 3 to 15 percent slopes)",
           "values": {
@@ -1388,7 +1384,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 41,
+          "ms": 6029,
           "status": "ok",
           "detail": "avg grade 11.8%, max 26.8%",
           "values": {
@@ -1401,7 +1397,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 191,
+          "ms": 195,
           "status": "ok",
           "detail": "No existing well match found",
           "values": {
@@ -1413,7 +1409,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 18,
+          "ms": 200,
           "status": "ok",
           "detail": "assessed $247,350, class 18 Other Residential, no tax amount",
           "values": {
@@ -1432,7 +1428,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 36,
+          "ms": 2112,
           "status": "ok",
           "detail": "billed 2026 tax $2,459.95",
           "values": {
@@ -1445,7 +1441,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 671,
+          "ms": 1271,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -1457,7 +1453,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1522,
+          "ms": 1529,
           "status": "ok",
           "detail": "INLAND POWER & LIGHT COMPANY",
           "values": {
@@ -1470,7 +1466,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 15,
+          "ms": 19,
           "status": "ok",
           "detail": "RT: Rural (10 uses)",
           "values": {
@@ -1482,13 +1478,13 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 39,
+          "ms": 6030,
           "status": "ok",
-          "detail": "16 cells, avg 15.8%",
+          "detail": "16 cells, avg 10.8%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 15.8,
-            "maxSlopePct": 26.2,
+            "avgSlopePct": 10.8,
+            "maxSlopePct": 19.3,
             "partial": false
           }
         }
@@ -1503,7 +1499,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 55,
+          "ms": 296,
           "status": "ok",
           "detail": "parcel 46301.9025, 4.58 ac",
           "values": {
@@ -1517,7 +1513,7 @@
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 195,
+          "ms": 350,
           "status": "ok",
           "detail": "598 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -1530,7 +1526,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 232,
+          "ms": 354,
           "status": "ok",
           "detail": "INLAND POWER & LIGHT COMPANY; AVISTA CORP; BONNEVILLE POWER ADMINISTRATION",
           "values": {
@@ -1544,7 +1540,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 21,
+          "ms": 397,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -1561,20 +1557,16 @@
         },
         "wetlands": {
           "route": "/api/hazards",
-          "httpStatus": 200,
-          "ms": 37,
-          "status": "ok",
-          "detail": "no NWI wetlands",
-          "values": {
-            "intersects": false,
-            "count": 0,
-            "coveragePct": 0
-          }
+          "httpStatus": 502,
+          "ms": 8712,
+          "status": "error",
+          "detail": "HTTP 502: Wetland data unavailable: USFWS NWI timeout after 8s; retry returned 503",
+          "values": {}
         },
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 614,
+          "ms": 503,
           "status": "ok",
           "detail": "RCV (Spokane County) · overlays: Critical aquifer recharge area: low susceptibility",
           "values": {
@@ -1598,7 +1590,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 18,
+          "ms": 324,
           "status": "ok",
           "detail": "water likely (Pasadena Park Irr Dist 17); sewer not_found",
           "values": {
@@ -1620,7 +1612,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 41,
+          "ms": 6078,
           "status": "ok",
           "detail": "favorable (Scrabblers ashy fine sandy loam, 3 to 8 percent slopes)",
           "values": {
@@ -1636,7 +1628,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 41,
+          "ms": 6078,
           "status": "ok",
           "detail": "avg grade 5.3%, max 17.7%",
           "values": {
@@ -1649,7 +1641,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 215,
+          "ms": 284,
           "status": "ok",
           "detail": "Possible well association",
           "values": {
@@ -1661,7 +1653,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 40,
+          "ms": 228,
           "status": "ok",
           "detail": "assessed $199,510, class 85 Mining, no tax amount",
           "values": {
@@ -1680,7 +1672,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 19,
+          "ms": 1267,
           "status": "ok",
           "detail": "billed 2026 tax $23.50",
           "values": {
@@ -1693,7 +1685,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 642,
+          "ms": 1251,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -1705,7 +1697,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1683,
+          "ms": 1050,
           "status": "ok",
           "detail": "INLAND POWER & LIGHT COMPANY",
           "values": {
@@ -1718,7 +1710,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 28,
+          "ms": 20,
           "status": "ok",
           "detail": "RCV: Rural (10 uses)",
           "values": {
@@ -1730,13 +1722,13 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 19,
+          "ms": 6026,
           "status": "ok",
-          "detail": "16 cells, avg 6.9%",
+          "detail": "16 cells, avg 6.8%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 6.9,
-            "maxSlopePct": 17.7,
+            "avgSlopePct": 6.8,
+            "maxSlopePct": 17.6,
             "partial": false
           }
         }
@@ -1751,7 +1743,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 53,
+          "ms": 203,
           "status": "ok",
           "detail": "parcel 57302.9016, 9.77 ac",
           "values": {
@@ -1765,7 +1757,7 @@
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 113,
+          "ms": 123,
           "status": "ok",
           "detail": "305 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -1778,7 +1770,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 228,
+          "ms": 946,
           "status": "ok",
           "detail": "INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION",
           "values": {
@@ -1791,7 +1783,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 267,
+          "ms": 366,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -1809,7 +1801,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 38,
+          "ms": 2014,
           "status": "ok",
           "detail": "1 NWI feature(s)",
           "values": {
@@ -1821,7 +1813,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 547,
+          "ms": 1028,
           "status": "ok",
           "detail": "RCV (Spokane County) · overlays: Critical aquifer recharge area: low susceptibility",
           "values": {
@@ -1845,7 +1837,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 362,
+          "ms": 461,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -1865,7 +1857,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6021,
+          "ms": 6035,
           "status": "ok",
           "detail": "limited (Quinnamose-Micapeak complex, 30 to 55 percent slopes)",
           "values": {
@@ -1881,7 +1873,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6021,
+          "ms": 6035,
           "status": "ok",
           "detail": "avg grade 22.7%, max 39%",
           "values": {
@@ -1894,7 +1886,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 198,
+          "ms": 155,
           "status": "ok",
           "detail": "Likely existing well",
           "values": {
@@ -1906,7 +1898,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 38,
+          "ms": 234,
           "status": "ok",
           "detail": "assessed $469,010, class 18 Other Residential, no tax amount",
           "values": {
@@ -1925,7 +1917,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 2807,
+          "ms": 2431,
           "status": "unavailable",
           "detail": "unavailable: property tax not available",
           "values": {
@@ -1935,7 +1927,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 651,
+          "ms": 1088,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -1947,7 +1939,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1518,
+          "ms": 1529,
           "status": "ok",
           "detail": "INLAND POWER & LIGHT COMPANY",
           "values": {
@@ -1960,7 +1952,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 14,
+          "ms": 23,
           "status": "ok",
           "detail": "RCV: Rural (10 uses)",
           "values": {
@@ -1972,13 +1964,13 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 19,
+          "ms": 6031,
           "status": "ok",
-          "detail": "16 cells, avg 22%",
+          "detail": "16 cells, avg 17.9%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 22,
-            "maxSlopePct": 32.5,
+            "avgSlopePct": 17.9,
+            "maxSlopePct": 28.1,
             "partial": false
           }
         }
@@ -1993,7 +1985,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 90,
+          "ms": 206,
           "status": "ok",
           "detail": "parcel 37094.9101, 5 ac",
           "values": {
@@ -2007,7 +1999,7 @@
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 196,
+          "ms": 129,
           "status": "ok",
           "detail": "557 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -2020,7 +2012,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 304,
+          "ms": 287,
           "status": "ok",
           "detail": "AVISTA CORP; INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION",
           "values": {
@@ -2034,7 +2026,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 48,
+          "ms": 305,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -2052,7 +2044,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 16,
+          "ms": 512,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -2064,7 +2056,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 849,
+          "ms": 520,
           "status": "ok",
           "detail": "RCV (Spokane County) · overlays: Critical aquifer recharge area: low susceptibility",
           "values": {
@@ -2088,7 +2080,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 1001,
+          "ms": 1030,
           "status": "ok",
           "detail": "water likely (Whitworth Water District #2); sewer not_found",
           "values": {
@@ -2111,7 +2103,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 69,
+          "ms": 6026,
           "status": "ok",
           "detail": "favorable (Wapal gravelly ashy coarse sandy loam, 0 to 8 percent slopes)",
           "values": {
@@ -2127,7 +2119,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 69,
+          "ms": 6026,
           "status": "ok",
           "detail": "avg grade 2.1%, max 27.1%",
           "values": {
@@ -2140,7 +2132,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 214,
+          "ms": 158,
           "status": "ok",
           "detail": "No existing well match found",
           "values": {
@@ -2152,7 +2144,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 20,
+          "ms": 165,
           "status": "ok",
           "detail": "assessed $862,700, class 11 Single Unit, no tax amount",
           "values": {
@@ -2171,7 +2163,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 14,
+          "ms": 1956,
           "status": "ok",
           "detail": "billed 2026 tax $8,598.87",
           "values": {
@@ -2184,7 +2176,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 672,
+          "ms": 766,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -2196,7 +2188,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1525,
+          "ms": 559,
           "status": "ok",
           "detail": "AVISTA CORP, ~3 ft to mapped power",
           "values": {
@@ -2209,7 +2201,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 29,
+          "ms": 20,
           "status": "ok",
           "detail": "RCV: Rural (10 uses)",
           "values": {
@@ -2221,12 +2213,12 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 19,
+          "ms": 6029,
           "status": "ok",
-          "detail": "16 cells, avg 1.6%",
+          "detail": "16 cells, avg 1.5%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 1.6,
+            "avgSlopePct": 1.5,
             "maxSlopePct": 8.8,
             "partial": false
           }
@@ -2242,7 +2234,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 91,
+          "ms": 200,
           "status": "ok",
           "detail": "parcel 48121.9001, 158.65 ac",
           "values": {
@@ -2256,7 +2248,7 @@
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 197,
+          "ms": 183,
           "status": "ok",
           "detail": "79 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -2269,7 +2261,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 225,
+          "ms": 502,
           "status": "ok",
           "detail": "INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION",
           "values": {
@@ -2282,7 +2274,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 54,
+          "ms": 148,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -2300,7 +2292,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 35,
+          "ms": 1135,
           "status": "ok",
           "detail": "3 NWI feature(s)",
           "values": {
@@ -2312,7 +2304,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 745,
+          "ms": 679,
           "status": "ok",
           "detail": "FZ (Spokane County) · overlays: Critical aquifer recharge area: low susceptibility",
           "values": {
@@ -2336,7 +2328,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 429,
+          "ms": 324,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -2356,7 +2348,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6016,
+          "ms": 6028,
           "status": "ok",
           "detail": "limited (Keeler-Kruse complex, 15 to 30 percent slopes)",
           "values": {
@@ -2372,7 +2364,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6016,
+          "ms": 6028,
           "status": "ok",
           "detail": "avg grade 27.4%, max 72.3%",
           "values": {
@@ -2385,7 +2377,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 194,
+          "ms": 165,
           "status": "ok",
           "detail": "No existing well match found",
           "values": {
@@ -2397,7 +2389,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 17,
+          "ms": 196,
           "status": "ok",
           "detail": "assessed $10,280, class 88 Designated Forest Lnd, no tax amount",
           "values": {
@@ -2416,7 +2408,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 35,
+          "ms": 1385,
           "status": "ok",
           "detail": "billed 2026 tax $177.96",
           "values": {
@@ -2429,7 +2421,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 833,
+          "ms": 1260,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -2441,7 +2433,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 694,
+          "ms": 1537,
           "status": "ok",
           "detail": "INLAND POWER & LIGHT COMPANY",
           "values": {
@@ -2454,7 +2446,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 23,
+          "ms": 19,
           "status": "ok",
           "detail": "FZ: Resource Lands (8 uses)",
           "values": {
@@ -2466,7 +2458,7 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6029,
+          "ms": 6033,
           "status": "ok",
           "detail": "16 cells, avg 19.4%",
           "values": {
@@ -2487,7 +2479,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 66,
+          "ms": 452,
           "status": "ok",
           "detail": "parcel 48136.9052, 50.23 ac",
           "values": {
@@ -2501,7 +2493,7 @@
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 102,
+          "ms": 230,
           "status": "ok",
           "detail": "115 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -2514,7 +2506,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 250,
+          "ms": 473,
           "status": "ok",
           "detail": "INLAND POWER & LIGHT COMPANY; BONNEVILLE POWER ADMINISTRATION",
           "values": {
@@ -2527,7 +2519,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 235,
+          "ms": 136,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -2545,7 +2537,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 44,
+          "ms": 1360,
           "status": "ok",
           "detail": "7 NWI feature(s)",
           "values": {
@@ -2557,7 +2549,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 568,
+          "ms": 574,
           "status": "ok",
           "detail": "RCV (Spokane County) · overlays: Critical aquifer recharge area: low susceptibility; County-mapped wetland: permanent lake; Mapped wetland buffer: 190 foot buffer; Mapped wetland buffer: 250 foot buffer",
           "values": {
@@ -2586,7 +2578,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 307,
+          "ms": 443,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -2606,7 +2598,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6019,
+          "ms": 6051,
           "status": "ok",
           "detail": "limited (Blackprince-Ardtoo complex, 15 to 30 percent slopes)",
           "values": {
@@ -2622,7 +2614,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6019,
+          "ms": 6051,
           "status": "ok",
           "detail": "avg grade 15.7%, max 40.4%",
           "values": {
@@ -2635,7 +2627,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 178,
+          "ms": 188,
           "status": "ok",
           "detail": "No existing well match found",
           "values": {
@@ -2647,7 +2639,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 39,
+          "ms": 205,
           "status": "ok",
           "detail": "assessed $99,910, class 88 Designated Forest Lnd, no tax amount",
           "values": {
@@ -2666,7 +2658,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 34,
+          "ms": 2285,
           "status": "ok",
           "detail": "billed 2026 tax $790.25",
           "values": {
@@ -2679,7 +2671,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 641,
+          "ms": 1414,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -2691,7 +2683,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1518,
+          "ms": 1045,
           "status": "ok",
           "detail": "INLAND POWER & LIGHT COMPANY",
           "values": {
@@ -2704,7 +2696,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 29,
+          "ms": 24,
           "status": "ok",
           "detail": "RCV: Rural (10 uses)",
           "values": {
@@ -2716,13 +2708,13 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 19,
+          "ms": 6058,
           "status": "ok",
-          "detail": "16 cells, avg 12.3%",
+          "detail": "16 cells, avg 11.5%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 12.3,
-            "maxSlopePct": 22.2,
+            "avgSlopePct": 11.5,
+            "maxSlopePct": 18.2,
             "partial": false
           }
         }
@@ -2737,7 +2729,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 73,
+          "ms": 211,
           "status": "ok",
           "detail": "parcel 32322.9002, 156.55 ac",
           "values": {
@@ -2751,7 +2743,7 @@
         "wells": {
           "route": "/api/arcgis",
           "httpStatus": 200,
-          "ms": 107,
+          "ms": 191,
           "status": "ok",
           "detail": "14 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -2764,7 +2756,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 224,
+          "ms": 502,
           "status": "ok",
           "detail": "INLAND POWER & LIGHT COMPANY; AVISTA CORP; BONNEVILLE POWER ADMINISTRATION",
           "values": {
@@ -2778,7 +2770,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 33,
+          "ms": 150,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -2796,7 +2788,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 17,
+          "ms": 654,
           "status": "ok",
           "detail": "1 NWI feature(s)",
           "values": {
@@ -2808,7 +2800,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 606,
+          "ms": 462,
           "status": "ok",
           "detail": "LTA (Spokane County) · overlays: Critical aquifer recharge area: low susceptibility",
           "values": {
@@ -2832,7 +2824,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 474,
+          "ms": 572,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -2852,7 +2844,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 19,
+          "ms": 6032,
           "status": "ok",
           "detail": "moderate (Naff-Thatuna complex, 8 to 25 percent slopes)",
           "values": {
@@ -2868,7 +2860,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 19,
+          "ms": 6032,
           "status": "ok",
           "detail": "avg grade 7.7%, max 24.8%",
           "values": {
@@ -2881,7 +2873,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 212,
+          "ms": 161,
           "status": "ok",
           "detail": "No existing well match found",
           "values": {
@@ -2893,7 +2885,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 19,
+          "ms": 175,
           "status": "ok",
           "detail": "assessed $62,690, class 83 Cur - Use - Ag, no tax amount",
           "values": {
@@ -2912,7 +2904,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 28,
+          "ms": 1400,
           "status": "ok",
           "detail": "billed 2026 tax $476.71",
           "values": {
@@ -2925,7 +2917,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 623,
+          "ms": 1246,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -2937,7 +2929,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1517,
+          "ms": 1532,
           "status": "ok",
           "detail": "INLAND POWER & LIGHT COMPANY",
           "values": {
@@ -2950,7 +2942,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 26,
+          "ms": 25,
           "status": "ok",
           "detail": "LTA: Resource Lands (8 uses)",
           "values": {
@@ -2962,7 +2954,7 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6015,
+          "ms": 6025,
           "status": "ok",
           "detail": "16 cells, avg 3.4%",
           "values": {
@@ -2978,11 +2970,11 @@
   ],
   "summary": {
     "parcels": 12,
-    "failed": 0,
+    "failed": 2,
     "layerCounts": {
-      "ok": 175,
+      "ok": 173,
       "unavailable": 17,
-      "error": 0,
+      "error": 2,
       "mismatch": 0,
       "skipped": 0
     }
