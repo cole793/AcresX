@@ -2,8 +2,8 @@
   "county": "Gallatin",
   "state": "MT",
   "baseUrl": "https://acresx.cole-groshens.workers.dev",
-  "startedAt": "2026-12-14T04:27:05.520Z",
-  "finishedAt": "2026-12-14T04:32:22.688Z",
+  "startedAt": "2026-12-15T10:52:25.372Z",
+  "finishedAt": "2026-12-15T10:57:43.145Z",
   "results": [
     {
       "parcelId": "06079621201790000",
@@ -13,7 +13,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 603,
+          "ms": 1822,
           "status": "ok",
           "detail": "parcel 06079621201790000, 19.34 ac (mapped)",
           "values": {
@@ -28,7 +28,7 @@
         "wells": {
           "route": "/api/well-search",
           "httpStatus": 200,
-          "ms": 591,
+          "ms": 942,
           "status": "ok",
           "detail": "109 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -41,7 +41,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 351,
+          "ms": 603,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT)",
           "values": {
@@ -53,7 +53,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 6695,
+          "ms": 379,
           "status": "ok",
           "detail": "zones D (via FEMA NFHL)",
           "values": {
@@ -71,7 +71,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 434,
+          "ms": 243,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -83,7 +83,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 1008,
+          "ms": 925,
           "status": "ok",
           "detail": "UNZONED (Gallatin County) · overlays: none mapped",
           "values": {
@@ -103,7 +103,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 819,
+          "ms": 728,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -123,7 +123,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6028,
+          "ms": 14300,
           "status": "ok",
           "detail": "favorable (Amsterdam-Quagle silt loams, 4 to 8 percent slopes)",
           "values": {
@@ -139,7 +139,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6028,
+          "ms": 14300,
           "status": "ok",
           "detail": "avg grade 6%, max 23.9%",
           "values": {
@@ -152,7 +152,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 454,
+          "ms": 898,
           "status": "ok",
           "detail": "Possible well record near this parcel",
           "values": {
@@ -164,7 +164,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 286,
+          "ms": 524,
           "status": "ok",
           "detail": "assessed $1,221, no tax amount",
           "values": {
@@ -183,7 +183,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 511,
+          "ms": 2595,
           "status": "ok",
           "detail": "billed 2026 tax $69.97",
           "values": {
@@ -196,7 +196,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 1434,
+          "ms": 1089,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -208,7 +208,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 862,
+          "ms": 1541,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT)",
           "values": {
@@ -221,7 +221,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 16,
+          "ms": 15,
           "status": "ok",
           "detail": "UNZONED: Unzoned (5 uses)",
           "values": {
@@ -233,13 +233,13 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6042,
+          "ms": 1514,
           "status": "ok",
-          "detail": "16 cells, avg 5.2%",
+          "detail": "16 cells, avg 6.5%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 5.2,
-            "maxSlopePct": 7.8,
+            "avgSlopePct": 6.5,
+            "maxSlopePct": 14.9,
             "partial": false
           }
         }
@@ -254,7 +254,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 355,
+          "ms": 1464,
           "status": "ok",
           "detail": "parcel 06079611101010000, 316.97 ac (mapped)",
           "values": {
@@ -269,7 +269,7 @@
         "wells": {
           "route": "/api/well-search",
           "httpStatus": 200,
-          "ms": 205,
+          "ms": 596,
           "status": "ok",
           "detail": "113 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -282,7 +282,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 300,
+          "ms": 336,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT)",
           "values": {
@@ -294,7 +294,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 496,
+          "ms": 307,
           "status": "ok",
           "detail": "zones X, D (via FEMA NFHL)",
           "values": {
@@ -313,7 +313,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 1519,
+          "ms": 837,
           "status": "ok",
           "detail": "4 NWI feature(s)",
           "values": {
@@ -325,7 +325,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 551,
+          "ms": 509,
           "status": "ok",
           "detail": "UNZONED (Gallatin County) · overlays: none mapped",
           "values": {
@@ -345,7 +345,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 224,
+          "ms": 581,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -365,7 +365,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6037,
+          "ms": 14270,
           "status": "ok",
           "detail": "limited (Cabbart-Amesha-Trimad complex, 15 to 45 percent slopes)",
           "values": {
@@ -381,7 +381,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6037,
+          "ms": 14270,
           "status": "ok",
           "detail": "avg grade 9.8%, max 36.6%",
           "values": {
@@ -394,7 +394,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 370,
+          "ms": 579,
           "status": "ok",
           "detail": "Recorded well on this parcel",
           "values": {
@@ -406,7 +406,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 228,
+          "ms": 355,
           "status": "ok",
           "detail": "assessed $530,345, no tax amount",
           "values": {
@@ -425,7 +425,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 207,
+          "ms": 1240,
           "status": "ok",
           "detail": "billed 2026 tax $3,884.15",
           "values": {
@@ -438,7 +438,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 556,
+          "ms": 870,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -450,7 +450,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1529,
+          "ms": 1521,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT)",
           "values": {
@@ -463,7 +463,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 186,
+          "ms": 13,
           "status": "ok",
           "detail": "UNZONED: Unzoned (5 uses)",
           "values": {
@@ -475,13 +475,13 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6044,
+          "ms": 2983,
           "status": "ok",
-          "detail": "16 cells, avg 5.3%",
+          "detail": "16 cells, avg 5.7%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 5.3,
-            "maxSlopePct": 11.4,
+            "avgSlopePct": 5.7,
+            "maxSlopePct": 13.2,
             "partial": false
           }
         }
@@ -496,7 +496,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 408,
+          "ms": 655,
           "status": "ok",
           "detail": "parcel 06069818101020000, 2.97 ac (mapped)",
           "values": {
@@ -511,7 +511,7 @@
         "wells": {
           "route": "/api/well-search",
           "httpStatus": 200,
-          "ms": 557,
+          "ms": 269,
           "status": "ok",
           "detail": "426 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -524,7 +524,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 289,
+          "ms": 344,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT)",
           "values": {
@@ -536,7 +536,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 114,
+          "ms": 115,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -554,7 +554,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 525,
+          "ms": 319,
           "status": "ok",
           "detail": "1 NWI feature(s)",
           "values": {
@@ -566,7 +566,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 504,
+          "ms": 445,
           "status": "ok",
           "detail": "UNZONED (Gallatin County) · overlays: none mapped",
           "values": {
@@ -586,7 +586,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 251,
+          "ms": 283,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -606,7 +606,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6057,
+          "ms": 6025,
           "status": "ok",
           "detail": "favorable (Hyalite-Beaverton complex, 0 to 4 percent slopes)",
           "values": {
@@ -622,7 +622,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6057,
+          "ms": 6025,
           "status": "ok",
           "detail": "avg grade 5.1%, max 7.6%",
           "values": {
@@ -635,7 +635,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 274,
+          "ms": 401,
           "status": "ok",
           "detail": "No existing well match found",
           "values": {
@@ -647,7 +647,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 271,
+          "ms": 371,
           "status": "ok",
           "detail": "assessed $1,067,605, no tax amount",
           "values": {
@@ -666,7 +666,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 507,
+          "ms": 467,
           "status": "ok",
           "detail": "billed 2026 tax $3,336.11",
           "values": {
@@ -679,7 +679,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 1183,
+          "ms": 835,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -691,7 +691,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 547,
+          "ms": 1522,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT)",
           "values": {
@@ -704,7 +704,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 18,
+          "ms": 15,
           "status": "ok",
           "detail": "UNZONED: Unzoned (5 uses)",
           "values": {
@@ -716,13 +716,13 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6078,
+          "ms": 1149,
           "status": "ok",
-          "detail": "16 cells, avg 5.1%",
+          "detail": "16 cells, avg 5.8%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 5.1,
-            "maxSlopePct": 7.1,
+            "avgSlopePct": 5.8,
+            "maxSlopePct": 15.3,
             "partial": false
           }
         }
@@ -737,7 +737,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 460,
+          "ms": 444,
           "status": "ok",
           "detail": "parcel 06079801358210000, 0.1 ac (mapped)",
           "values": {
@@ -752,7 +752,7 @@
         "wells": {
           "route": "/api/well-search",
           "httpStatus": 200,
-          "ms": 774,
+          "ms": 433,
           "status": "ok",
           "detail": "1505 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -765,7 +765,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 319,
+          "ms": 262,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT)",
           "values": {
@@ -777,7 +777,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 287,
+          "ms": 188,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -795,7 +795,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 230,
+          "ms": 181,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -807,7 +807,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 597,
+          "ms": 1012,
           "status": "ok",
           "detail": "R-3 (City of Bozeman) · overlays: none mapped",
           "values": {
@@ -827,7 +827,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 242,
+          "ms": 289,
           "status": "ok",
           "detail": "water served (City of Bozeman) 9 m; sewer served (City of Bozeman) 13 m",
           "values": {
@@ -853,7 +853,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6035,
+          "ms": 703,
           "status": "ok",
           "detail": "limited (Blossberg loam, 0 to 2 percent slopes)",
           "values": {
@@ -869,7 +869,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6035,
+          "ms": 703,
           "status": "ok",
           "detail": "avg grade 1.5%, max 1.6%",
           "values": {
@@ -882,7 +882,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 213,
+          "ms": 304,
           "status": "ok",
           "detail": "No existing well match found",
           "values": {
@@ -894,7 +894,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 235,
+          "ms": 331,
           "status": "ok",
           "detail": "assessed $662,000, no tax amount",
           "values": {
@@ -913,7 +913,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 558,
+          "ms": 359,
           "status": "ok",
           "detail": "billed 2026 tax $3,337.65",
           "values": {
@@ -926,7 +926,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 566,
+          "ms": 866,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -938,7 +938,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1005,
+          "ms": 1544,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT)",
           "values": {
@@ -951,7 +951,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 15,
+          "ms": 14,
           "status": "unavailable",
           "detail": "zone_not_mapped",
           "values": {
@@ -961,7 +961,7 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6038,
+          "ms": 6048,
           "status": "ok",
           "detail": "16 cells, avg 1.5%",
           "values": {
@@ -982,7 +982,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 277,
+          "ms": 405,
           "status": "ok",
           "detail": "parcel 06069905302080000, 9.88 ac (mapped)",
           "values": {
@@ -997,7 +997,7 @@
         "wells": {
           "route": "/api/well-search",
           "httpStatus": 200,
-          "ms": 299,
+          "ms": 284,
           "status": "ok",
           "detail": "555 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -1010,7 +1010,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 302,
+          "ms": 253,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT); PARK ELECTRIC COOP INC",
           "values": {
@@ -1023,7 +1023,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 281,
+          "ms": 116,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -1041,7 +1041,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 161,
+          "ms": 112,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -1053,7 +1053,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 346,
+          "ms": 519,
           "status": "ok",
           "detail": "RR-10 (Gallatin County) · overlays: none mapped",
           "values": {
@@ -1073,7 +1073,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 172,
+          "ms": 545,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -1093,7 +1093,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6021,
+          "ms": 4453,
           "status": "ok",
           "detail": "limited (Bavdark loam, 8 to 25 percent slopes)",
           "values": {
@@ -1109,7 +1109,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6021,
+          "ms": 4453,
           "status": "ok",
           "detail": "avg grade 15.5%, max 28%",
           "values": {
@@ -1122,7 +1122,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 391,
+          "ms": 473,
           "status": "ok",
           "detail": "Possible well record near this parcel",
           "values": {
@@ -1134,7 +1134,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 237,
+          "ms": 837,
           "status": "ok",
           "detail": "assessed $1,228,455, no tax amount",
           "values": {
@@ -1153,7 +1153,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 305,
+          "ms": 1331,
           "status": "ok",
           "detail": "billed 2026 tax $9,208.96",
           "values": {
@@ -1166,7 +1166,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 1159,
+          "ms": 791,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -1178,7 +1178,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1521,
+          "ms": 1523,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT)",
           "values": {
@@ -1203,7 +1203,7 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6020,
+          "ms": 6023,
           "status": "ok",
           "detail": "16 cells, avg 15%",
           "values": {
@@ -1224,7 +1224,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 352,
+          "ms": 756,
           "status": "ok",
           "detail": "parcel 06069624301010000, 159.05 ac (mapped)",
           "values": {
@@ -1239,7 +1239,7 @@
         "wells": {
           "route": "/api/well-search",
           "httpStatus": 200,
-          "ms": 148,
+          "ms": 171,
           "status": "ok",
           "detail": "11 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -1252,7 +1252,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 268,
+          "ms": 277,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT)",
           "values": {
@@ -1264,7 +1264,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 272,
+          "ms": 321,
           "status": "ok",
           "detail": "zones D (via FEMA NFHL)",
           "values": {
@@ -1282,7 +1282,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 557,
+          "ms": 139,
           "status": "ok",
           "detail": "2 NWI feature(s)",
           "values": {
@@ -1294,7 +1294,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 547,
+          "ms": 409,
           "status": "ok",
           "detail": "UNZONED (Gallatin County) · overlays: none mapped",
           "values": {
@@ -1314,7 +1314,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 387,
+          "ms": 301,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -1334,7 +1334,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6021,
+          "ms": 1424,
           "status": "ok",
           "detail": "moderate (Bangtail-Adel loams, 4 to 25 percent slopes)",
           "values": {
@@ -1350,7 +1350,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6021,
+          "ms": 1424,
           "status": "ok",
           "detail": "avg grade 25.3%, max 68.5%",
           "values": {
@@ -1363,7 +1363,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 279,
+          "ms": 852,
           "status": "ok",
           "detail": "No existing well match found",
           "values": {
@@ -1375,7 +1375,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 291,
+          "ms": 713,
           "status": "ok",
           "detail": "assessed $18,108, no tax amount",
           "values": {
@@ -1394,7 +1394,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 781,
+          "ms": 866,
           "status": "ok",
           "detail": "billed 2026 tax $125.71",
           "values": {
@@ -1407,7 +1407,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 585,
+          "ms": 852,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -1419,7 +1419,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 548,
+          "ms": 719,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT)",
           "values": {
@@ -1432,7 +1432,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 18,
+          "ms": 12,
           "status": "ok",
           "detail": "UNZONED: Unzoned (5 uses)",
           "values": {
@@ -1444,13 +1444,13 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 4684,
+          "ms": 6018,
           "status": "ok",
-          "detail": "16 cells, avg 22.4%",
+          "detail": "16 cells, avg 22.6%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 22.4,
-            "maxSlopePct": 30.6,
+            "avgSlopePct": 22.6,
+            "maxSlopePct": 30.9,
             "partial": false
           }
         }
@@ -1465,7 +1465,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 295,
+          "ms": 592,
           "status": "ok",
           "detail": "parcel 06033804413010000, 3.33 ac (mapped)",
           "values": {
@@ -1480,7 +1480,7 @@
         "wells": {
           "route": "/api/well-search",
           "httpStatus": 200,
-          "ms": 220,
+          "ms": 199,
           "status": "ok",
           "detail": "245 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -1493,7 +1493,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 296,
+          "ms": 239,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT)",
           "values": {
@@ -1505,7 +1505,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 525,
+          "ms": 181,
           "status": "ok",
           "detail": "zones D (via FEMA NFHL)",
           "values": {
@@ -1523,7 +1523,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 93,
+          "ms": 76,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -1535,7 +1535,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 462,
+          "ms": 446,
           "status": "ok",
           "detail": "RC-SF-10 (Gallatin County) · overlays: none mapped",
           "values": {
@@ -1555,7 +1555,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 148,
+          "ms": 277,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -1604,7 +1604,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 410,
+          "ms": 451,
           "status": "ok",
           "detail": "Recorded well on this parcel",
           "values": {
@@ -1616,7 +1616,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 208,
+          "ms": 345,
           "status": "ok",
           "detail": "assessed $2,012,317, no tax amount",
           "values": {
@@ -1635,7 +1635,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 274,
+          "ms": 438,
           "status": "ok",
           "detail": "billed 2026 tax $14,164.97",
           "values": {
@@ -1648,7 +1648,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 666,
+          "ms": 857,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -1660,7 +1660,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1542,
+          "ms": 1525,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT)",
           "values": {
@@ -1673,7 +1673,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 30,
+          "ms": 17,
           "status": "ok",
           "detail": "RC-SF-10: Rural Residential (7 uses)",
           "values": {
@@ -1685,13 +1685,13 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6021,
+          "ms": 4395,
           "status": "ok",
-          "detail": "16 cells, avg 15.9%",
+          "detail": "16 cells, avg 16.2%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 15.9,
-            "maxSlopePct": 36.1,
+            "avgSlopePct": 16.2,
+            "maxSlopePct": 25.6,
             "partial": false
           }
         }
@@ -1706,7 +1706,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 283,
+          "ms": 413,
           "status": "ok",
           "detail": "parcel 06033908402700000, 0.42 ac (mapped)",
           "values": {
@@ -1721,7 +1721,7 @@
         "wells": {
           "route": "/api/well-search",
           "httpStatus": 200,
-          "ms": 270,
+          "ms": 252,
           "status": "ok",
           "detail": "313 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -1734,7 +1734,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 288,
+          "ms": 251,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT)",
           "values": {
@@ -1746,7 +1746,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 116,
+          "ms": 98,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -1764,7 +1764,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 135,
+          "ms": 56,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -1776,7 +1776,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 492,
+          "ms": 547,
           "status": "ok",
           "detail": "R-SF-11000 (Gallatin County) · overlays: none mapped",
           "values": {
@@ -1796,7 +1796,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 182,
+          "ms": 226,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -1816,7 +1816,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6024,
+          "ms": 1210,
           "status": "ok",
           "detail": "favorable (Bridger loam, 2 to 8 percent slopes)",
           "values": {
@@ -1832,7 +1832,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6024,
+          "ms": 1210,
           "status": "ok",
           "detail": "avg grade 2.2%, max 3%",
           "values": {
@@ -1845,7 +1845,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 172,
+          "ms": 1272,
           "status": "ok",
           "detail": "No existing well match found",
           "values": {
@@ -1857,7 +1857,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 203,
+          "ms": 6959,
           "status": "ok",
           "detail": "assessed $1,479,400, no tax amount",
           "values": {
@@ -1876,7 +1876,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 246,
+          "ms": 666,
           "status": "ok",
           "detail": "billed 2026 tax $4,360.14",
           "values": {
@@ -1889,7 +1889,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 1301,
+          "ms": 624,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -1901,7 +1901,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1526,
+          "ms": 1535,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT)",
           "values": {
@@ -1914,7 +1914,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 17,
+          "ms": 14,
           "status": "ok",
           "detail": "R-SF-11000: Residential (7 uses)",
           "values": {
@@ -1926,13 +1926,13 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6022,
+          "ms": 5526,
           "status": "ok",
-          "detail": "16 cells, avg 2.3%",
+          "detail": "16 cells, avg 3.2%",
           "values": {
             "cellCount": 16,
-            "avgSlopePct": 2.3,
-            "maxSlopePct": 3,
+            "avgSlopePct": 3.2,
+            "maxSlopePct": 7.7,
             "partial": false
           }
         }
@@ -1947,7 +1947,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 562,
+          "ms": 1309,
           "status": "ok",
           "detail": "parcel 06110827101470000, 19.8 ac (mapped)",
           "values": {
@@ -1962,7 +1962,7 @@
         "wells": {
           "route": "/api/well-search",
           "httpStatus": 200,
-          "ms": 544,
+          "ms": 196,
           "status": "ok",
           "detail": "149 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -1975,7 +1975,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 309,
+          "ms": 239,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT)",
           "values": {
@@ -1987,7 +1987,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 334,
+          "ms": 88,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -2005,7 +2005,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 212,
+          "ms": 83,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -2017,7 +2017,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 190,
+          "ms": 177,
           "status": "unavailable",
           "detail": "No mapped zoning district · overlays: none mapped",
           "values": {
@@ -2037,7 +2037,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 437,
+          "ms": 145,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -2057,7 +2057,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6158,
+          "ms": 831,
           "status": "ok",
           "detail": "moderate (Amesha loam, 8 to 15 percent slopes)",
           "values": {
@@ -2073,7 +2073,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6158,
+          "ms": 831,
           "status": "ok",
           "detail": "avg grade 16.5%, max 48%",
           "values": {
@@ -2086,7 +2086,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 389,
+          "ms": 1195,
           "status": "ok",
           "detail": "Recorded well on this parcel",
           "values": {
@@ -2098,7 +2098,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 240,
+          "ms": 587,
           "status": "ok",
           "detail": "assessed $1,554,437, no tax amount",
           "values": {
@@ -2117,7 +2117,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 536,
+          "ms": 1024,
           "status": "ok",
           "detail": "billed 2026 tax $7,192.78",
           "values": {
@@ -2130,7 +2130,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 1326,
+          "ms": 886,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -2142,7 +2142,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1093,
+          "ms": 1521,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT)",
           "values": {
@@ -2163,7 +2163,7 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 4971,
+          "ms": 3339,
           "status": "ok",
           "detail": "16 cells, avg 14.2%",
           "values": {
@@ -2184,7 +2184,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 272,
+          "ms": 723,
           "status": "ok",
           "detail": "parcel 06101033302010000, 74.68 ac (mapped)",
           "values": {
@@ -2199,7 +2199,7 @@
         "wells": {
           "route": "/api/well-search",
           "httpStatus": 200,
-          "ms": 430,
+          "ms": 438,
           "status": "ok",
           "detail": "1581 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -2212,7 +2212,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 295,
+          "ms": 289,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT)",
           "values": {
@@ -2224,7 +2224,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 234,
+          "ms": 139,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -2242,7 +2242,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 237,
+          "ms": 222,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -2254,7 +2254,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 349,
+          "ms": 186,
           "status": "unavailable",
           "detail": "No mapped zoning district · overlays: none mapped",
           "values": {
@@ -2274,7 +2274,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 186,
+          "ms": 163,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -2294,7 +2294,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6023,
+          "ms": 2437,
           "status": "ok",
           "detail": "favorable (Beaverell loam, 0 to 2 percent slopes)",
           "values": {
@@ -2310,7 +2310,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6023,
+          "ms": 2437,
           "status": "ok",
           "detail": "avg grade 0.7%, max 0.9%",
           "values": {
@@ -2323,7 +2323,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 398,
+          "ms": 4321,
           "status": "ok",
           "detail": "Possible well record near this parcel",
           "values": {
@@ -2335,7 +2335,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 209,
+          "ms": 670,
           "status": "ok",
           "detail": "assessed $4,500, no tax amount",
           "values": {
@@ -2354,7 +2354,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 258,
+          "ms": 1139,
           "status": "ok",
           "detail": "billed 2026 tax $0.00",
           "values": {
@@ -2367,7 +2367,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 1137,
+          "ms": 751,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -2379,7 +2379,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1523,
+          "ms": 778,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT)",
           "values": {
@@ -2400,7 +2400,7 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6021,
+          "ms": 6020,
           "status": "ok",
           "detail": "16 cells, avg 0.6%",
           "values": {
@@ -2421,7 +2421,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 304,
+          "ms": 1388,
           "status": "ok",
           "detail": "parcel 06042734301530000, 2.76 ac (mapped)",
           "values": {
@@ -2436,7 +2436,7 @@
         "wells": {
           "route": "/api/well-search",
           "httpStatus": 200,
-          "ms": 262,
+          "ms": 267,
           "status": "ok",
           "detail": "315 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -2449,7 +2449,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 427,
+          "ms": 289,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT)",
           "values": {
@@ -2461,7 +2461,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 263,
+          "ms": 235,
           "status": "ok",
           "detail": "zones D (via FEMA NFHL)",
           "values": {
@@ -2479,7 +2479,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 525,
+          "ms": 321,
           "status": "ok",
           "detail": "1 NWI feature(s)",
           "values": {
@@ -2491,7 +2491,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 570,
+          "ms": 402,
           "status": "ok",
           "detail": "RC-SF-2.5 (Gallatin County) · overlays: none mapped",
           "values": {
@@ -2511,7 +2511,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 234,
+          "ms": 384,
           "status": "ok",
           "detail": "water not_found; sewer not_found",
           "values": {
@@ -2531,7 +2531,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6029,
+          "ms": 6001,
           "status": "ok",
           "detail": "limited (Lonniebee-Cowood complex, 35 to 60 percent slopes)",
           "values": {
@@ -2547,7 +2547,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 6029,
+          "ms": 6001,
           "status": "ok",
           "detail": "avg grade 29.2%, max 58.5%",
           "values": {
@@ -2560,7 +2560,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 329,
+          "ms": 1493,
           "status": "ok",
           "detail": "Possible well record near this parcel",
           "values": {
@@ -2572,7 +2572,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 258,
+          "ms": 973,
           "status": "ok",
           "detail": "assessed $869,596, no tax amount",
           "values": {
@@ -2591,7 +2591,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 348,
+          "ms": 1848,
           "status": "ok",
           "detail": "billed 2026 tax $5,501.61",
           "values": {
@@ -2604,7 +2604,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 1023,
+          "ms": 811,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -2616,7 +2616,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 569,
+          "ms": 1519,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT)",
           "values": {
@@ -2629,7 +2629,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 18,
+          "ms": 16,
           "status": "ok",
           "detail": "RC-SF-2.5: Residential (7 uses)",
           "values": {
@@ -2641,7 +2641,7 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6021,
+          "ms": 6019,
           "status": "ok",
           "detail": "16 cells, avg 22%",
           "values": {
@@ -2662,7 +2662,7 @@
         "parcel": {
           "route": "/api/parcel-search",
           "httpStatus": 200,
-          "ms": 287,
+          "ms": 1099,
           "status": "ok",
           "detail": "parcel 06079812230210000, 0.26 ac (mapped)",
           "values": {
@@ -2677,7 +2677,7 @@
         "wells": {
           "route": "/api/well-search",
           "httpStatus": 200,
-          "ms": 444,
+          "ms": 445,
           "status": "ok",
           "detail": "1476 well record(s), 5 of nearest 5 report depth",
           "values": {
@@ -2690,7 +2690,7 @@
         "utility": {
           "route": "/api/utility-territory",
           "httpStatus": 200,
-          "ms": 283,
+          "ms": 242,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT)",
           "values": {
@@ -2702,7 +2702,7 @@
         "flood": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 113,
+          "ms": 95,
           "status": "ok",
           "detail": "zones X (via FEMA NFHL)",
           "values": {
@@ -2720,7 +2720,7 @@
         "wetlands": {
           "route": "/api/hazards",
           "httpStatus": 200,
-          "ms": 274,
+          "ms": 208,
           "status": "ok",
           "detail": "no NWI wetlands",
           "values": {
@@ -2732,7 +2732,7 @@
         "zoning": {
           "route": "/api/zoning-permits",
           "httpStatus": 200,
-          "ms": 434,
+          "ms": 814,
           "status": "ok",
           "detail": "R-2 (City of Bozeman) · overlays: none mapped",
           "values": {
@@ -2752,7 +2752,7 @@
         "publicUtilities": {
           "route": "/api/public-utilities",
           "httpStatus": 200,
-          "ms": 283,
+          "ms": 357,
           "status": "ok",
           "detail": "water served (City of Bozeman) 12 m; sewer served (City of Bozeman) 3 m",
           "values": {
@@ -2778,7 +2778,7 @@
         "soil": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 5503,
+          "ms": 2841,
           "status": "ok",
           "detail": "moderate (Urban land)",
           "values": {
@@ -2794,7 +2794,7 @@
         "terrain": {
           "route": "/api/land-analysis",
           "httpStatus": 200,
-          "ms": 5503,
+          "ms": 2841,
           "status": "ok",
           "detail": "avg grade 1.4%, max 1.8%",
           "values": {
@@ -2807,7 +2807,7 @@
         "existingWell": {
           "route": "/api/existing-well",
           "httpStatus": 200,
-          "ms": 197,
+          "ms": 1309,
           "status": "ok",
           "detail": "No existing well match found",
           "values": {
@@ -2819,7 +2819,7 @@
         "assessment": {
           "route": "/api/property-assessment",
           "httpStatus": 200,
-          "ms": 204,
+          "ms": 529,
           "status": "ok",
           "detail": "assessed $742,800, no tax amount",
           "values": {
@@ -2838,7 +2838,7 @@
         "tax": {
           "route": "/api/property-tax",
           "httpStatus": 200,
-          "ms": 554,
+          "ms": 1836,
           "status": "unavailable",
           "detail": "not_found: iTax lists no tax bill for this parcel.",
           "values": {
@@ -2848,7 +2848,7 @@
         "listing": {
           "route": "/api/reso-listings",
           "httpStatus": 200,
-          "ms": 1579,
+          "ms": 811,
           "status": "unavailable",
           "detail": "no listing match in connected dataset (not evidence the parcel is unlisted)",
           "values": {
@@ -2860,7 +2860,7 @@
         "power": {
           "route": "/api/power-intelligence",
           "httpStatus": 200,
-          "ms": 1523,
+          "ms": 1528,
           "status": "ok",
           "detail": "NORTHWESTERN ENERGY LLC - (MT)",
           "values": {
@@ -2873,7 +2873,7 @@
         "zoningRules": {
           "route": "/api/zoning-rules",
           "httpStatus": 200,
-          "ms": 19,
+          "ms": 15,
           "status": "unavailable",
           "detail": "zone_not_mapped",
           "values": {
@@ -2883,7 +2883,7 @@
         "slope": {
           "route": "/api/slope-grid",
           "httpStatus": 200,
-          "ms": 6019,
+          "ms": 6023,
           "status": "ok",
           "detail": "16 cells, avg 1.4%",
           "values": {
