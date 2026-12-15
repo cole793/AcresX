@@ -1,35 +1,116 @@
 {
-  "runId": "49212352165",
+  "runId": "49523132638",
   "county": "Spokane",
-  "alerting": false,
-  "aboveThreshold": false,
+  "alerting": true,
+  "aboveThreshold": true,
   "changed": true,
-  "title": "Validation: Spokane — 0 layers broken",
-  "body": "The scheduled county validation for Spokane, WA found broken layers (run 2026-12-14T04:32:36.389Z).\n\n- Run: https://github.com/cole793/AcresX/actions/runs/49212352165\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/spokane.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/spokane-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n\n## Broken layers\n\n| Layer | Parcels broken | Why it alerts | Parcel | Status | Detail |\n|---|---|---|---|---|---|\n\nAlso failing, below the alert threshold or waiting for a second run:\n\n- Wetlands: 2 of 12 (35234.0602, 46301.9025)\n\nAlert rule: a layer alerts when it is broken (error or mismatch) for at least 3 parcels in one run, or when it meets the threshold (3 parcels, or any parcel for the parcel lookup) in two consecutive runs. This issue closes when no layer meets the threshold.\n\n## Changes since the previous run\n\nParcel x layer cells: newly broken 2, still broken 0, recovered 0, newly unavailable 0.\n\n### Newly broken\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 35234.0602 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n| 46301.9025 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI timeout after 8s; retry returned 503 |\n\nResults are screening checks of the deployed site against county and state servers. Verify a failure in the results before changing code.\n",
-  "updateComment": "Still broken in run 2026-12-14T04:32:36.389Z: none alerting.\n\n- Run: https://github.com/cole793/AcresX/actions/runs/49212352165\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/spokane.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/spokane-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n\n| Layer | Parcels broken | Why it alerts | Parcel | Status | Detail |\n|---|---|---|---|---|---|\n\nAlso failing, below the alert threshold or waiting for a second run:\n\n- Wetlands: 2 of 12 (35234.0602, 46301.9025)\n\n## Changes since the previous run\n\nParcel x layer cells: newly broken 2, still broken 0, recovered 0, newly unavailable 0.\n\n### Newly broken\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 35234.0602 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n| 46301.9025 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI timeout after 8s; retry returned 503 |\n\n",
-  "recoveredComment": "Recovered: no layer meets the alert threshold in run 2026-12-14T04:32:36.389Z. Closing this issue.\n\n- Run: https://github.com/cole793/AcresX/actions/runs/49212352165\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/spokane.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/spokane-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n\nAlso failing, below the alert threshold or waiting for a second run:\n\n- Wetlands: 2 of 12 (35234.0602, 46301.9025)\n",
+  "title": "Validation: Spokane — 2 layers broken",
+  "body": "The scheduled county validation for Spokane, WA found broken layers (run 2026-12-15T10:57:25.649Z).\n\n- Run: https://github.com/cole793/AcresX/actions/runs/49523132638\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/spokane.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/spokane-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n\n## Broken layers\n\n| Layer | Parcels broken | Why it alerts | Parcel | Status | Detail |\n|---|---|---|---|---|---|\n| Zoning | 6 of 12 | broken for 6 of 12 parcels in this run | 35204.2729 | mismatch | zoning.code: expected \"R1\", got null; zoning.jurisdiction: expected \"City of Spokane\", got \"Spokane County\" |\n|  |  |  | 35234.0602 | mismatch | zoning.code: expected \"R-3\", got null; zoning.jurisdiction: expected \"City of Spokane Valley\", got \"Spokane County\" |\n|  |  |  | 13013.2211 | mismatch | zoning.code: expected \"R-1\", got null; zoning.jurisdiction: expected \"City of Cheney\", got \"Spokane County\" |\n|  |  |  | 57344.0125 | mismatch | zoning.code: expected \"RCV\", got null |\n|  |  |  | 43341.0110 | mismatch | zoning.code: expected \"LTA\", got null |\n|  |  |  | 46301.9025 | error | timeout after 30s |\n| Assessment | 6 of 12 | broken for 6 of 12 parcels in this run | 35204.2729 | mismatch | assessment.propertyClass: expected \"77\", got null |\n|  |  |  | 35234.0602 | mismatch | assessment.propertyClass: expected \"11\", got null |\n|  |  |  | 13013.2211 | mismatch | assessment.propertyClass: expected \"11\", got null |\n|  |  |  | 57344.0125 | mismatch | assessment.propertyClass: expected \"91\", got null |\n|  |  |  | 43341.0110 | mismatch | assessment.propertyClass: expected \"11\", got null |\n|  |  |  | 47071.9003 | mismatch | assessment.propertyClass: expected \"18\", got null |\n\nAlso failing, below the alert threshold or waiting for a second run:\n\n- Public water/sewer: 2 of 12 (35204.2729, 47071.9003)\n\nAlert rule: a layer alerts when it is broken (error or mismatch) for at least 3 parcels in one run, or when it meets the threshold (3 parcels, or any parcel for the parcel lookup) in two consecutive runs. This issue closes when no layer meets the threshold.\n\n## Changes since the previous run\n\nParcel x layer cells: newly broken 14, still broken 0, recovered 2, newly unavailable 5.\n\n### Newly broken\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 35204.2729 | Public water/sewer | ok | mismatch | publicUtilities.water: expected \"served\", got \"likely\"; publicUtilities.sewer: expected \"served\", got \"likely\" |\n| 35204.2729 | Zoning | ok | mismatch | zoning.code: expected \"R1\", got null; zoning.jurisdiction: expected \"City of Spokane\", got \"Spokane County\" |\n| 35204.2729 | Assessment | ok | mismatch | assessment.propertyClass: expected \"77\", got null |\n| 35234.0602 | Zoning | ok | mismatch | zoning.code: expected \"R-3\", got null; zoning.jurisdiction: expected \"City of Spokane Valley\", got \"Spokane County\" |\n| 35234.0602 | Assessment | ok | mismatch | assessment.propertyClass: expected \"11\", got null |\n| 13013.2211 | Zoning | ok | mismatch | zoning.code: expected \"R-1\", got null; zoning.jurisdiction: expected \"City of Cheney\", got \"Spokane County\" |\n| 13013.2211 | Assessment | ok | mismatch | assessment.propertyClass: expected \"11\", got null |\n| 57344.0125 | Zoning | ok | mismatch | zoning.code: expected \"RCV\", got null |\n| 57344.0125 | Assessment | ok | mismatch | assessment.propertyClass: expected \"91\", got null |\n| 43341.0110 | Zoning | ok | mismatch | zoning.code: expected \"LTA\", got null |\n| 43341.0110 | Assessment | ok | mismatch | assessment.propertyClass: expected \"11\", got null |\n| 47071.9003 | Public water/sewer | ok | mismatch | publicUtilities.waterProviders: expected \"Whitworth Water District #​2\", got \\[\"Whitworth Water District 2\"\\] |\n| 47071.9003 | Assessment | ok | mismatch | assessment.propertyClass: expected \"18\", got null |\n| 46301.9025 | Zoning | ok | error | timeout after 30s |\n\n### Recovered\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 35234.0602 | Wetlands | error | ok | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n| 46301.9025 | Wetlands | error | ok | HTTP 502: Wetland data unavailable: USFWS NWI timeout after 8s; retry returned 503 |\n\n### Newly unavailable\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 57344.0125 | Zoning rules | ok | unavailable | not requested: no zoning code returned \\(the browser skips this call too\\) |\n| 43341.0110 | Zoning rules | ok | unavailable | not requested: no zoning code returned \\(the browser skips this call too\\) |\n| 47071.9003 | Zoning | ok | unavailable | No mapped zoning result · overlays: none mapped |\n| 47071.9003 | Zoning rules | ok | unavailable | not requested: no zoning code returned \\(the browser skips this call too\\) |\n| 46301.9025 | Zoning rules | ok | unavailable | not requested: no zoning code returned \\(the browser skips this call too\\) |\n\nResults are screening checks of the deployed site against county and state servers. Verify a failure in the results before changing code.\n",
+  "updateComment": "Still broken in run 2026-12-15T10:57:25.649Z: Zoning 6 of 12, Assessment 6 of 12.\n\n- Run: https://github.com/cole793/AcresX/actions/runs/49523132638\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/spokane.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/spokane-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n\n| Layer | Parcels broken | Why it alerts | Parcel | Status | Detail |\n|---|---|---|---|---|---|\n| Zoning | 6 of 12 | broken for 6 of 12 parcels in this run | 35204.2729 | mismatch | zoning.code: expected \"R1\", got null; zoning.jurisdiction: expected \"City of Spokane\", got \"Spokane County\" |\n|  |  |  | 35234.0602 | mismatch | zoning.code: expected \"R-3\", got null; zoning.jurisdiction: expected \"City of Spokane Valley\", got \"Spokane County\" |\n|  |  |  | 13013.2211 | mismatch | zoning.code: expected \"R-1\", got null; zoning.jurisdiction: expected \"City of Cheney\", got \"Spokane County\" |\n|  |  |  | 57344.0125 | mismatch | zoning.code: expected \"RCV\", got null |\n|  |  |  | 43341.0110 | mismatch | zoning.code: expected \"LTA\", got null |\n|  |  |  | 46301.9025 | error | timeout after 30s |\n| Assessment | 6 of 12 | broken for 6 of 12 parcels in this run | 35204.2729 | mismatch | assessment.propertyClass: expected \"77\", got null |\n|  |  |  | 35234.0602 | mismatch | assessment.propertyClass: expected \"11\", got null |\n|  |  |  | 13013.2211 | mismatch | assessment.propertyClass: expected \"11\", got null |\n|  |  |  | 57344.0125 | mismatch | assessment.propertyClass: expected \"91\", got null |\n|  |  |  | 43341.0110 | mismatch | assessment.propertyClass: expected \"11\", got null |\n|  |  |  | 47071.9003 | mismatch | assessment.propertyClass: expected \"18\", got null |\n\nAlso failing, below the alert threshold or waiting for a second run:\n\n- Public water/sewer: 2 of 12 (35204.2729, 47071.9003)\n\n## Changes since the previous run\n\nParcel x layer cells: newly broken 14, still broken 0, recovered 2, newly unavailable 5.\n\n### Newly broken\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 35204.2729 | Public water/sewer | ok | mismatch | publicUtilities.water: expected \"served\", got \"likely\"; publicUtilities.sewer: expected \"served\", got \"likely\" |\n| 35204.2729 | Zoning | ok | mismatch | zoning.code: expected \"R1\", got null; zoning.jurisdiction: expected \"City of Spokane\", got \"Spokane County\" |\n| 35204.2729 | Assessment | ok | mismatch | assessment.propertyClass: expected \"77\", got null |\n| 35234.0602 | Zoning | ok | mismatch | zoning.code: expected \"R-3\", got null; zoning.jurisdiction: expected \"City of Spokane Valley\", got \"Spokane County\" |\n| 35234.0602 | Assessment | ok | mismatch | assessment.propertyClass: expected \"11\", got null |\n| 13013.2211 | Zoning | ok | mismatch | zoning.code: expected \"R-1\", got null; zoning.jurisdiction: expected \"City of Cheney\", got \"Spokane County\" |\n| 13013.2211 | Assessment | ok | mismatch | assessment.propertyClass: expected \"11\", got null |\n| 57344.0125 | Zoning | ok | mismatch | zoning.code: expected \"RCV\", got null |\n| 57344.0125 | Assessment | ok | mismatch | assessment.propertyClass: expected \"91\", got null |\n| 43341.0110 | Zoning | ok | mismatch | zoning.code: expected \"LTA\", got null |\n| 43341.0110 | Assessment | ok | mismatch | assessment.propertyClass: expected \"11\", got null |\n| 47071.9003 | Public water/sewer | ok | mismatch | publicUtilities.waterProviders: expected \"Whitworth Water District #​2\", got \\[\"Whitworth Water District 2\"\\] |\n| 47071.9003 | Assessment | ok | mismatch | assessment.propertyClass: expected \"18\", got null |\n| 46301.9025 | Zoning | ok | error | timeout after 30s |\n\n### Recovered\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 35234.0602 | Wetlands | error | ok | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |\n| 46301.9025 | Wetlands | error | ok | HTTP 502: Wetland data unavailable: USFWS NWI timeout after 8s; retry returned 503 |\n\n### Newly unavailable\n\n| Parcel | Layer | Was | Now | Detail |\n|---|---|---|---|---|\n| 57344.0125 | Zoning rules | ok | unavailable | not requested: no zoning code returned \\(the browser skips this call too\\) |\n| 43341.0110 | Zoning rules | ok | unavailable | not requested: no zoning code returned \\(the browser skips this call too\\) |\n| 47071.9003 | Zoning | ok | unavailable | No mapped zoning result · overlays: none mapped |\n| 47071.9003 | Zoning rules | ok | unavailable | not requested: no zoning code returned \\(the browser skips this call too\\) |\n| 46301.9025 | Zoning rules | ok | unavailable | not requested: no zoning code returned \\(the browser skips this call too\\) |\n\n",
+  "recoveredComment": "Recovered: no layer meets the alert threshold in run 2026-12-15T10:57:25.649Z. Closing this issue.\n\n- Run: https://github.com/cole793/AcresX/actions/runs/49523132638\n- Latest results: https://github.com/cole793/AcresX/blob/validation-results/latest/spokane.md\n- Changes since the previous run: https://github.com/cole793/AcresX/blob/validation-results/latest/spokane-changes.md\n- Every run: https://github.com/cole793/AcresX/tree/validation-results/history\n\nAlso failing, below the alert threshold or waiting for a second run:\n\n- Public water/sewer: 2 of 12 (35204.2729, 47071.9003)\n",
   "decision": {
-    "alerting": false,
-    "aboveThreshold": false,
-    "alertLayers": [],
+    "alerting": true,
+    "aboveThreshold": true,
+    "alertLayers": [
+      {
+        "layer": "zoning",
+        "label": "Zoning",
+        "count": 6,
+        "total": 12,
+        "previousCount": 0,
+        "parcels": [
+          {
+            "parcelId": "35204.2729",
+            "status": "mismatch",
+            "detail": "zoning.code: expected \"R1\", got null; zoning.jurisdiction: expected \"City of Spokane\", got \"Spokane County\""
+          },
+          {
+            "parcelId": "35234.0602",
+            "status": "mismatch",
+            "detail": "zoning.code: expected \"R-3\", got null; zoning.jurisdiction: expected \"City of Spokane Valley\", got \"Spokane County\""
+          },
+          {
+            "parcelId": "13013.2211",
+            "status": "mismatch",
+            "detail": "zoning.code: expected \"R-1\", got null; zoning.jurisdiction: expected \"City of Cheney\", got \"Spokane County\""
+          },
+          {
+            "parcelId": "57344.0125",
+            "status": "mismatch",
+            "detail": "zoning.code: expected \"RCV\", got null"
+          },
+          {
+            "parcelId": "43341.0110",
+            "status": "mismatch",
+            "detail": "zoning.code: expected \"LTA\", got null"
+          },
+          {
+            "parcelId": "46301.9025",
+            "status": "error",
+            "detail": "timeout after 30s"
+          }
+        ],
+        "reason": "broken for 6 of 12 parcels in this run"
+      },
+      {
+        "layer": "assessment",
+        "label": "Assessment",
+        "count": 6,
+        "total": 12,
+        "previousCount": 0,
+        "parcels": [
+          {
+            "parcelId": "35204.2729",
+            "status": "mismatch",
+            "detail": "assessment.propertyClass: expected \"77\", got null"
+          },
+          {
+            "parcelId": "35234.0602",
+            "status": "mismatch",
+            "detail": "assessment.propertyClass: expected \"11\", got null"
+          },
+          {
+            "parcelId": "13013.2211",
+            "status": "mismatch",
+            "detail": "assessment.propertyClass: expected \"11\", got null"
+          },
+          {
+            "parcelId": "57344.0125",
+            "status": "mismatch",
+            "detail": "assessment.propertyClass: expected \"91\", got null"
+          },
+          {
+            "parcelId": "43341.0110",
+            "status": "mismatch",
+            "detail": "assessment.propertyClass: expected \"11\", got null"
+          },
+          {
+            "parcelId": "47071.9003",
+            "status": "mismatch",
+            "detail": "assessment.propertyClass: expected \"18\", got null"
+          }
+        ],
+        "reason": "broken for 6 of 12 parcels in this run"
+      }
+    ],
     "watchLayers": [],
     "belowThreshold": [
       {
-        "layer": "wetlands",
-        "label": "Wetlands",
+        "layer": "publicUtilities",
+        "label": "Public water/sewer",
         "count": 2,
         "total": 12,
         "previousCount": 0,
         "parcels": [
           {
-            "parcelId": "35234.0602",
-            "status": "error",
-            "detail": "HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503"
+            "parcelId": "35204.2729",
+            "status": "mismatch",
+            "detail": "publicUtilities.water: expected \"served\", got \"likely\"; publicUtilities.sewer: expected \"served\", got \"likely\""
           },
           {
-            "parcelId": "46301.9025",
-            "status": "error",
-            "detail": "HTTP 502: Wetland data unavailable: USFWS NWI timeout after 8s; retry returned 503"
+            "parcelId": "47071.9003",
+            "status": "mismatch",
+            "detail": "publicUtilities.waterProviders: expected \"Whitworth Water District #2\", got [\"Whitworth Water District 2\"]"
           }
         ]
       }
@@ -43,22 +124,157 @@
     "reason": null,
     "newlyBroken": [
       {
+        "parcelId": "35204.2729",
+        "layer": "publicUtilities",
+        "was": "ok",
+        "now": "mismatch",
+        "detail": "publicUtilities.water: expected \"served\", got \"likely\"; publicUtilities.sewer: expected \"served\", got \"likely\""
+      },
+      {
+        "parcelId": "35204.2729",
+        "layer": "zoning",
+        "was": "ok",
+        "now": "mismatch",
+        "detail": "zoning.code: expected \"R1\", got null; zoning.jurisdiction: expected \"City of Spokane\", got \"Spokane County\""
+      },
+      {
+        "parcelId": "35204.2729",
+        "layer": "assessment",
+        "was": "ok",
+        "now": "mismatch",
+        "detail": "assessment.propertyClass: expected \"77\", got null"
+      },
+      {
         "parcelId": "35234.0602",
-        "layer": "wetlands",
+        "layer": "zoning",
+        "was": "ok",
+        "now": "mismatch",
+        "detail": "zoning.code: expected \"R-3\", got null; zoning.jurisdiction: expected \"City of Spokane Valley\", got \"Spokane County\""
+      },
+      {
+        "parcelId": "35234.0602",
+        "layer": "assessment",
+        "was": "ok",
+        "now": "mismatch",
+        "detail": "assessment.propertyClass: expected \"11\", got null"
+      },
+      {
+        "parcelId": "13013.2211",
+        "layer": "zoning",
+        "was": "ok",
+        "now": "mismatch",
+        "detail": "zoning.code: expected \"R-1\", got null; zoning.jurisdiction: expected \"City of Cheney\", got \"Spokane County\""
+      },
+      {
+        "parcelId": "13013.2211",
+        "layer": "assessment",
+        "was": "ok",
+        "now": "mismatch",
+        "detail": "assessment.propertyClass: expected \"11\", got null"
+      },
+      {
+        "parcelId": "57344.0125",
+        "layer": "zoning",
+        "was": "ok",
+        "now": "mismatch",
+        "detail": "zoning.code: expected \"RCV\", got null"
+      },
+      {
+        "parcelId": "57344.0125",
+        "layer": "assessment",
+        "was": "ok",
+        "now": "mismatch",
+        "detail": "assessment.propertyClass: expected \"91\", got null"
+      },
+      {
+        "parcelId": "43341.0110",
+        "layer": "zoning",
+        "was": "ok",
+        "now": "mismatch",
+        "detail": "zoning.code: expected \"LTA\", got null"
+      },
+      {
+        "parcelId": "43341.0110",
+        "layer": "assessment",
+        "was": "ok",
+        "now": "mismatch",
+        "detail": "assessment.propertyClass: expected \"11\", got null"
+      },
+      {
+        "parcelId": "47071.9003",
+        "layer": "publicUtilities",
+        "was": "ok",
+        "now": "mismatch",
+        "detail": "publicUtilities.waterProviders: expected \"Whitworth Water District #2\", got [\"Whitworth Water District 2\"]"
+      },
+      {
+        "parcelId": "47071.9003",
+        "layer": "assessment",
+        "was": "ok",
+        "now": "mismatch",
+        "detail": "assessment.propertyClass: expected \"18\", got null"
+      },
+      {
+        "parcelId": "46301.9025",
+        "layer": "zoning",
         "was": "ok",
         "now": "error",
+        "detail": "timeout after 30s"
+      }
+    ],
+    "stillBroken": [],
+    "recovered": [
+      {
+        "parcelId": "35234.0602",
+        "layer": "wetlands",
+        "was": "error",
+        "now": "ok",
         "detail": "HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503"
       },
       {
         "parcelId": "46301.9025",
         "layer": "wetlands",
-        "was": "ok",
-        "now": "error",
+        "was": "error",
+        "now": "ok",
         "detail": "HTTP 502: Wetland data unavailable: USFWS NWI timeout after 8s; retry returned 503"
       }
     ],
-    "stillBroken": [],
-    "recovered": [],
-    "newlyUnavailable": []
+    "newlyUnavailable": [
+      {
+        "parcelId": "57344.0125",
+        "layer": "zoningRules",
+        "was": "ok",
+        "now": "unavailable",
+        "detail": "not requested: no zoning code returned (the browser skips this call too)"
+      },
+      {
+        "parcelId": "43341.0110",
+        "layer": "zoningRules",
+        "was": "ok",
+        "now": "unavailable",
+        "detail": "not requested: no zoning code returned (the browser skips this call too)"
+      },
+      {
+        "parcelId": "47071.9003",
+        "layer": "zoning",
+        "was": "ok",
+        "now": "unavailable",
+        "detail": "No mapped zoning result · overlays: none mapped"
+      },
+      {
+        "parcelId": "47071.9003",
+        "layer": "zoningRules",
+        "was": "ok",
+        "now": "unavailable",
+        "detail": "not requested: no zoning code returned (the browser skips this call too)"
+      },
+      {
+        "parcelId": "46301.9025",
+        "layer": "zoningRules",
+        "was": "ok",
+        "now": "unavailable",
+        "detail": "not requested: no zoning code returned (the browser skips this call too)"
+      }
+    ]
   }
 }
