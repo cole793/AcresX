@@ -402,7 +402,8 @@
       const onParcel = typeof ev.onParcel === 'boolean' ? ev.onParcel : Boolean(ev.insideParcel || ev.ownerMatch);
       const m = ex.match;
       const ids = m.source === 'gwic' ? [`GWIC #${m.gwicId}`, m.completedDepth ? `${Math.round(m.completedDepth)} ft` : '', m.completionYear || ''].filter(Boolean)
-        : m.source === 'dnrc_water_right' ? [`DNRC water right ${m.waterRightNumber}`] : [];
+        : m.source === 'dnrc_water_right' ? [`DNRC water right ${m.waterRightNumber}`]
+        : m.source === 'idwr' ? [`IDWR well #${m.wellId}`, m.completedDepth ? `${Math.round(m.completedDepth)} ft` : '', m.completionYear || ''].filter(Boolean) : [];
       const what = onParcel
         ? `Existing well recorded${ids.length ? ` (${ids.join(', ')})` : ''} — drilling may not be needed; verify condition/yield.`
         : `Existing well association detected (${ex.confidence || 'screening'} confidence).`;

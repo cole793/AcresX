@@ -42,6 +42,7 @@ For **every** source below, record in `handoff/findings.md`:
 | Permit history | `BPPublic/MapServer/5` | Not yet | Nice to have |
 | Zoning code document + use table | `src/zoning/spokane-rules.js` | `src/zoning/kootenai-rules.js` | Yes, for county zones |
 | Wells | WA Ecology | IDWR (`src/states/idaho/wells.js`) | Yes (state) |
+| Existing-well match (`/api/existing-well`) | Ecology + Spokane assessor (`src/services/existing-well.js`) | IDWR + Kootenai owner (`src/services/existing-well-idaho.js`) | Yes. Today: Spokane and Stevens (WA, Ecology), every Idaho county (IDWR), every Montana county (GWIC + DNRC) |
 | Utilities / power | Avista, Inland Power, OSM | Kootenai Electric, Avista, OSM | Yes |
 | Flood, wetlands, soil, terrain | National (FEMA, NWI, USDA, USGS) | Same | Check coverage only |
 
@@ -89,6 +90,9 @@ For **every** source below, record in `handoff/findings.md`:
 - [ ] Wetlands: labels and coverage agree (no "present" with 0%).
 - [ ] Soil, terrain, slope map: answer for typical parcel sizes within a few seconds.
 - [ ] Wells: the state source returns nearby wells with depths.
+- [ ] Existing-well match: `/api/existing-well` answers for the county (not `not_supported`); a
+      parcel with a mapped well inside it comes back `strong_match`; non-water records (monitoring,
+      test, geotechnical, heat pump ...) are filtered; owner names are compared only, never returned.
 - [ ] Power: providers found. Distance is "not verified" unless a real distribution source exists.
 
 ## 6. Code

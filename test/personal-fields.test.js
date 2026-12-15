@@ -27,7 +27,7 @@ const PLANTED = {
 };
 const PLANTED_VALUE = /PLACEHOLDER/;
 // Derived well-match evidence (booleans and a 0-100 score, no names) that keeps its key.
-const ALLOWED_KEYS = new Set(['ownerMatch', 'ownerSimilarity']);
+const ALLOWED_KEYS = new Set(['ownerMatch', 'ownerSimilarity', 'ownerChecked']);
 
 const PARCEL = 'P1234567';
 // Stevens parcel numbers are 7 digits (src/counties/stevens-assessor.js).
@@ -146,6 +146,8 @@ const CASES = [
   ['well-search ID', post('/api/well-search', { state: 'ID', ...point }), b => { assert.ok(b.wells.length > 0); assert.equal(b.wells[0].properties.ProjectName, 'Domestic'); }],
   ['well-depth-terrain MT', post('/api/well-depth-terrain', { state: 'MT', ...point }), b => assert.equal(typeof b.available, 'boolean')],
   ['existing-well Spokane', post('/api/existing-well', { state: 'WA', county: 'Spokane', ...parcel }), b => { assert.equal(b.status, 'strong_match'); assert.equal(b.match.wellTag, 'BAA123'); assert.equal(b.match.evidence.ownerMatch, true, 'owner names are still compared server-side'); }],
+  ['existing-well ID Kootenai', post('/api/existing-well', { state: 'ID', county: 'Kootenai', ...parcel }), b => { assert.equal(b.available, true); assert.equal(b.candidateCount, 1); assert.equal(b.sourceStatus.assessor, 'not_found', 'the owner query ran (this stub names the field NAME)'); }],
+  ['existing-well WA Stevens', post('/api/existing-well', { state: 'WA', county: 'Stevens', ...parcel, parcelId: STEVENS_PARCEL }), b => { assert.equal(b.available, true); assert.equal(b.sourceStatus.assessor, 'checked'); }],
   ['reso-listings', post('/api/reso-listings', { parcelId: PARCEL })],
   ['utility-territory', post('/api/utility-territory', point), b => assert.ok(b.matches.length > 0)],
   ...[['WA', 'Spokane'], ['WA', 'Stevens'], ['ID', 'Kootenai'], ['MT', 'Gallatin'], ['MT', 'Yellowstone']].map(([state, county]) =>
@@ -242,13 +244,16 @@ test('no Cache API write holds an owner or mailing field', () => {
   for (const prefix of ['montana-parcels/v2/', 'idaho-parcels/v3/']) assert.ok(prefixes.some(k => k.includes(prefix)), `a ${prefix} entry was written`);
 });
 
-test('no upstream request names an owner or mailing field, except the Spokane well-match comparison', () => {
+test('no upstream request names an owner or mailing field, except the well-match comparisons', () => {
   // existing-well compares the assessor owner with the well record owner server-side and returns
-  // neither (src/services/existing-well.js).
+  // neither (src/services/existing-well.js for Spokane and Stevens, existing-well-idaho.js for
+  // Idaho; the Kootenai owner field, Name, is not a PERSONAL_FIELD name, so it is not listed here).
   const allowed = new Set([
     'gismo.spokanecounty.org/arcgis/rest/services/Assessor/SCOUTSimple/MapServer/0/query: owner_name',
     'gismo.spokanecounty.org/arcgis/rest/services/Assessor/SCOUTSimple/MapServer/0/query: taxpayer_name',
-    'services.arcgis.com/6lCKYNJLvwTXqrmp/ArcGIS/rest/services/WR/FeatureServer/9/query: OwnerName'
+    'services.arcgis.com/6lCKYNJLvwTXqrmp/ArcGIS/rest/services/WR/FeatureServer/9/query: OwnerName',
+    'gis.stevenscountywa.gov/server/rest/services/RealPropertyParcels_Public/MapServer/0/query: file_as_na',
+    'gis.idwr.idaho.gov/hosting/rest/services/Groundwater/Wells/FeatureServer/0/query: Owner'
   ]);
   assert.deepEqual([...new Set(requestedPersonal)].filter(r => !allowed.has(r)), []);
   assert.ok(requestedPersonal.length > 0, 'the comparison still asks for the owner names');
@@ -271,8 +276,10 @@ test('Stevens assessor: its field list names no owner or mailing field, and thos
   assertNoPersonalData(mapStevensAssessorRecord(all), 'Stevens record from every layer field');
 });
 
+// The one exception is the existing-well owner comparison (src/services/existing-well.js
+// queryStevensAssessor), allowed in the test above: compared server-side, never returned.
 test('Stevens assessor requests name their fields and never an owner field', () => {
-  const stevens = requestedFields.filter(r => r.host === 'gis.stevenscountywa.gov');
+  const stevens = requestedFields.filter(r => r.host === 'gis.stevenscountywa.gov' && r.outFields !== 'PARCELN,file_as_na,situs_disp');
   assert.ok(stevens.length > 0, 'the Stevens case reached the county layer');
   for (const { outFields } of stevens) {
     assert.ok(outFields && outFields !== '*', 'outFields named');
