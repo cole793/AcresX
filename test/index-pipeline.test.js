@@ -734,3 +734,119 @@ test('a small current-use lot flagged vacant becomes rural_vacant_small; unflagg
     assert.equal(row.improved, 0); assert.equal(row.inclusion_reason, 'rural_vacant_small');
   } finally { attrOverride = {}; db.close(); }
 });
+
+// ---- Backup retries (plan 'backup_retry'): a parcel whose stored soil came from the Esri SSURGO
+// copy (USDA Soil Data Access down) is scored again by a normal run once SDA answers, with no id
+// list. The first retried parcel per layer is the probe: still on the backup -> no more retries.
+
+// The fixture's land answer, with the soil from the backup copy (as src/services/soils.js labels it).
+function soilBackupApi({ backupFor = () => true } = {}) {
+  const inner = fixtureApi({ parcelFor: syntheticParcel });
+  const api = async (path, body) => {
+    const r = await inner(path, body);
+    if (path === '/api/land-analysis' && r.ok && backupFor(body)) r.data.soil = { ...r.data.soil, backup: true, source: 'Esri SSURGO copy (backup)' };
+    return r;
+  };
+  api.calls = inner.calls;
+  return api;
+}
+const landBackup = (db, pid) => db.getLayers('spokane', pid).find(l => l.layer === 'land')?.backup;
+const N_INCLUDED = Object.keys(EXPECTED).length;
+
+test('backup retry: parcels stored on a backup soil answer are rescored once the primary answers; the rest skip:current', async () => {
+  await loadParcelFeatures();
+  const db = openIndexDb(':memory:');
+  try {
+    // First run: SDA down for one parcel only (its soil from the Esri copy).
+    await run(db, { api: soilBackupApi({ backupFor: () => false }) });
+    const pid = '10001.0001';
+    db.raw.prepare("UPDATE parcel_layers SET backup = 1, source = 'Esri SSURGO copy (backup)' WHERE parcel_id = ? AND layer = 'land'").run(pid);
+    assert.equal(landBackup(db, pid), 1);
+    assert.deepEqual(db.backupCounts('spokane'), { land: 1 });
+
+    const api = fixtureApi({ parcelFor: syntheticParcel });
+    const second = await run(db, { api });
+    assert.deepEqual(second.stats.plans, { 'skip:current': N_INCLUDED - 1, 'score:backup_retry': 1 });
+    assert.equal(second.stats.scored, 1);
+    assert.equal(landBackup(db, pid), 0, 'measured from SDA now');
+    assert.ok(second.notes.includes('1 parcels planned to retry backup data (layers: land 1); 1 back on the primary source, 0 still on a backup'), second.notes.join(' | '));
+    assert.deepEqual(second.summary.backupRetry.storedBefore, { land: 1 });
+    assert.deepEqual(second.summary.backupRetry.remaining, {});
+    assert.deepEqual(second.summary.backupRetry.primary, { land: 'up' });
+    assert.equal(second.summary.backupRetry.planned, 1);
+
+    // Nothing left on a backup: every parcel is current.
+    const third = await run(db);
+    assert.deepEqual(third.stats.plans, { 'skip:current': N_INCLUDED });
+    assert.equal(third.summary.backupRetry.planned, 0);
+    assert.ok(!third.notes.some(n => /backup/.test(n)), third.notes.join(' | '));
+  } finally { db.close(); }
+});
+
+test('backup retry: primary still down -> the probe stays labelled backup and no other parcel is retried', async () => {
+  await loadParcelFeatures();
+  const db = openIndexDb(':memory:');
+  try {
+    await run(db, { api: soilBackupApi() });
+    for (const pid of Object.keys(EXPECTED)) assert.equal(landBackup(db, pid), 1, pid);
+    const scoredBefore = new Map(Object.keys(EXPECTED).map(pid => [pid, db.getParcel('spokane', pid).scored_at]));
+
+    const api = soilBackupApi();
+    const second = await run(db, { api, concurrency: 4 });
+    assert.deepEqual(second.stats.plans, { 'score:backup_retry': 1, 'skip:backup_primary_down': N_INCLUDED - 1 });
+    assert.equal(api.calls.filter(c => c.path === '/api/land-analysis').length, 1, 'only the probe asked for soil');
+    assert.equal(second.stats.scored, 1);
+    // Still on the backup: written as backup, never as measured.
+    for (const pid of Object.keys(EXPECTED)) {
+      const land = db.getLayers('spokane', pid).find(l => l.layer === 'land');
+      assert.equal(land.backup, 1, pid);
+      assert.equal(land.status, 'ok');
+      assert.match(land.source, /backup/);
+    }
+    const changed = Object.keys(EXPECTED).filter(pid => db.getParcel('spokane', pid).scored_at !== scoredBefore.get(pid));
+    assert.equal(changed.length, 1, 'only the probe parcel was rescored');
+    const b = second.summary.backupRetry;
+    assert.equal(b.planned, 1); assert.equal(b.stillBackup, 1); assert.equal(b.recovered, 0); assert.equal(b.skippedPrimaryDown, N_INCLUDED - 1);
+    assert.deepEqual(b.primary, { land: 'down' });
+    assert.deepEqual(b.remaining, { land: N_INCLUDED });
+    const notes = second.notes.join(' | ');
+    assert.match(notes, /1 parcels planned to retry backup data \(layers: land 1\); 0 back on the primary source, 1 still on a backup/);
+    assert.match(notes, new RegExp(`backup retry: primary for land still down \\(parcel ${changed[0].replace('.', '\\.')}\\); no more land retries this run`));
+    assert.match(notes, new RegExp(`${N_INCLUDED - 1} parcels left on backup data \\(primary still down\\)`));
+
+    // The next run, with SDA back: all of them are retried and measured.
+    const third = await run(db, { api: fixtureApi({ parcelFor: syntheticParcel }) });
+    assert.deepEqual(third.stats.plans, { 'score:backup_retry': N_INCLUDED });
+    for (const pid of Object.keys(EXPECTED)) assert.equal(landBackup(db, pid), 0, pid);
+  } finally { db.close(); }
+});
+
+test('backup retry: at most backupRetryMax parcels per run, the rest wait for the next run', async () => {
+  await loadParcelFeatures();
+  const db = openIndexDb(':memory:');
+  try {
+    await run(db, { api: soilBackupApi() });
+    const second = await run(db, { backupRetryMax: 2 });
+    assert.deepEqual(second.stats.plans, { 'score:backup_retry': 2, 'skip:backup_cap': N_INCLUDED - 2 });
+    assert.deepEqual(second.summary.backupRetry.remaining, { land: N_INCLUDED - 2 });
+    assert.match(second.notes.join(' | '), new RegExp(`${N_INCLUDED - 2} parcels left on backup data \\(backup retry cap 2 reached`));
+    const third = await run(db, { backupRetryMax: 2 });
+    assert.equal(third.stats.plans['score:backup_retry'], 2);
+    assert.deepEqual(third.summary.backupRetry.remaining, { land: N_INCLUDED - 4 });
+  } finally { db.close(); }
+});
+
+test('backup retry: a newer score version still rescores a parcel left on backup; --mode rescore and pull_only plan no retries', async () => {
+  await loadParcelFeatures();
+  const db = openIndexDb(':memory:');
+  try {
+    await run(db, { api: soilBackupApi() });
+    db.raw.prepare("UPDATE parcels SET score_version = '0'").run();
+    const second = await run(db, { backupRetryMax: 0 });
+    assert.deepEqual(second.stats.plans, { 'rescore:score_version': N_INCLUDED });
+    const rescore = await run(db, { mode: 'rescore' });
+    assert.deepEqual(rescore.stats.plans, { 'rescore:mode': N_INCLUDED });
+    const pull = await run(db, { mode: 'pull_only' });
+    assert.deepEqual(pull.stats.plans, { 'skip:current': N_INCLUDED });
+  } finally { db.close(); }
+});

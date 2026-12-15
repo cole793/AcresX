@@ -479,6 +479,20 @@ uses them: the canopy answer is not stored, and Overpass failed on almost every 
 power columns, status and score as a failed one (`test/index-skip-hosts.test.js`). No layer is
 marked failed for it, so nothing is planned for `layer_retry`.
 
+Backup retries (since 2026-12-12, plan `backup_retry`): a normal run (no id list) scores again
+every parcel whose stored layers include a backup answer (`parcel_layers.backup = 1`: the Esri
+SSURGO soil copy used while USDA Soil Data Access was down, the Esri flood copy, the bulk outline
+when the parcel search failed). The list is read once per run from the local index copy, not D1.
+It comes after the other refresh reasons (`layer_retry`, `age`, ...), so those parcels are scored
+anyway. The first retried parcel per layer is the probe; parcels needing the same layer wait for
+it. If it comes back on the backup again (or failed), that layer's primary counts as down: no more
+parcels are retried for it this run (`skip:backup_primary_down`), and the probe stays labelled
+backup, never written as measured. At most `BACKUP_RETRY_MAX_PER_RUN` (5,000) parcels per run
+(`skip:backup_cap` for the rest). The run notes say "N parcels planned to retry backup data
+(layers: ...)", and the run summary's `backupRetry` gives the counts per layer before and after
+the run (`storedBefore`, `remaining`). A retried parcel costs what any scored parcel costs with the
+store: about 10 live requests (SDA, 3DEP, GeometryServer, first-use tiles) and 0 to county hosts.
+
 Targeted re-scores: `build-index.mjs --ids-file FILE --force`, or the workflow's `ids_file` input
 (a committed `pipeline/repair/<name>.txt`, one parcel id per line, at most 5,000). The first list,
 `pipeline/repair/spokane-run-48392678761.txt`, holds the 3,557 parcels run 48392678761 scored after

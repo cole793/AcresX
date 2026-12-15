@@ -20,6 +20,15 @@ export const MAX_AGE_DAYS = 90;
 // production.
 export const USER_AGENT = 'AcresX-parcel-index/0.1 (rural land screening batch job)';
 
+// Backup retries (plan 'backup_retry'): a parcel whose stored layers include one answered by a
+// backup source (parcel_layers.backup = 1: the Esri SSURGO soil copy while USDA Soil Data Access
+// was down, the Esri flood copy, the bulk outline when the parcel search failed) is scored again
+// by a normal run once that layer's primary answers. The first such parcel per layer is the probe:
+// if it comes back on the backup (or not at all) again, the layer's primary counts as down and no
+// more parcels are planned for it this run. At most this many backup retries per run; the rest
+// wait for the next run. A re-scored parcel that still lands on a backup stays labelled backup.
+export const BACKUP_RETRY_MAX_PER_RUN = 5000;
+
 // Layer retries: a layer that comes back unavailable or timed out is asked again, after
 // LAYER_RETRY_BACKOFF_MS[i], at most LAYER_RETRIES more times (the report's Retry button, done
 // for the user). Bulk paging requests retry on their own schedule.
