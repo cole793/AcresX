@@ -1,24 +1,24 @@
 # County validation: Stevens, WA
 
 - Base URL: https://acresx.cole-groshens.workers.dev
-- Run: 2026-12-16T06:44:51.874Z
-- Parcels: 12, with an error or mismatch: 0
-- Layer results: ok 163, unavailable 29, error 0, mismatch 0, skipped 0
+- Run: 2026-12-16T21:55:35.518Z
+- Parcels: 12, with an error or mismatch: 1
+- Layer results: ok 160, unavailable 16, error 1, mismatch 0, skipped 15
 
 | Parcel | Parcel | Wells | Existing well | Soil | Terrain | Slope grid | Flood | Wetlands | Utility | Power | Public water/sewer | Zoning | Zoning rules | Assessment | Property tax | Listing |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 8974701 | ok | ok | unavailable | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable | unavailable |
-| 0763202 | ok | ok | unavailable | ok | ok | ok | ok | ok | unavailable | unavailable | ok | ok | ok | ok | ok | unavailable |
-| 0231200 | ok | ok | unavailable | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable | ok | ok | unavailable |
-| 0000500 | ok | ok | unavailable | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable | ok | ok | unavailable |
-| 2371220 | ok | ok | unavailable | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable |
-| 2378200 | ok | ok | unavailable | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable |
-| 2214900 | ok | ok | unavailable | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable |
-| 2611300 | ok | ok | unavailable | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable |
-| 8673053 | ok | ok | unavailable | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable |
-| 2342700 | ok | ok | unavailable | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable |
-| 5320900 | ok | ok | unavailable | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable |
-| 5317201 | ok | ok | unavailable | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable |
+| 8974701 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable | unavailable |
+| 0763202 | ok | ok | ok | ok | ok | ok | ok | ok | unavailable | unavailable | ok | ok | ok | ok | ok | unavailable |
+| 0231200 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable | ok | ok | unavailable |
+| 0000500 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable | ok | ok | unavailable |
+| 2371220 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable |
+| 2378200 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable |
+| 2214900 | error | skipped | skipped | skipped | skipped | skipped | skipped | skipped | skipped | skipped | skipped | skipped | skipped | skipped | skipped | skipped |
+| 2611300 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable |
+| 8673053 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable |
+| 2342700 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable |
+| 5320900 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable |
+| 5317201 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | unavailable |
 
 ## Parcel details
 
@@ -28,7 +28,7 @@ Why: Small unincorporated lot with a blank situs city (picked by discovery 2026-
 
 - **Parcel**: ok. parcel 8974701, 0.75 ac (mapped) [parcelId=8974701, acres=0.75, lat=48.629028, lon=-118.105897, acresSource=mapped outline]
 - **Wells**: ok. 126 well record(s), 5 of nearest 5 report depth [wellCount=126, nearestDepthsCount=5, nearestMi=0.16, medianDepthFt=196]
-- **Existing well**: unavailable. Existing-well matching is not configured for this county yet. [status=not_supported]
+- **Existing well**: ok. No existing well match found [status=no_match, confidence=Low, score=0]
 - **Soil**: ok. favorable (Dart loamy coarse sand, 0 to 8 percent slopes) [feasibility=favorable, mapUnit=Dart loamy coarse sand, 0 to 8 percent slopes, hydrologicGroup=A, drainage=Somewhat excessively drained, soilSlopePct=4, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 2.8%, max 8.1% [gradePct=2.8, maxGradePct=8.1, reliefFt=4, sampleCount=9]
 - **Slope grid**: ok. 16 cells, avg 3.1% [cellCount=16, avgSlopePct=3.1, maxSlopePct=7.4, partial=false]
@@ -49,7 +49,7 @@ Why: Small unincorporated lot in the Lake Spokane urban growth area (picked by d
 
 - **Parcel**: ok. parcel 0763202, 0.92 ac (mapped) [parcelId=0763202, acres=0.92, address=6474 SHENEEN CT, NINE MILE FALLS, 99026, lat=47.839242, lon=-117.644634, acresSource=mapped outline]
 - **Wells**: ok. 230 well record(s), 5 of nearest 5 report depth [wellCount=230, nearestDepthsCount=5, nearestMi=0.12, medianDepthFt=78]
-- **Existing well**: unavailable. Existing-well matching is not configured for this county yet. [status=not_supported]
+- **Existing well**: ok. No existing well match found [status=no_match, confidence=Low, score=0]
 - **Soil**: ok. favorable (Dart loamy coarse sand, 0 to 8 percent slopes) [feasibility=favorable, mapUnit=Dart loamy coarse sand, 0 to 8 percent slopes, hydrologicGroup=A, drainage=Somewhat excessively drained, soilSlopePct=4, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 0.6%, max 2.3% [gradePct=0.6, maxGradePct=2.3, reliefFt=1, sampleCount=9]
 - **Slope grid**: ok. 16 cells, avg 0.7% [cellCount=16, avgSlopePct=0.7, maxSlopePct=1.1, partial=false]
@@ -70,7 +70,7 @@ Why: Small lot inside Chewelah city limits (picked by discovery 2026-11-02, seed
 
 - **Parcel**: ok. parcel 0231200, 0.12 ac (mapped) [parcelId=0231200, acres=0.12, address=107 N BERNARD ST, CHEWELAH, 99109, lat=48.276834, lon=-117.72695, acresSource=mapped outline]
 - **Wells**: ok. 278 well record(s), 5 of nearest 5 report depth [wellCount=278, nearestDepthsCount=5, nearestMi=0.18, medianDepthFt=35]
-- **Existing well**: unavailable. Existing-well matching is not configured for this county yet. [status=not_supported]
+- **Existing well**: ok. No existing well match found [status=no_match, confidence=Low, score=0]
 - **Soil**: ok. limited (Chewelah fine sandy loam) [feasibility=limited, mapUnit=Chewelah fine sandy loam, hydrologicGroup=C, drainage=Somewhat poorly drained, soilSlopePct=2, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 1.1%, max 1.4% [gradePct=1.1, maxGradePct=1.4, reliefFt=1, sampleCount=9]
 - **Slope grid**: ok. 16 cells, avg 1.5% [cellCount=16, avgSlopePct=1.5, maxSlopePct=3.3, partial=false]
@@ -91,7 +91,7 @@ Why: Small lot inside Colville city limits (315 N Main St). Stevens Cities layer
 
 - **Parcel**: ok. parcel 0000500, 0.16 ac (mapped) [parcelId=0000500, acres=0.16, address=315 N MAIN ST, COLVILLE, 99114, lat=48.546746, lon=-117.906299, acresSource=mapped outline]
 - **Wells**: ok. 253 well record(s), 5 of nearest 5 report depth [wellCount=253, nearestDepthsCount=5, nearestMi=0.36, medianDepthFt=15]
-- **Existing well**: unavailable. Existing-well matching is not configured for this county yet. [status=not_supported]
+- **Existing well**: ok. No existing well match found [status=no_match, confidence=Low, score=0]
 - **Soil**: ok. moderate (Hodgson silt loam, 3 to 15 percent slopes) [feasibility=moderate, mapUnit=Hodgson silt loam, 3 to 15 percent slopes, hydrologicGroup=C, drainage=Moderately well drained, soilSlopePct=9, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 1.4%, max 1.7% [gradePct=1.4, maxGradePct=1.7, reliefFt=1, sampleCount=9]
 - **Slope grid**: ok. 16 cells, avg 1.4% [cellCount=16, avgSlopePct=1.4, maxSlopePct=1.7, partial=false]
@@ -112,10 +112,10 @@ Why: Unincorporated 1-5 ac parcel with mapped wetlands (picked by discovery 2026
 
 - **Parcel**: ok. parcel 2371220, 4.43 ac (mapped) [parcelId=2371220, acres=4.43, address=4254 NORTHPORT FLAT CREEK RD, NORTHPORT, 99157, lat=48.913054, lon=-117.805819, acresSource=mapped outline]
 - **Wells**: ok. 83 well record(s), 5 of nearest 5 report depth [wellCount=83, nearestDepthsCount=5, nearestMi=0.12, medianDepthFt=210]
-- **Existing well**: unavailable. Existing-well matching is not configured for this county yet. [status=not_supported]
+- **Existing well**: ok. Recorded well on this parcel [status=strong_match, confidence=High, score=100]
 - **Soil**: ok. favorable (Springdale sandy loam, 0 to 15 percent slopes) [feasibility=favorable, mapUnit=Springdale sandy loam, 0 to 15 percent slopes, hydrologicGroup=A, drainage=Somewhat excessively drained, soilSlopePct=8, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 24%, max 61.8% [gradePct=24, maxGradePct=61.8, reliefFt=149, sampleCount=9]
-- **Slope grid**: ok. 16 cells, avg 20.6% [cellCount=16, avgSlopePct=20.6, maxSlopePct=31.2, partial=false]
+- **Slope grid**: ok. 16 cells, avg 21.3% [cellCount=16, avgSlopePct=21.3, maxSlopePct=31.2, partial=false]
 - **Flood**: ok. high-risk zone (X, AE) (via Stevens County digitized FEMA FIRM) [high=true, intersects=true, zones=X; AE, category=high, provider=Stevens County digitized FEMA FIRM, coverage=paper-firm-copy]
 - **Wetlands**: ok. 2 NWI feature(s) [intersects=true, count=2, coveragePct=7.8]
 - **Utility**: ok. AVISTA CORP [providers=AVISTA CORP]
@@ -133,7 +133,7 @@ Why: Unincorporated 1-5 ac parcel with a city-named situs (picked by discovery 2
 
 - **Parcel**: ok. parcel 2378200, 2.27 ac (mapped) [parcelId=2378200, acres=2.27, address=3600 NORTHPORT FLAT CREEK RD, KETTLE FALLS, 99141, lat=48.873808, lon=-117.903489, acresSource=mapped outline]
 - **Wells**: ok. 103 well record(s), 5 of nearest 5 report depth [wellCount=103, nearestDepthsCount=5, nearestMi=0.02, medianDepthFt=280]
-- **Existing well**: unavailable. Existing-well matching is not configured for this county yet. [status=not_supported]
+- **Existing well**: ok. Recorded well on this parcel [status=strong_match, confidence=High, score=100]
 - **Soil**: ok. limited (Stevens channery silt loam, 8 to 25 percent slopes) [feasibility=limited, mapUnit=Stevens channery silt loam, 8 to 25 percent slopes, hydrologicGroup=D, drainage=Well drained, soilSlopePct=17, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 15.5%, max 52.9% [gradePct=15.5, maxGradePct=52.9, reliefFt=42, sampleCount=9]
 - **Slope grid**: ok. 16 cells, avg 14.2% [cellCount=16, avgSlopePct=14.2, maxSlopePct=34, partial=false]
@@ -152,33 +152,33 @@ Why: Unincorporated 1-5 ac parcel with a city-named situs (picked by discovery 2
 
 Why: Unincorporated 1-5 ac parcel with mapped wetlands (picked by discovery 2026-11-02, seed 42).
 
-- **Parcel**: ok. parcel 2214900, 1.01 ac (mapped) [parcelId=2214900, acres=1.01, address=2154 SWISS VALLEY RD, ADDY, 99101, lat=48.402122, lon=-117.938815, acresSource=mapped outline]
-- **Wells**: ok. 153 well record(s), 5 of nearest 5 report depth [wellCount=153, nearestDepthsCount=5, nearestMi=0.15, medianDepthFt=160]
-- **Existing well**: unavailable. Existing-well matching is not configured for this county yet. [status=not_supported]
-- **Soil**: ok. favorable (Aits loam, 0 to 15 percent slopes) [feasibility=favorable, mapUnit=Aits loam, 0 to 15 percent slopes, hydrologicGroup=B, drainage=Well drained, soilSlopePct=8, source=USDA NRCS Soil Data Access, backup=false]
-- **Terrain**: ok. avg grade 8.8%, max 16.7% [gradePct=8.8, maxGradePct=16.7, reliefFt=20, sampleCount=9]
-- **Slope grid**: ok. 16 cells, avg 8.9% [cellCount=16, avgSlopePct=8.9, maxSlopePct=21.4, partial=false]
-- **Flood**: ok. zones X (via Stevens County digitized FEMA FIRM) [high=false, intersects=true, zones=X, category=minimal, provider=Stevens County digitized FEMA FIRM, coverage=paper-firm-copy]
-- **Wetlands**: ok. 2 NWI feature(s) [intersects=true, count=2, coveragePct=9]
-- **Utility**: ok. AVISTA CORP [providers=AVISTA CORP]
-- **Power**: ok. AVISTA CORP, ~106 ft to mapped power [provider=AVISTA CORP, distanceFt=106, confidence=moderate, distributionStatus=utility_published_proximity]
-- **Public water/sewer**: ok. water not_found; sewer not_found [water=not_found, sewer=not_found, waterProviders=(none), sewerProviders=(none), waterPublic=false, sewerPublic=false, failedLayers=(none)]
-- **Zoning**: ok. RA-5 (Stevens County) [code=RA-5, jurisdiction=Stevens County, countyStatus=stevens-official-adapter-v1, zoningStatus=gis_match, permitHistoryStatus=not_configured, source=primary]
-- **Zoning rules**: ok. RA-5: Rural (6 uses) [code=RA-5, family=Rural, useCount=6]
-- **Assessment**: ok. assessed $187,814, class 11 Household, single family units, no tax amount [assessedValue=187814, landValue=28000, improvementValue=159814, taxPresent=false, netValue=187814, taxYear=2026, propertyClass=11, propertyClassDescription=Household, single family units, source=Stevens County Assessor (RealPropertyParcels_Public)]
-- **Property tax**: ok. billed 2026 tax $1,414.69 [taxTotal=1414.69, taxYear=2026, taxBasis=billed, taxSource=Stevens County Treasurer (property search hosted by True Automation)]
-- **Listing**: unavailable. no listing match in connected dataset (not evidence the parcel is unlisted) [matchCount=500, confidence=insufficient]
+- **Parcel**: error. HTTP 502: services.arcgis.com timed out after 25s
+- **Wells**: skipped. parcel lookup failed
+- **Existing well**: skipped. parcel lookup failed
+- **Soil**: skipped. parcel lookup failed
+- **Terrain**: skipped. parcel lookup failed
+- **Slope grid**: skipped. parcel lookup failed
+- **Flood**: skipped. parcel lookup failed
+- **Wetlands**: skipped. parcel lookup failed
+- **Utility**: skipped. parcel lookup failed
+- **Power**: skipped. parcel lookup failed
+- **Public water/sewer**: skipped. parcel lookup failed
+- **Zoning**: skipped. parcel lookup failed
+- **Zoning rules**: skipped. parcel lookup failed
+- **Assessment**: skipped. parcel lookup failed
+- **Property tax**: skipped. parcel lookup failed
+- **Listing**: skipped. parcel lookup failed
 
 ### 2611300 (Chewelah situs, 5.94 ac, RA-5, wetlands)
 
 Why: Unincorporated 5-40 ac parcel with a city-named situs (picked by discovery 2026-11-02, seed 42).
 
 - **Parcel**: ok. parcel 2611300, 5.94 ac (mapped) [parcelId=2611300, acres=5.94, address=2760 CLARKE RD, CHEWELAH, 99109, lat=48.239095, lon=-117.765822, acresSource=mapped outline]
-- **Wells**: ok. 199 well record(s), 5 of nearest 5 report depth [wellCount=199, nearestDepthsCount=5, nearestMi=0.05, medianDepthFt=142]
-- **Existing well**: unavailable. Existing-well matching is not configured for this county yet. [status=not_supported]
+- **Wells**: ok. 199 well record(s), 5 of nearest 5 report depth [wellCount=199, nearestDepthsCount=5, nearestMi=0.05, medianDepthFt=120]
+- **Existing well**: ok. Recorded well on this parcel [status=strong_match, confidence=High, score=70]
 - **Soil**: ok. moderate (Martella ashy silt loam, 5 to 15 percent slopes) [feasibility=moderate, mapUnit=Martella ashy silt loam, 5 to 15 percent slopes, hydrologicGroup=C, drainage=Moderately well drained, soilSlopePct=10, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 8.8%, max 23% [gradePct=8.8, maxGradePct=23, reliefFt=61, sampleCount=9]
-- **Slope grid**: ok. 16 cells, avg 8.8% [cellCount=16, avgSlopePct=8.8, maxSlopePct=17.6, partial=false]
+- **Slope grid**: ok. 16 cells, avg 7.9% [cellCount=16, avgSlopePct=7.9, maxSlopePct=14.4, partial=false]
 - **Flood**: ok. zones X (via Stevens County digitized FEMA FIRM) [high=false, intersects=true, zones=X, category=minimal, provider=Stevens County digitized FEMA FIRM, coverage=paper-firm-copy]
 - **Wetlands**: ok. 1 NWI feature(s) [intersects=true, count=1, coveragePct=29]
 - **Utility**: ok. AVISTA CORP [providers=AVISTA CORP]
@@ -196,10 +196,10 @@ Why: Unincorporated 5-40 ac parcel with a blank situs city (picked by discovery 
 
 - **Parcel**: ok. parcel 8673053, 17.04 ac (mapped) [parcelId=8673053, acres=17.04, lat=48.316615, lon=-117.816856, acresSource=mapped outline]
 - **Wells**: ok. 92 well record(s), 5 of nearest 5 report depth [wellCount=92, nearestDepthsCount=5, nearestMi=0.09, medianDepthFt=178]
-- **Existing well**: unavailable. Existing-well matching is not configured for this county yet. [status=not_supported]
+- **Existing well**: ok. Possible well association [status=possible_match, confidence=Low, score=45]
 - **Soil**: ok. limited (Hodgson silt loam, 15 to 25 percent slopes) [feasibility=limited, mapUnit=Hodgson silt loam, 15 to 25 percent slopes, hydrologicGroup=C, drainage=Moderately well drained, soilSlopePct=20, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 4.9%, max 21.1% [gradePct=4.9, maxGradePct=21.1, reliefFt=25, sampleCount=9]
-- **Slope grid**: ok. 16 cells, avg 8.5% [cellCount=16, avgSlopePct=8.5, maxSlopePct=26.7, partial=false]
+- **Slope grid**: ok. 16 cells, avg 8.8% [cellCount=16, avgSlopePct=8.8, maxSlopePct=25.9, partial=false]
 - **Flood**: ok. high-risk zone (X, A) (via Stevens County digitized FEMA FIRM) [high=true, intersects=true, zones=X; A, category=high, provider=Stevens County digitized FEMA FIRM, coverage=paper-firm-copy]
 - **Wetlands**: ok. 11 NWI feature(s) [intersects=true, count=11, coveragePct=33.5]
 - **Utility**: ok. AVISTA CORP [providers=AVISTA CORP]
@@ -217,10 +217,10 @@ Why: Unincorporated 40+ ac parcel (picked by discovery 2026-11-02, seed 42). Cou
 
 - **Parcel**: ok. parcel 2342700, 290.23 ac (mapped) [parcelId=2342700, acres=290.23, address=987 C GILLETTE RD, COLVILLE, 99114, lat=48.662211, lon=-117.907408, acresSource=mapped outline]
 - **Wells**: ok. 87 well record(s), 5 of nearest 5 report depth [wellCount=87, nearestDepthsCount=5, nearestMi=0.49, medianDepthFt=125]
-- **Existing well**: unavailable. Existing-well matching is not configured for this county yet. [status=not_supported]
+- **Existing well**: ok. No existing well match found [status=no_match, confidence=Low, score=0]
 - **Soil**: ok. limited (Aits loam, 15 to 25 percent slopes) [feasibility=limited, mapUnit=Aits loam, 15 to 25 percent slopes, hydrologicGroup=B, drainage=Well drained, soilSlopePct=20, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 18.5%, max 64.3% [gradePct=18.5, maxGradePct=64.3, reliefFt=344, sampleCount=9]
-- **Slope grid**: ok. 16 cells, avg 13.9% [cellCount=16, avgSlopePct=13.9, maxSlopePct=30.3, partial=false]
+- **Slope grid**: ok. 16 cells, avg 13.4% [cellCount=16, avgSlopePct=13.4, maxSlopePct=30.4, partial=false]
 - **Flood**: ok. zones X (via Stevens County digitized FEMA FIRM) [high=false, intersects=true, zones=X, category=minimal, provider=Stevens County digitized FEMA FIRM, coverage=paper-firm-copy]
 - **Wetlands**: ok. 4 NWI feature(s) [intersects=true, count=4, coveragePct=1.1]
 - **Utility**: ok. AVISTA CORP [providers=AVISTA CORP]
@@ -238,10 +238,10 @@ Why: Unincorporated 40+ ac parcel (picked by discovery 2026-11-02, seed 42). Cou
 
 - **Parcel**: ok. parcel 5320900, 189.94 ac (mapped) [parcelId=5320900, acres=189.94, address=4274 GROUSE CREEK RD, LOON LAKE, 99148, lat=48.174436, lon=-117.570428, acresSource=mapped outline]
 - **Wells**: ok. 42 well record(s), 5 of nearest 5 report depth [wellCount=42, nearestDepthsCount=5, nearestMi=0.36, medianDepthFt=460]
-- **Existing well**: unavailable. Existing-well matching is not configured for this county yet. [status=not_supported]
+- **Existing well**: ok. Recorded well on this parcel [status=strong_match, confidence=High, score=100]
 - **Soil**: ok. limited (Bridgeson silt loam, drained) [feasibility=limited, mapUnit=Bridgeson silt loam, drained, hydrologicGroup=C, drainage=Somewhat poorly drained, soilSlopePct=2, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 23.8%, max 112.6% [gradePct=23.8, maxGradePct=112.6, reliefFt=491, sampleCount=9]
-- **Slope grid**: ok. 16 cells, avg 14.8% [cellCount=16, avgSlopePct=14.8, maxSlopePct=35.6, partial=false]
+- **Slope grid**: ok. 16 cells, avg 15.6% [cellCount=16, avgSlopePct=15.6, maxSlopePct=36.4, partial=false]
 - **Flood**: ok. high-risk zone (X, A) (via Stevens County digitized FEMA FIRM) [high=true, intersects=true, zones=X; A, category=high, provider=Stevens County digitized FEMA FIRM, coverage=paper-firm-copy]
 - **Wetlands**: ok. 15 NWI feature(s) [intersects=true, count=15, coveragePct=24]
 - **Utility**: ok. AVISTA CORP [providers=AVISTA CORP]
@@ -259,10 +259,10 @@ Why: Unincorporated 40+ ac parcel (picked by discovery 2026-11-02, seed 42).
 
 - **Parcel**: ok. parcel 5317201, 54.8 ac (mapped) [parcelId=5317201, acres=54.8, address=3308 B SKOK RD, VALLEY, 99181, lat=48.174322, lon=-117.661892, acresSource=mapped outline]
 - **Wells**: ok. 101 well record(s), 5 of nearest 5 report depth [wellCount=101, nearestDepthsCount=5, nearestMi=0.09, medianDepthFt=140]
-- **Existing well**: unavailable. Existing-well matching is not configured for this county yet. [status=not_supported]
+- **Existing well**: ok. Recorded well on this parcel [status=strong_match, confidence=High, score=100]
 - **Soil**: ok. limited (Aits stony loam, 40 to 65 percent slopes) [feasibility=limited, mapUnit=Aits stony loam, 40 to 65 percent slopes, hydrologicGroup=B, drainage=Well drained, soilSlopePct=53, source=USDA NRCS Soil Data Access, backup=false]
 - **Terrain**: ok. avg grade 13%, max 103.8% [gradePct=13, maxGradePct=103.8, reliefFt=336, sampleCount=9]
-- **Slope grid**: ok. 16 cells, avg 21.8% [cellCount=16, avgSlopePct=21.8, maxSlopePct=53, partial=false]
+- **Slope grid**: ok. 16 cells, avg 23% [cellCount=16, avgSlopePct=23, maxSlopePct=55.9, partial=false]
 - **Flood**: ok. zones X (via Stevens County digitized FEMA FIRM) [high=false, intersects=true, zones=X, category=minimal, provider=Stevens County digitized FEMA FIRM, coverage=paper-firm-copy]
 - **Wetlands**: ok. 2 NWI feature(s) [intersects=true, count=2, coveragePct=1.5]
 - **Utility**: ok. AVISTA CORP [providers=AVISTA CORP]
