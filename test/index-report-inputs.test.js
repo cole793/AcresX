@@ -37,7 +37,7 @@ function pageContext() {
   };
   const document = { getElementById: id => (id === 'state' ? { value: 'WA' } : id === 'county' ? { value: 'Spokane' } : null) };
   const context = vm.createContext({ turf, fetch, document, console: { warn() {}, log() {} }, JSON, Math, Number, String, Set, Array, Error, Response, Object, Promise, isFinite });
-  const names = ['PARCEL_URL', 'WELL_URL', 'WHOLESALE_POWER', 'arcQuery', 'parcelPolygons', 'parcelDistanceMiles', 'parcelContainsPoint', 'retailProviders', 'rankedProviders', 'findWells', 'findUtility', 'hazardQuery', 'zoningPoint', 'findZoningPermits', 'findFlood', 'findWetlands', 'findLandAnalysis'];
+  const names = ['PARCEL_URL', 'WELL_URL', 'WHOLESALE_POWER', 'arcQuery', 'parcelPolygons', 'parcelDistanceMiles', 'parcelContainsPoint', 'waWellKind', 'retailProviders', 'rankedProviders', 'findWells', 'findUtility', 'hazardQuery', 'zoningPoint', 'findZoningPermits', 'findFlood', 'findWetlands', 'findLandAnalysis'];
   vm.runInContext(names.map(extract).join('\n') + `\n;globalThis.__page={${names.join(',')}};`, context);
   return { page: context.__page, sent };
 }

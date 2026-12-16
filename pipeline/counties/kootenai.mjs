@@ -42,26 +42,27 @@ const OUTLINE_BATCH = 100;
 // per parcel (recorded 2026-12-01 from parcel 0L8210010030 plus the adapters), downloaded whole,
 // each with the fields the handlers ask for. State and federal layers: pipeline/store/sources.mjs.
 const KC = 'https://map.kcgov.us/arcgis/rest/services';
+// layer: the index layer a parcel's answer from this source feeds (see pipeline/counties/spokane.mjs).
 const county = (id, url, variants, fields, extra = {}) => ({ id, url, variants, fields, extent: 'all', ttlDays: WEEKLY, ...extra });
 export const BULK_SOURCES = Object.freeze([
   // /api/parcel-search (PIN or PID), /api/zoning-permits (UPPER(PIN) or UPPER(PID)), outline batches.
-  county('kootenai-parcels', KC_PARCEL_LAYER, [{}], ['PIN', 'PID', 'Acres', 'Legal', 'Loc_Addr', 'Loc_City', 'Ex_Value', 'Net_Val', 'Gross_Val', 'KTCA'], { keyFields: ['PIN', 'PID'] }),
+  county('kootenai-parcels', KC_PARCEL_LAYER, [{}], ['PIN', 'PID', 'Acres', 'Legal', 'Loc_Addr', 'Loc_City', 'Ex_Value', 'Net_Val', 'Gross_Val', 'KTCA'], { keyFields: ['PIN', 'PID'], layer: 'zoning' }),
   // /api/zoning-permits: county zoning, city impact areas, city (tax code area) limits.
-  county('kootenai-zoning', `${KC}/NewServices/Data_Layers/MapServer/21`, [DETAIL], ['ZONE_NAME', 'LABEL', 'ACRES']),
-  county('kootenai-city-impact', KC_CITY_IMPACT, [DETAIL], ['CITY', 'ORDINANCE']),
-  county('kootenai-city-tca', KC_CITY_LIMITS, [DETAIL], ['CITY']),
+  county('kootenai-zoning', `${KC}/NewServices/Data_Layers/MapServer/21`, [DETAIL], ['ZONE_NAME', 'LABEL', 'ACRES'], { layer: 'zoning' }),
+  county('kootenai-city-impact', KC_CITY_IMPACT, [DETAIL], ['CITY', 'ORDINANCE'], { layer: 'zoning' }),
+  county('kootenai-city-tca', KC_CITY_LIMITS, [DETAIL], ['CITY'], { layer: 'zoning' }),
   // /api/cost-context: roads within 330 / 1,320 ft.
-  county('kootenai-roads', KOOTENAI_ROADS_LAYER, [PRECISION_6], ['PRE_DIR', 'ST_NAME', 'ST_TYPE', 'CARTO_TYPE', 'STATUS']),
+  county('kootenai-roads', KOOTENAI_ROADS_LAYER, [PRECISION_6], ['PRE_DIR', 'ST_NAME', 'ST_TYPE', 'CARTO_TYPE', 'STATUS'], { layer: 'road' }),
   // /api/public-utilities
-  county('kootenai-tax-districts', KC_TAX_DISTRICTS, [{}], ['CITY', 'WATER', 'SEWER']),
-  county('cda-water-districts', CDA_WATER_DISTRICTS, [{}], ['Water_Dist']),
-  county('cda-water-mains', CDA_WATER_MAINS, [PRECISION_6], ['Category', 'Status']),
-  county('cda-sewer-pipes', CDA_SEWER_PIPES, [PRECISION_6], ['PIPE_SIZE', 'Forcemain']),
-  county('post-falls-water-purveyors', POST_FALLS_WATER_PURVEYORS, [{}], ['Name', 'Status']),
-  county('post-falls-sewer-mains', POST_FALLS_SEWER_MAINS, [PRECISION_6], ['Diameter']),
+  county('kootenai-tax-districts', KC_TAX_DISTRICTS, [{}], ['CITY', 'WATER', 'SEWER'], { layer: 'public_utilities' }),
+  county('cda-water-districts', CDA_WATER_DISTRICTS, [{}], ['Water_Dist'], { layer: 'public_utilities' }),
+  county('cda-water-mains', CDA_WATER_MAINS, [PRECISION_6], ['Category', 'Status'], { layer: 'public_utilities' }),
+  county('cda-sewer-pipes', CDA_SEWER_PIPES, [PRECISION_6], ['PIPE_SIZE', 'Forcemain'], { layer: 'public_utilities' }),
+  county('post-falls-water-purveyors', POST_FALLS_WATER_PURVEYORS, [{}], ['Name', 'Status'], { layer: 'public_utilities' }),
+  county('post-falls-sewer-mains', POST_FALLS_SEWER_MAINS, [PRECISION_6], ['Diameter'], { layer: 'public_utilities' }),
   // City zoning (parcels inside Coeur d'Alene or Post Falls; src/counties/kootenai-cities.js).
-  county('cda-zoning', 'https://gis.cdaid.org/server/rest/services/Share/Planning/MapServer/8', [DETAIL], ['ZONING', 'ZoningInfo', 'PUD', 'Notes', 'last_edited_date']),
-  county('post-falls-zoning', 'https://gis.postfalls.gov/server/rest/services/GIS2/LandUse/MapServer/5', [DETAIL], ['ZONING', 'LAST_UPDATED'])
+  county('cda-zoning', 'https://gis.cdaid.org/server/rest/services/Share/Planning/MapServer/8', [DETAIL], ['ZONING', 'ZoningInfo', 'PUD', 'Notes', 'last_edited_date'], { layer: 'zoning' }),
+  county('post-falls-zoning', 'https://gis.postfalls.gov/server/rest/services/GIS2/LandUse/MapServer/5', [DETAIL], ['ZONING', 'LAST_UPDATED'], { layer: 'zoning' })
 ]);
 
 // ---- Exclusion codes (docs/explore-index.md section 1, Kootenai `property_class` column).

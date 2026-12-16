@@ -7,8 +7,11 @@
 // at most BULK_CONCURRENCY_PER_HOST layers in flight per host, a pause between pages, and every
 // request through the job's live fetch (User-Agent, host budget, stop on a challenge). A layer
 // whose download fails is tried again (BULK_LAYER_RETRIES, with backoff); still failing, it is
-// marked failed for the run and the handlers' queries to it go live (or degrade) as before.
-import { queryJson } from '../arcgis.mjs';
+// marked failed for the run. The handlers' queries to it then go live, except on a county host
+// (LOCAL_GOVERNMENT_HOSTS), where pipeline/build-index.mjs has the interceptor answer them as
+// unavailable instead (run 48948121380).
+import { queryJson, describeAnswer } from '../arcgis.mjs';
+import { CHALLENGE_TEXT } from '../runtime.mjs';
 import { PERSONAL_FIELD } from '../../src/shared/personal-fields.js';
 import { layerKey, canonicalVariant } from './store.mjs';
 import { expandBbox } from './geometry.mjs';
@@ -33,8 +36,11 @@ async function layerMeta(url, fetchImpl, onBytes, timeoutMs = 60000) {
   let text;
   try { text = await response.text(); } catch (error) { await response.body?.cancel().catch(() => {}); throw error; }
   onBytes(text.length);
+  if (/text\/html/i.test(response.headers.get('Content-Type') || '') && CHALLENGE_TEXT.test(text)) throw new Error(`layer description: challenge page, not asked again (${describeAnswer(response, text)})`);
   if (!response.ok) throw new Error(`layer description: HTTP ${response.status}`);
-  const d = JSON.parse(text);
+  let d;
+  // Not JSON (cut off, an error page): the whole-layer retry asks again (BULK_LAYER_RETRY_BACKOFF_MS).
+  try { d = JSON.parse(text); } catch { throw new Error(`layer description: invalid JSON (${describeAnswer(response, text)})`); }
   if (d.error) throw new Error(`layer description: ${d.error.message || 'error'}`);
   const fieldDefs = (d.fields || []).map(f => ({ name: f.name, type: f.type, alias: f.alias, ...(f.length ? { length: f.length } : {}) }));
   const objectIdField = d.objectIdField || fieldDefs.find(f => f.type === 'esriFieldTypeOID')?.name || 'OBJECTID';
@@ -80,8 +86,9 @@ export async function downloadLayer(source, variant, { extentBbox, fetchImpl, de
 }
 
 // Not worth a second download: the host guard refused it (budget, paused, stopped after a
-// challenge), the server forbids it, or the source asks for personal fields.
-export const retryableLayerError = error => !(error?.name === 'HostRefused' || /HostRefused|request not sent|: HTTP 403$|personal fields requested/.test(String(error?.message || error)));
+// challenge), the server forbids it or answers with a challenge page, or the source asks for
+// personal fields.
+export const retryableLayerError = error => !(error?.name === 'HostRefused' || /HostRefused|request not sent|: HTTP 403$|challenge page|personal fields requested/.test(String(error?.message || error)));
 
 // downloadLayer with whole-layer retries (after queryJson's own per-page retries).
 async function downloadWithRetries(t, { layerRetries, layerBackoffMs, wait, log, ...options }) {
@@ -97,7 +104,8 @@ async function downloadWithRetries(t, { layerRetries, layerBackoffMs, wait, log,
 }
 
 // Brings every source up to date. Returns per-layer results:
-// [{ id, key, action: 'fresh' | 'downloaded' | 'failed' | 'paused', features, bytes, requests, ms, attempts, error }].
+// [{ id, key, action: 'fresh' | 'downloaded' | 'failed' | 'paused', features, bytes, requests, ms, attempts, error }]
+// (a failed one also carries url, host and the index layer it feeds, source.layer).
 // A failure of one layer never stops the others or the run.
 export async function refreshStore(store, sources, { extentBbox, fetchImpl, now = () => new Date().toISOString(), force = false, pausedHosts = [], concurrencyPerHost = BULK_CONCURRENCY_PER_HOST, delayMs, layerRetries = BULK_LAYER_RETRIES, layerBackoffMs = BULK_LAYER_RETRY_BACKOFF_MS, wait = sleep, log = () => {} }) {
   const paused = new Set(pausedHosts.map(h => h.toLowerCase()));
@@ -109,6 +117,8 @@ export async function refreshStore(store, sources, { extentBbox, fetchImpl, now 
     const existing = store.layer(t.key);
     if (!force && store.isFresh(existing, Date.parse(now()))) { results.push({ id: t.source.id, key: t.key, action: 'fresh', features: existing.feature_count, fetchedAt: existing.fetched_at }); continue; }
     if (paused.has(t.host)) { results.push({ id: t.source.id, key: t.key, action: 'paused', host: t.host }); continue; }
+    // The last download attempt of this copy failed (store.markFailed): kept for the repeat note.
+    t.previousError = existing?.error || null;
     if (!byHost.has(t.host)) byHost.set(t.host, []);
     byHost.get(t.host).push(t);
   }
@@ -121,8 +131,8 @@ export async function refreshStore(store, sources, { extentBbox, fetchImpl, now 
           results.push({ id: t.source.id, key: t.key, action: 'downloaded', features: d.features.length, bytes: d.bytes, requests: d.requests, ms: d.ms, attempts: d.attempts });
         } catch (error) {
           try { store.markFailed({ key: t.key, url: t.source.url, variant: t.variant, error: error?.message || error, now: now() }); } catch (markError) { log(`${t.source.id}: could not record the failure: ${markError?.message || markError}`); }
-          log(`${t.source.id}: download failed, unavailable for this run (its queries go live): ${error?.message || error}`);
-          results.push({ id: t.source.id, key: t.key, action: 'failed', attempts: error?.attempts || 1, error: String(error?.message || error).slice(0, 200) });
+          log(`${t.source.id}: download failed after ${error?.attempts || 1} attempts, not in the store this run: ${error?.message || error}`);
+          results.push({ id: t.source.id, key: t.key, url: t.source.url, host: t.host, layer: t.source.layer ?? null, previousError: t.previousError, action: 'failed', attempts: error?.attempts || 1, error: String(error?.message || error).slice(0, 200) });
         }
       }
     };

@@ -37,8 +37,9 @@
     document.head.appendChild(style);
   }
 
-  // A recorded well on this parcel. Montana answers say so in evidence.onParcel (a section-centre
-  // GWIC point or a far owner-matched record never counts); Spokane answers predate it.
+  // A recorded well on this parcel. Montana, Idaho and Stevens answers say so in evidence.onParcel
+  // (a section-centre or quarter-quarter centre point, or a far owner-matched record, never
+  // counts); Spokane answers predate it.
   function onParcel(evidence) {
     if (typeof evidence?.onParcel === 'boolean') return evidence.onParcel;
     return Boolean(evidence?.insideParcel || evidence?.ownerMatch);
@@ -137,7 +138,7 @@
 
     const m = data.match;
     if (!m) {
-      const records = data.state === 'MT' ? 'Montana GWIC well logs and DNRC groundwater rights' : 'Ecology well records';
+      const records = data.state === 'MT' ? 'Montana GWIC well logs and DNRC groundwater rights' : data.state === 'ID' ? 'Idaho Department of Water Resources well records' : 'Ecology well records';
       block.innerHTML = `<div class="notice"><strong>Well-record screening: no strong association found</strong><br>AcresX did not find a strong association between the current parcel and nearby ${records}. This does not prove the parcel has no well.</div>`;
       root.insertBefore(block, root.firstChild);
       return;
@@ -146,11 +147,15 @@
     const evidence = m.evidence || {};
     const confirmedExisting = onParcel(evidence);
     const montana = data.state === 'MT';
+    const idaho = data.state === 'ID';
     const datum = (label, value) => `<div class="datum"><span>${escHtml(label)}</span><strong>${value}</strong></div>`;
     const ft = v => (Number.isFinite(Number(v)) && v !== null && v !== '' ? `${escHtml(Math.round(Number(v)))} ft` : 'Not reported');
     const link = (url, text) => (/^https:\/\//.test(String(url || '')) ? `<a href="${escHtml(url)}" target="_blank" rel="noopener">${escHtml(text)}</a>` : '');
     const wr = data.waterRight;
-    const grid = montana
+    const grid = idaho
+      ? [datum('IDWR well', escHtml(m.wellId || 'Not reported')), datum('Completed depth', ft(m.completedDepth)), datum('Completed', escHtml(m.completionYear || 'Not reported')),
+        datum('Static water level', ft(m.staticWaterLevelFt)), datum('Use', escHtml(m.wellUse || 'Not reported')), datum('Location method', escHtml(m.locationMethod || 'Not reported'))].join('')
+      : montana
       ? (m.source === 'gwic'
         ? [datum('GWIC well', escHtml(m.gwicId || 'Not reported')), datum('Completed depth', ft(m.completedDepth)), datum('Completed', escHtml(m.completionYear || 'Not reported')),
           datum('Static water level', ft(m.staticWaterLevelFt)), datum('Yield', m.yieldGpm ? `${escHtml(m.yieldGpm)} gpm` : 'Not reported'), datum('Location method', escHtml(m.locationMethod || 'Not reported'))]
@@ -158,7 +163,7 @@
       : [datum('Well parcel number', escHtml(m.parcelNumber || 'Not reported')), datum('Well tag', escHtml(m.wellTag || 'Not reported')), datum('Completed depth', m.completedDepth ? `${escHtml(m.completedDepth)} ft` : 'Not reported')].join('');
     const reason = evidence.insideParcel ? 'Well location maps within the selected parcel' : evidence.parcelMatch ? 'Well record lists this parcel number' : 'Well-record owner matches the current assessor owner';
     const headline = data.summary || (confirmedExisting ? 'Existing well identified' : 'Possible nearby well-record association');
-    const links = [link(m.recordUrl, m.source === 'gwic' ? 'GWIC well record' : 'DNRC water right abstract'),
+    const links = [link(m.recordUrl, m.source === 'idwr' ? 'IDWR well record documents' : m.source === 'gwic' ? 'GWIC well record' : 'DNRC water right abstract'),
       wr && wr !== m && wr.evidence?.onParcel ? `${escHtml('DNRC groundwater right ' + wr.waterRightNumber + ' lists this parcel')} ${link(wr.recordUrl, '(abstract)')}` : ''].filter(Boolean).join(' · ');
     block.innerHTML = `
       <div class="notice"><strong>${escHtml(headline)}</strong><br>${confirmedExisting
@@ -166,10 +171,10 @@
         : escHtml(data.confidence) + ' confidence · match score ' + Number(data.score || 0) + '/100 · not confirmation of an existing well on this parcel'}</div>
       <div class="data-grid">${grid}</div>
       <div class="existing-well-evidence">
-        ${evidenceLabel(montana ? 'Parcel geocode match' : 'Parcel number match', evidence.parcelMatch)}
+        ${idaho ? '' : evidenceLabel(montana ? 'Parcel geocode match' : 'Parcel number match', evidence.parcelMatch)}
         ${evidenceLabel('Mapped inside parcel', evidence.insideParcel)}
         ${evidenceLabel('Owner name match', evidence.ownerMatch)}
-        ${montana ? evidenceLabel('Water right lists parcel', Boolean(wr?.evidence?.geocodeListed)) : evidenceLabel('Address match', evidence.addressMatch)}
+        ${montana ? evidenceLabel('Water right lists parcel', Boolean(wr?.evidence?.geocodeListed)) : evidenceLabel('Address match', evidence.addressMatch === true)}
       </div>
       ${links ? `<div class="notice">${links}</div>` : ''}
       <div class="notice">${escHtml(data.caution || 'Well records are historical and should be verified before relying on them.')}</div>

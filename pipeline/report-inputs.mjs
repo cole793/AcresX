@@ -14,6 +14,7 @@
 // resolves { ok, status, data } like the page's fetch + response.json().
 import * as turf from '@turf/turf';
 import { loadWellTerrain } from './browser-scripts.mjs';
+import { washingtonWellKind, WA_WELL_WHERE } from '../src/states/washington/wells.js';
 
 // ---- public/index.html
 
@@ -68,7 +69,12 @@ export function parcelContainsPoint(point, parcel) {
   return parcelPolygons(parcel).some(p => turf.booleanPointInPolygon(point, p));
 }
 
-// index.html findWells (line 115), Washington: Ecology well logs in a widening envelope.
+// index.html waWellKind (line 115) is the Worker's washingtonWellKind (src/states/washington/wells.js);
+// test/wa-well-records.test.js runs both over every value the layer holds.
+export const waWellKind = washingtonWellKind;
+
+// index.html findWells (line 116), Washington: Ecology water-supply well reports (and reports with
+// no type) in a widening envelope; typed water wells first, an untyped one only fills the five.
 export async function findWellsWA(parcel, api) {
   try {
     const [lon, lat] = turf.centroid(parcel).geometry.coordinates;
@@ -76,16 +82,18 @@ export async function findWellsWA(parcel, api) {
     while (miles <= 64 && features.length < 5) {
       const latPad = miles / 69, lonPad = miles / (69 * Math.max(0.2, Math.cos(lat * Math.PI / 180)));
       const env = { xmin: lon - lonPad, ymin: lat - latPad, xmax: lon + lonPad, ymax: lat + latPad, spatialReference: { wkid: 4326 } };
-      const d = await arcQuery(api, WELL_URL_SERVICE, { f: 'geojson', where: "WellProjectType <> 'Decommission'", geometry: JSON.stringify(env), geometryType: 'esriGeometryEnvelope', inSR: '4326', spatialRel: 'esriSpatialRelIntersects', outSR: '4326', returnGeometry: 'true', outFields: 'ID,WellTagNr,ProjectName,FileName,CompletedDepth,WorkCompletionDate,WellProjectType,WellSubType,StaticWaterLvl,FlowRateGPM', resultRecordCount: '2000' });
-      features = (d.features || []).filter(f => f?.geometry?.type === 'Point' && Number.isFinite(Number(f.geometry.coordinates?.[0])) && Number.isFinite(Number(f.geometry.coordinates?.[1])) && Number.isFinite(Number(f.properties?.CompletedDepth)) && Number(f.properties.CompletedDepth) > 0);
+      const d = await arcQuery(api, WELL_URL_SERVICE, { f: 'geojson', where: WA_WELL_WHERE, geometry: JSON.stringify(env), geometryType: 'esriGeometryEnvelope', inSR: '4326', spatialRel: 'esriSpatialRelIntersects', outSR: '4326', returnGeometry: 'true', outFields: 'ID,WellTagNr,ProjectName,FileName,CompletedDepth,WorkCompletionDate,WellProjectType,WellSubType,StaticWaterLvl,FlowRateGPM', resultRecordCount: '2000' });
+      features = (d.features || []).filter(f => f?.geometry?.type === 'Point' && Number.isFinite(Number(f.geometry.coordinates?.[0])) && Number.isFinite(Number(f.geometry.coordinates?.[1])) && Number.isFinite(Number(f.properties?.CompletedDepth)) && Number(f.properties.CompletedDepth) > 0 && ['water', 'unknown'].includes(waWellKind(f.properties)));
       miles *= 2;
     }
     features.forEach(f => {
+      f.properties._waterSupplyWell = waWellKind(f.properties) === 'water' ? true : null;
       f.properties._distance = parcelDistanceMiles(f, parcel);
       f.properties._insideParcelBoundary = parcelContainsPoint(f, parcel);
       f.properties._wellOwnershipStatus = f.properties._insideParcelBoundary ? 'Mapped well point intersects parcel; ownership and active status unverified' : 'Nearby well; not evidence of a well on this parcel';
     });
-    return features.sort((a, b) => a.properties._distance - b.properties._distance).slice(0, 5);
+    const near = (a, b) => a.properties._distance - b.properties._distance;
+    return features.filter(f => f.properties._waterSupplyWell).sort(near).concat(features.filter(f => !f.properties._waterSupplyWell).sort(near)).slice(0, 5).sort(near);
   } catch (e) {
     const failed = []; failed.lookupFailed = true; failed.error = e?.message || String(e);
     return failed;

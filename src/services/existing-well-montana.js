@@ -62,8 +62,10 @@ const number = value => { const n = Number(value); return value != null && value
 const sql = value => String(value ?? '').replaceAll("'", "''");
 
 // ---- Geometry, in metres on a local plane around the parcel
+// (projector, polygonsXY, locate, tractPrecision, ownerSignal and envelopeFor are also used by the
+// Idaho match, src/services/existing-well-idaho.js.)
 
-function projector(geometry) {
+export function projector(geometry) {
   const pts = [];
   const walk = value => (Array.isArray(value?.[0]) ? value.forEach(walk) : pts.push(value));
   walk(geometry?.coordinates || []);
@@ -77,7 +79,7 @@ function projector(geometry) {
 }
 
 // [[outerRing, ...holes], ...] in metres.
-function polygonsXY(geometry, proj) {
+export function polygonsXY(geometry, proj) {
   const polys = geometry?.type === 'Polygon' ? [geometry.coordinates] : geometry?.type === 'MultiPolygon' ? geometry.coordinates : [];
   return polys.map(poly => (poly || []).map(ring => (ring || []).map(proj.toXY)));
 }
@@ -130,14 +132,14 @@ export function podPrecision(trs) {
   const calls = (tail.match(/NE|NW|SE|SW/g) || []).length;
   return tractPrecision('TRS', calls);
 }
-function tractPrecision(method, calls) {
+export function tractPrecision(method, calls) {
   const n = Math.min(4, Math.max(0, calls));
   if (!n) return { kind: 'section', method, halfSideM: SECTION_HALF_SIDE_M, tractAcres: 640 };
   return { kind: 'tract', method, halfSideM: SECTION_HALF_SIDE_M / 2 ** n, tractAcres: 640 / 4 ** n };
 }
 
 // Where a record's point sits relative to the parcel, given how precise the point is.
-function locate(lonLat, precision, polys, proj) {
+export function locate(lonLat, precision, polys, proj) {
   const pt = proj.toXY(lonLat);
   const pointInParcel = inPolygons(pt, polys);
   const distanceM = distanceToPolygons(pt, polys);
@@ -175,7 +177,7 @@ function scoreRecord({ parcelMatch, loc, precision, owner }) {
   return { onParcel, score, confidence };
 }
 
-function ownerSignal(parcelOwner, recordOwner) {
+export function ownerSignal(parcelOwner, recordOwner) {
   if (!parcelOwner || !recordOwner) return { checked: false, match: false, partial: false, similarity: 0 };
   const similarity = nameSimilarity(parcelOwner, recordOwner);
   return { checked: true, match: similarity >= 0.55, partial: similarity >= 0.34, similarity };
@@ -217,7 +219,7 @@ function dnrcRecordUrl(value) {
 
 // ---- Upstream reads
 
-function envelopeFor(proj) {
+export function envelopeFor(proj) {
   const padY = SEARCH_PAD_M / proj.ky, padX = SEARCH_PAD_M / proj.kx;
   return { xmin: proj.box.minX - padX, ymin: proj.box.minY - padY, xmax: proj.box.maxX + padX, ymax: proj.box.maxY + padY, spatialReference: { wkid: 4326 } };
 }

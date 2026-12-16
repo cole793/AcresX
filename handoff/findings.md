@@ -2,6 +2,72 @@
 
 Verified facts, decisions and gotchas, each with its source. Newest first.
 
+## 2026-12-09: WA well records: only water-supply wells count (Spokane 53331.9018 "10 ft")
+
+Builder, branch `claude/wa-well-records-filter`. Live queries to Washington Ecology
+(`services.arcgis.com/6lCKYNJLvwTXqrmp/.../WR/FeatureServer/9`, layer "WellReports") on
+2026-12-09; the parcel geometry came from `/api/parcel-search` on the PR 131 preview.
+
+- **Source.** One layer holds every well report Ecology receives: water wells, environmental and
+  soil borings, resource-protection (monitoring) wells, dewatering, heat-pump bores and
+  decommissioning reports. `WellProjectType` says what the hole is for; `WellSubType` refines it.
+  `CompletedDepth` is text.
+- **Values** (statewide `groupByFieldsForStatistics` on both fields, record counts):
+  - `Water`: Water (Cased) 165,376; (null) 143; Water (Dug) 1; Monitoring 1. Water-supply well
+    (except the one Monitoring record). The layer has no domestic / irrigation / public-supply
+    split.
+  - (null type, null subtype): 178,322. Mostly older logs; near 53331.9018 they are 40-480 ft water
+    wells. Kept as "type not recorded".
+  - `Resource Protection`: Resource Protection (Other) 109,210; Monitoring 5,733; Injection 3,150;
+    Piezometer 832; Vapor Extraction 524; Vibrating Wire Piezometer 402; Remediation 116;
+    Instrumentation 56; Geotechnical 1; (null) 1.
+  - `Environmental Boring`: Water Sampling 41,622. `Soil Boring`: Geotechnical 161,673; Soil
+    Sampling 60,317; Vapor Sampling 2,597. `Dewatering`: Dewatering 81,588. `Ground Source`:
+    Ground Source Heat Pump 11,751; Grounding 932. All not water wells.
+  - `Decommissioning` (with any subtype, 374,795 in total): dropped.
+- **Root cause.** Every WA well query used `where=WellProjectType <> 'Decommission'`. No record
+  has that value (it is `Decommissioning`), so nothing was filtered except, through SQL NULL
+  semantics, every untyped record. Sampling, geotechnical and monitoring holes (often 5-15 ft)
+  went into the closest-five list and the terrain estimate.
+- **53331.9018** (homesite 47.44469, -117.11499; ground 2,393 ft). The closest records: water wells
+  300 ft (0.25 mi) and 360 ft (0.33 mi), then nine 2003 `Environmental Boring / Water Sampling`
+  holes 6-12.5 ft (0.45 mi), then water 160 ft and twelve `Soil Boring / Geotechnical` holes
+  6-12 ft (0.69 mi). The browser's closest five showed 300, 360 and three 2003 sampling holes.
+  The terrain estimate (`/api/well-depth-terrain`, PR 131 preview) said **10 ft, moderate
+  confidence**, from 8 geotechnical borings at similar elevation. The other water wells within 2 mi
+  are 160-460 ft.
+- **Fix.** `src/states/washington/wells.js` owns the mapping (`washingtonWellKind`,
+  `WA_WELL_WHERE = "WellProjectType = 'Water' OR WellProjectType IS NULL"`), and each feature
+  gets `_waterSupplyWell` (true, or null when untyped). Untyped records never beat typed water
+  wells. The list uses them only to fill the five when fewer typed ones are in the envelope. The
+  terrain search leaves them out once it holds 5 typed water wells (`typedWellsEnough`). The
+  browser copy is `waWellKind` in `public/index.html`; the pipeline uses the Worker's.
+  The Spokane on-parcel match (`/api/existing-well`) uses the same query and filter, so a boring
+  or decommissioning record on the parcel is no longer "Possible existing well". After the fix, a
+  local run against live Ecology and terrain tiles gives **320 ft (290-340), moderate**, from 8
+  water wells at similar elevation.
+- **Versions, scoped to WA.** `WELL_TERRAIN_RULES_VERSION` is 6, but the cache key and the
+  pipeline read the per-state `WELL_TERRAIN_STATE_RULES` (WA 6, ID 5, MT 5). ID and MT records
+  carry no type flag, so their estimates do not change and keep their cached answers. WA parcels'
+  pipeline rules also gain `wa_well_records_version` (`WA_WELL_RECORDS_VERSION` 1 in the WA
+  adapter). `PIPELINE_INPUTS_VERSION` stays 1. So the next Spokane build fetches every stored
+  parcel again (plan `score`, why `rules_version`), and the Kootenai inputs key is unchanged:
+  6f56406d9e2d418f on origin/main and on this branch.
+- **Rough reach** (offline, the 2026-12-04 Spokane local store, 52,310 parcels >= 1 ac, flat-ground
+  proxy, so no elevation): the old closest-five list held a non-water record for 19,070 parcels.
+  The nearest-8 median moved by at least 50 ft and 25% for 13,959 parcels, and 13,774 of those got
+  deeper (median 26 ft before, 210 ft after).
+- **Idaho / Montana.** IDWR `WellUse` mixes uses too: null 112,749; Domestic-Single Residence
+  76,090; Monitoring 6,794; Domestic 5,601; Irrigation 3,042; plus Injection, Test, Dewatering,
+  Cathodic Protection, heat pumps and Exploration. The current NONRESIDENTIAL regex
+  (`ProjectName` = `WellUse`) already drops monitoring, injection, dewatering, irrigation and
+  municipal wells. Test (436), Cathodic Protection (221), heat-pump and loop bores (~240),
+  Exploration (125), Experimental and Air-Sparge still get through. GWIC boreholes
+  (layer 4) have no use field. `site_type`: WELL 273,448; BOREHOLE 12,187; PETWELL 545;
+  STANDPIPE 529; PIEZOMETER 439; COAL BED METHANE WELL 153; TEST PIT 81; others few. `status`
+  includes ABANDONED 8,036, DRY WELL 714, PLUGGED 234, DESTROYED 93. The existing `abandoned_flag`
+  and INACTIVE checks miss DESTROYED. Neither state was changed here.
+
 ## 2026-12-08: Spokane `improved` NULL is current-use land; `vacant_land_flag` resolves it
 
 Builder, branch `claude/spokane-improved-status`. One attribute pull of

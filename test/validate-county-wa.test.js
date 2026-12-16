@@ -14,6 +14,11 @@ const BASE = 'https://acresx.test';
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/wa-spokane-57344.0125.json', import.meta.url), 'utf8'));
 const readConfig = name => JSON.parse(readFileSync(new URL(`../validation/counties/${name}.json`, import.meta.url), 'utf8'));
 const clone = v => JSON.parse(JSON.stringify(v));
+// The recorded 8-record box holds only non-water reports (Resource Protection, Soil Boring,
+// Decommissioning). Since 2026-12-09 the wells query asks Ecology for water-supply reports only
+// (src/states/washington/wells.js WA_WELL_WHERE), so the stub answers with the same points typed
+// as water wells, as the server would for a box of water wells.
+const waterWells = () => { const w = clone(fixture.wells); for (const f of w.features) Object.assign(f.properties, { WellProjectType: 'Water', WellSubType: 'Water (Cased)' }); return w; };
 
 const realFetch = globalThis.fetch;
 beforeEach(() => { globalThis.fetch = async () => { throw new Error('network disabled in tests'); }; });
@@ -23,7 +28,7 @@ afterEach(() => { globalThis.fetch = realFetch; });
 function waResponses() {
   return {
     parcel: () => clone(fixture.parcel),
-    wells: () => clone(fixture.wells),
+    wells: () => waterWells(),
     '/api/utility-territory': { available: true, providers: ['INLAND POWER & LIGHT COMPANY'] },
     flood: { available: true, intersects: true, high: true, zones: ['AE', 'X'], source: { provider: 'FEMA NFHL' } },
     wetlands: { available: true, intersects: true, count: 1, coveragePct: 12.5 },
@@ -107,9 +112,9 @@ test('Washington parcels: Spokane asks /api/parcel-search first; with no parcel 
 
 test('the well search widens from 2 miles until 5 wells with a depth are found, like findWells', async () => {
   const responses = waResponses();
-  const few = clone(fixture.wells);
+  const few = waterWells();
   few.features = few.features.slice(0, 2).concat([{ type: 'Feature', geometry: { type: 'Point', coordinates: [-117.1, 47.79] }, properties: { CompletedDepth: 0 } }]);
-  responses.wells = (body, n) => (n === 1 ? few : clone(fixture.wells));
+  responses.wells = (body, n) => (n === 1 ? few : waterWells());
   globalThis.fetch = stubFetch(responses);
   const result = await runWa();
   const wellCalls = calls.filter(c => c.body?.service === 'wells');
@@ -119,10 +124,19 @@ test('the well search widens from 2 miles until 5 wells with a depth are found, 
   assert.ok(Math.abs(width(wellCalls[1]) - 8 / 69) < 1e-9);
   for (const c of wellCalls) {
     assert.equal(c.body.params.outFields, WA_WELL_FIELDS);
-    assert.equal(c.body.params.where, "WellProjectType <> 'Decommission'");
+    assert.equal(c.body.params.where, "WellProjectType = 'Water' OR WellProjectType IS NULL");
   }
   assert.equal(result.layers.wells.status, 'ok');
   assert.equal(result.layers.wells.values.wellCount, 8);
+});
+
+test('non-water well reports (sampling, geotechnical, decommissioning) are not counted, even if the server returns them', async () => {
+  const responses = waResponses();
+  responses.wells = () => clone(fixture.wells);
+  globalThis.fetch = stubFetch(responses);
+  const result = await runWa();
+  assert.equal(calls.filter(c => c.body?.service === 'wells').length, 6, 'widens to 64 miles: no water well in the box');
+  assert.equal(result.layers.wells.status, 'unavailable');
 });
 
 test('no well with a depth within 64 miles is unavailable; a failed well query is an error', async () => {

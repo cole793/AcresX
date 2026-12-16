@@ -422,6 +422,19 @@ Why the five stay live:
   lacks, a query reaching past the stored extent, a where-only query on an extent copy, a stale
   or failed copy, and **more matches than the record limit** (the server would cut the list in
   its own order).
+- **Failed county layers get no live fallback** (since run 48948121380, 2026-12-12). A layer whose
+  download still fails after the retries (queryJson's own, then the whole layer again after
+  15 s and 60 s) is not in the store for the run. On a county or city host (`LOCAL_GOVERNMENT_HOSTS`,
+  `NO_LIVE_FALLBACK_HOSTS` in `pipeline/config.mjs`) a parcel's query to it is answered with a
+  non-retried ArcGIS error ("not in the local data store this run") instead of going live. The
+  layer that source feeds (`layer` on the county's store sources: zoning, public_utilities, road)
+  is recorded `unavailable` for that parcel, so the parcel is written with it missing and the next
+  run redoes it (`layer_retry`). In run 48948121380 the gismo water-district layer
+  (SCOUT/DistrictLookup/6) failed its `returnIdsOnly` query on every try, and its live fallback
+  used up the 1,500 gismo budget in 1,153 parcels. Failed layers on federal and shared hosts still
+  go live. Requests outside a parcel (the parcel list, outline batches, overlays) are not affected.
+  The run notes list the failed layers; a layer that also failed in the previous store run is
+  flagged `REPEAT FAILURE`.
 - **Known limits**: the spatial test runs on the stored copy, which for the DETAIL variant is
   generalised to about 1 m. The server tests full geometry, so features within about 1 m of the
   parcel can differ. Distance is planar in a local frame per measured point, not each server's
@@ -437,7 +450,8 @@ Why the five stay live:
 
 `pipeline/runtime.mjs` refuses requests before they are sent when:
 - the host's request budget for the run is spent (gismo 1,500 since 2026-12-04, was 3,000;
-  map.kcgov.us 3,000; others 20,000);
+  map.kcgov.us 3,000; since 2026-12-10 elevation.nationalmap.gov 25,000, sdmdataaccess 24,000,
+  epqs.nationalmap.gov and services5.arcgis.com (backups) 3,000; others 20,000);
 - the host already answered with a challenge (`cf-mitigated: challenge` or an HTML 403/429/503;
   from a county or city host any 403, JSON included; the first one stops the host for the rest of
   the run, and the run notes report it);
@@ -448,6 +462,41 @@ Why the five stay live:
 It also paces hosts in `HOST_MIN_INTERVAL_MS` (gismo: at least 500 ms between two requests,
 process-wide), and a stop from a host in `STOP_RUN_HOSTS` (gismo) ends the whole run: no further
 parcels, nothing marked removed, the run recorded as `stopped` with the host and status in its notes.
+
+A spent budget also ends the run (since 2026-12-10): once any host has used its budget, no new
+parcel is handed out and the run is recorded as `stopped: budget: <host> used its N requests`. A
+parcel already in flight that had a request refused for budget is not written (the run notes and
+the summary's `deferred` count them); its stored row stays as it was, so the next run plans it
+again. Before this, run 48392678761 kept scoring for ~3,600 parcels after the 3DEP budget ran out:
+the handlers fell back (AWS terrain tiles, the Esri SSURGO soil copy, wells without a 3DEP
+elevation) and every layer still read `ok`.
+
+`SKIP_HOSTS` (since 2026-12-10): imagery.geoplatform.gov (USFS tree canopy) and the two Overpass
+servers are not asked by the job at all. A request to them is answered "not fetched" without a
+network call; it is not a budget refusal and stops nothing. Nothing the index stores or scores
+uses them: the canopy answer is not stored, and Overpass failed on almost every request anyway
+(run 48392678761: 21,365 of 21,365 and 17,514 of 17,529), and a skipped lookup stores the same
+power columns, status and score as a failed one (`test/index-skip-hosts.test.js`). No layer is
+marked failed for it, so nothing is planned for `layer_retry`.
+
+Backup retries (since 2026-12-12, plan `backup_retry`): a normal run (no id list) scores again
+every parcel whose stored layers include a backup answer (`parcel_layers.backup = 1`: the Esri
+SSURGO soil copy used while USDA Soil Data Access was down, the Esri flood copy, the bulk outline
+when the parcel search failed). The list is read once per run from the local index copy, not D1.
+It comes after the other refresh reasons (`layer_retry`, `age`, ...), so those parcels are scored
+anyway. The first retried parcel per layer is the probe; parcels needing the same layer wait for
+it. If it comes back on the backup again (or failed), that layer's primary counts as down: no more
+parcels are retried for it this run (`skip:backup_primary_down`), and the probe stays labelled
+backup, never written as measured. At most `BACKUP_RETRY_MAX_PER_RUN` (5,000) parcels per run
+(`skip:backup_cap` for the rest). The run notes say "N parcels planned to retry backup data
+(layers: ...)", and the run summary's `backupRetry` gives the counts per layer before and after
+the run (`storedBefore`, `remaining`). A retried parcel costs what any scored parcel costs with the
+store: about 10 live requests (SDA, 3DEP, GeometryServer, first-use tiles) and 0 to county hosts.
+
+Targeted re-scores: `build-index.mjs --ids-file FILE --force`, or the workflow's `ids_file` input
+(a committed `pipeline/repair/<name>.txt`, one parcel id per line, at most 5,000). The first list,
+`pipeline/repair/spokane-run-48392678761.txt`, holds the 3,557 parcels run 48392678761 scored after
+the 3DEP budget ran out.
 
 ### Blocked (2026-12-01), unblocked 2026-12-04
 
