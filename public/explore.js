@@ -18,7 +18,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = (n, digits = 1) => (n === null || n === undefined || n === '' || !Number.isFinite(Number(n)) ? null : Number(n).toLocaleString('en-US', { maximumFractionDigits: digits }));
   const SCORE_COLORS = ['#8a948e', '#bd4b42', '#d08b25', '#7aa63a', '#2f8a58'];
-  // 0 not scored, 1 under 5.5, 2 5.5-6.9, 3 7-8.4, 4 8.5+ (the legend's order, low to high).
+  // 0 not scored, 1 under 5.5, 2 5.5-6.9, 3 7-8.4, 4 8.5+ (low to high). Colours the score badges on cards.
   const scoreBucket = s => (s === null || s === undefined || !Number.isFinite(Number(s)) ? 0 : s >= 8.5 ? 4 : s >= 7 ? 3 : s >= 5.5 ? 2 : 1);
   const scoreColor = s => SCORE_COLORS[scoreBucket(s)];
 
@@ -95,6 +95,40 @@
     ];
   }
 
+  // ---- Map pins: one colour; past a zoom/density threshold, Zillow-style score pills.
+  const PIN_COLOR = '#1f5fd1';
+  const PIN_ACTIVE = '#0b2a66';
+  const LABEL_ZOOM = 13;          // pills from this zoom on, however many pins are in view
+  const LABEL_MIN_ZOOM = 11;      // ...and from this zoom on when the view holds few pins
+  const LABEL_MAX_VISIBLE = 400;  // "few pins"
+  const MAX_LABELS = 400;         // most pills drawn at once
+  // Pills instead of dots? zoom is the map zoom, visible the number of pins in view.
+  const labelMode = (zoom, visible) => zoom >= LABEL_ZOOM || (zoom >= LABEL_MIN_ZOOM && visible <= LABEL_MAX_VISIBLE);
+  // "8.4"; null when not scored (those stay dots).
+  const scoreLabel = s => (s === null || s === undefined || s === '' || !Number.isFinite(Number(s)) ? null : Number(s).toFixed(1));
+  // Greedy collision skip: boxes [{x, y, w, h}] (centre and size, screen px) in priority order ->
+  // indices of the boxes to draw, none overlapping (gap px apart), at most max. Uniform grid, so
+  // each box is checked only against placed boxes in the cells it touches.
+  function placeLabels(boxes, { max = MAX_LABELS, gap = 2, cell = 64 } = {}) {
+    const grid = new Map(), placed = [];
+    for (let k = 0; k < boxes.length && placed.length < max; k++) {
+      const b = boxes[k];
+      const x0 = b.x - b.w / 2 - gap, x1 = b.x + b.w / 2 + gap, y0 = b.y - b.h / 2 - gap, y1 = b.y + b.h / 2 + gap;
+      const cx0 = Math.floor(x0 / cell), cx1 = Math.floor(x1 / cell), cy0 = Math.floor(y0 / cell), cy1 = Math.floor(y1 / cell);
+      let clash = false;
+      for (let cx = cx0; cx <= cx1 && !clash; cx++) {
+        for (let cy = cy0; cy <= cy1 && !clash; cy++) {
+          for (const o of grid.get(`${cx},${cy}`) || []) { if (x0 < o[2] && x1 > o[0] && y0 < o[3] && y1 > o[1]) { clash = true; break; } }
+        }
+      }
+      if (clash) continue;
+      const rect = [x0, y0, x1, y1];
+      for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) { const key = `${cx},${cy}`; if (!grid.has(key)) grid.set(key, []); grid.get(key).push(rect); }
+      placed.push(k);
+    }
+    return placed;
+  }
+
   // /api/explore/pins body -> columns (typed arrays for the canvas layer).
   function decodePins(body) {
     const fields = body?.fields || [];
@@ -110,7 +144,7 @@
     return out;
   }
 
-  root.AcresXExplore = { reportLink, unknownMessages, scoreColor, esc, landTypeChip, statusText, pageText, summaryFacts, decodePins };
+  root.AcresXExplore = { reportLink, unknownMessages, scoreColor, esc, landTypeChip, statusText, pageText, summaryFacts, decodePins, labelMode, scoreLabel, placeLabels, PIN_COLOR };
   if (!doc || !root.L || !doc.getElementById('map')) return;
 
   // ---- Page
@@ -134,11 +168,14 @@
   map.createPane('exPins').style.zIndex = 450;
 
   // ---- One canvas for every pin. Points are projected once to Web Mercator (0..1) and scaled per
-  // zoom on each draw, drawn in five paths (one per score colour, high scores on top). Clicks and
-  // hovers are hit-tested against the screen positions of the last draw; the canvas itself takes
-  // no pointer events, so map dragging is untouched.
+  // zoom on each draw. Zoomed out: one path of same-colour dots. Zoomed in (labelMode): score
+  // pills for the best-scored pins in view that fit without overlapping, dots for the rest. Clicks
+  // and hovers are hit-tested against the last draw (pills first, then dots); the canvas itself
+  // takes no pointer events, so map dragging is untouched.
+  const LABEL_FONT = '700 12.5px "DM Sans", system-ui, sans-serif';
+  const LABEL_H = 22;
   const PinLayer = L.Layer.extend({
-    initialize() { this._d = decodePins(null); this._mx = new Float64Array(0); this._my = new Float64Array(0); this._sx = new Float32Array(0); this._sy = new Float32Array(0); this._order = []; this._frame = null; },
+    initialize() { this._d = decodePins(null); this._mx = new Float64Array(0); this._my = new Float64Array(0); this._sx = new Float32Array(0); this._sy = new Float32Array(0); this._byScore = []; this._labels = []; this._widths = new Map(); this._frame = null; },
     setData(d) {
       this._d = d;
       const n = d.n;
@@ -149,9 +186,10 @@
         this._mx[i] = (d.lng[i] + 180) / 360;
         this._my[i] = 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
       }
-      // Draw order: not scored first, best scores last (on top).
-      this._order = [[], [], [], [], []];
-      for (let i = 0; i < n; i++) this._order[d.bucket[i]].push(i);
+      // Pill priority: best score first; unscored pins never get a pill.
+      this._byScore = [];
+      for (let i = 0; i < n; i++) if (scoreLabel(d.score[i]) !== null) this._byScore.push(i);
+      this._byScore.sort((a, b) => d.score[b] - d.score[a]);
       this.redraw(true);
     },
     onAdd(map) {
@@ -185,11 +223,33 @@
       }
       this.redraw(true);
     },
-    radius() { const z = this._map.getZoom(); return z < 9 ? 2.2 : z < 11 ? 3 : z < 13 ? 4 : z < 15 ? 5.5 : 7; },
+    radius() { const z = this._map.getZoom(); return z < 9 ? 2.4 : z < 11 ? 3.2 : z < 13 ? 4.2 : z < 15 ? 5.5 : 7; },
     redraw(now = false) {
       if (!this._map) return;
       if (now) { if (this._frame) { root.cancelAnimationFrame(this._frame); this._frame = null; } this._draw(); return; }
       if (!this._frame) this._frame = root.requestAnimationFrame(() => { this._frame = null; this._draw(); });
+    },
+    _labelWidth(text) {
+      let w = this._widths.get(text);
+      if (w === undefined) { this._ctx.font = LABEL_FONT; w = Math.ceil(this._ctx.measureText(text).width) + 16; this._widths.set(text, w); }
+      return w;
+    },
+    _pill(x, y, w, h, fill, text) {
+      const ctx = this._ctx, r = h / 2, x0 = x - w / 2, y0 = y - h / 2;
+      ctx.beginPath();
+      ctx.moveTo(x0 + r, y0); ctx.lineTo(x0 + w - r, y0); ctx.arc(x0 + w - r, y0 + r, r, -Math.PI / 2, Math.PI / 2);
+      ctx.lineTo(x0 + r, y0 + h); ctx.arc(x0 + r, y0 + r, r, Math.PI / 2, Math.PI * 1.5); ctx.closePath();
+      ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.fillText(text, x, y + 0.5);
+    },
+    _dot(x, y, r, fill, ring) {
+      const ctx = this._ctx;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.lineWidth = ring; ctx.strokeStyle = '#fff'; ctx.stroke();
     },
     _draw() {
       const t0 = root.performance?.now?.() ?? 0;
@@ -198,46 +258,63 @@
       const dpr = root.devicePixelRatio || 1;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, size.x, size.y);
-      const scale = 256 * Math.pow(2, map.getZoom());
+      const zoom = map.getZoom();
+      const scale = 256 * Math.pow(2, zoom);
       // container point = projected pixel - pixel origin + map pane offset
       const origin = map.getPixelOrigin(), pane = map._getMapPanePos();
       const ox = pane.x - origin.x, oy = pane.y - origin.y;
-      const r = this.radius(), pad = r + 2;
-      const stroke = map.getZoom() >= 11;
+      const r = this.radius(), pad = Math.max(r + 2, 30);
       const sx = this._sx, sy = this._sy;
-      for (let b = 0; b < 5; b++) {
-        const idx = this._order[b]; if (!idx || !idx.length) continue;
-        ctx.beginPath();
-        let any = false;
-        for (let k = 0; k < idx.length; k++) {
-          const i = idx[k];
-          const x = this._mx[i] * scale + ox, y = this._my[i] * scale + oy;
-          if (x < -pad || y < -pad || x > size.x + pad || y > size.y + pad) { sx[i] = NaN; continue; }
-          sx[i] = x; sy[i] = y;
-          ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, Math.PI * 2); any = true;
-        }
-        if (!any) continue;
-        ctx.fillStyle = SCORE_COLORS[b]; ctx.globalAlpha = 0.92; ctx.fill(); ctx.globalAlpha = 1;
-        if (stroke) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke(); }
+      let visible = 0;
+      for (let i = 0; i < d.n; i++) {
+        const x = this._mx[i] * scale + ox, y = this._my[i] * scale + oy;
+        if (x < -pad || y < -pad || x > size.x + pad || y > size.y + pad) { sx[i] = NaN; continue; }
+        sx[i] = x; sy[i] = y; visible++;
       }
-      // Hovered and selected pins on top, larger, with a dark ring.
-      for (const id of new Set([state.hover, state.selected])) {
-        const i = id == null ? -1 : this.indexOf(id);
-        if (i < 0 || Number.isNaN(sx[i])) continue;
-        ctx.beginPath(); ctx.arc(sx[i], sy[i], r + 4, 0, Math.PI * 2);
-        ctx.fillStyle = SCORE_COLORS[d.bucket[i]]; ctx.fill();
-        ctx.lineWidth = 3; ctx.strokeStyle = '#143f2a'; ctx.stroke();
-        ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(sx[i], sy[i], r + 2, 0, Math.PI * 2); ctx.stroke();
+      const special = [];
+      for (const id of [state.selected, state.hover]) { const i = id == null ? -1 : this.indexOf(id); if (i >= 0 && !Number.isNaN(sx[i]) && !special.includes(i)) special.push(i); }
+      this._labels = [];
+      const labelled = new Set();
+      if (labelMode(zoom, visible)) {
+        // Selected and hovered pins claim their spot first, then the best scores.
+        const cand = [...special.filter(i => scoreLabel(d.score[i]) !== null), ...this._byScore.filter(i => !Number.isNaN(sx[i]) && !special.includes(i))];
+        const boxes = cand.map(i => ({ x: sx[i], y: sy[i], w: this._labelWidth(scoreLabel(d.score[i])), h: LABEL_H }));
+        for (const k of placeLabels(boxes)) { labelled.add(cand[k]); this._labels.push({ i: cand[k], x: boxes[k].x, y: boxes[k].y, w: boxes[k].w, h: LABEL_H }); }
       }
+      // Dots for everything without a pill, one path.
+      const dotR = labelled.size ? Math.min(r, 4) : r;
+      ctx.beginPath();
+      let any = false;
+      for (let i = 0; i < d.n; i++) {
+        if (Number.isNaN(sx[i]) || labelled.has(i)) continue;
+        ctx.moveTo(sx[i] + dotR, sy[i]); ctx.arc(sx[i], sy[i], dotR, 0, Math.PI * 2); any = true;
+      }
+      if (any) {
+        ctx.fillStyle = PIN_COLOR; ctx.globalAlpha = 0.9; ctx.fill(); ctx.globalAlpha = 1;
+        if (zoom >= 11) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke(); }
+      }
+      // Pills, then the hovered and selected pin (dark, larger) on top.
+      ctx.font = LABEL_FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const l of this._labels) if (!special.includes(l.i)) this._pill(l.x, l.y, l.w, l.h, PIN_COLOR, scoreLabel(d.score[l.i]));
+      for (const i of [...special].reverse()) {
+        if (labelled.has(i)) { ctx.font = '800 13.5px "DM Sans", system-ui, sans-serif'; this._pill(sx[i], sy[i], this._labelWidth(scoreLabel(d.score[i])) + 6, LABEL_H + 4, PIN_ACTIVE, scoreLabel(d.score[i])); ctx.font = LABEL_FONT; }
+        else this._dot(sx[i], sy[i], r + 3, PIN_ACTIVE, 2.5);
+      }
+      // Topmost pill first when hit-testing.
+      this._labels.sort((a, b) => (special.includes(a.i) ? 1 : 0) - (special.includes(b.i) ? 1 : 0)).reverse();
       stats.lastDrawMs = (root.performance?.now?.() ?? 0) - t0;
+      stats.labelCount = this._labels.length;
     },
     indexOf(id) {
       if (this._idIndex?.src !== this._d) { const m = new Map(); this._d.ids.forEach((v, i) => m.set(v, i)); this._idIndex = { src: this._d, m }; }
       const i = this._idIndex.m.get(id); return i === undefined ? -1 : i;
     },
-    // Nearest pin to a container point within the touch radius, else -1.
+    // The pill under a container point, else the nearest dot within the touch radius, else -1.
     hit(pt, extra = 4) {
-      const r = this.radius() + extra; let best = -1, bestD = r * r;
+      for (const l of this._labels) {
+        if (Math.abs(pt.x - l.x) <= l.w / 2 + extra / 2 && Math.abs(pt.y - l.y) <= l.h / 2 + extra / 2) return l.i;
+      }
+      const r = (this._labels.length ? Math.min(this.radius(), 4) : this.radius()) + extra; let best = -1, bestD = r * r;
       const sx = this._sx, sy = this._sy;
       for (let i = 0; i < this._d.n; i++) {
         const x = sx[i]; if (Number.isNaN(x)) continue;
@@ -270,16 +347,18 @@
       <div class="ex-card-foot"><span class="ex-pid">Parcel ${esc(r.parcel_id)}</span><a href="${esc(linkFor(r))}" target="_blank" rel="noopener">More details</a></div></li>`;
   }
 
+  // The card starts with an aerial photo slot; mountAerial() puts the mini-map in it.
+  const aerialSlot = '<div class="ex-sum-aerial" aria-label="Aerial photo of the parcel" role="img"></div>';
   function summaryHtml(r, { loading = false, error = '' } = {}) {
-    const head = `<div class="ex-sum-top">${badge(r)}<span class="ex-sum-acres">${r.acres == null ? '' : `${esc(fmt(r.acres, 2))} acres`}</span>${r.land_type ? landTypeChip(r.land_type) : ''}</div>
-      <div class="ex-sum-sub">Parcel ${esc(r.parcel_id)}${state.countyName ? ` · ${esc(state.countyName)} County` : ''}</div>`;
-    if (loading || error) return `<div class="ex-sum">${head}<p class="ex-sum-loading">${esc(error || 'Loading summary…')}</p></div>`;
+    const head = `${aerialSlot}<div class="ex-sum-head"><div class="ex-sum-top">${badge(r)}<span class="ex-sum-acres">${r.acres == null ? '' : `${esc(fmt(r.acres, 2))} acres`}</span>${r.land_type ? landTypeChip(r.land_type) : ''}</div>
+      <div class="ex-sum-sub">Parcel ${esc(r.parcel_id)}${state.countyName ? ` · ${esc(state.countyName)} County` : ''}</div></div>`;
+    if (loading || error) return `<div class="ex-sum">${head}<div class="ex-sum-body"><p class="ex-sum-loading">${esc(error || 'Loading summary…')}</p></div></div>`;
     const rating = r.score === null || r.score === undefined ? 'Not scored' : `Score ${fmt(r.score, 1)} / 10${r.score_rating ? ` · ${r.score_rating}` : ''}${r.score_provisional ? ' (provisional)' : ''}`;
     const rows = summaryFacts(r).map(([label, value]) => `<dt>${esc(label)}</dt><dd>${value === null ? unk : esc(value)}</dd>`).join('');
-    return `<div class="ex-sum">${head}<div class="ex-sum-rating">${esc(rating)}</div>
+    return `<div class="ex-sum">${head}<div class="ex-sum-body"><div class="ex-sum-rating">${esc(rating)}</div>
       <dl class="ex-sum-grid">${rows}</dl>
       <div class="ex-sum-actions"><a class="ex-more" href="${esc(linkFor(r))}" target="_blank" rel="noopener">More details</a></div>
-      <p class="ex-sum-note">Screening info from public GIS data. Verify with the responsible agency.</p></div>`;
+      <p class="ex-sum-note">Screening info from public GIS data. Verify with the responsible agency.</p></div></div>`;
   }
 
   // ---- Results panel
@@ -317,19 +396,69 @@
     $('unknown').innerHTML = unknownMessages(counts).map(m => `<li>${esc(m)}</li>`).join('');
   }
 
+  // ---- Aerial photo in the summary card: a small, non-interactive Leaflet map on Esri World
+  // Imagery, fitted to the parcel outline (GET /api/explore/shapes), or centred on the point with
+  // a dot when there is no outline. Made when the card opens, removed when it closes; when the
+  // card's content is redrawn for the same parcel (loading -> loaded) the map element is moved over.
+  const IMAGERY_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+  const shapeGeom = new Map(); // `${county}|${id}` -> GeoJSON geometry or null (no outline)
+  let aerial = null; // { id, el, map }
+  function destroyAerial() { if (aerial) { aerial.map.remove(); aerial = null; } }
+  async function shapeFor(county, id) {
+    const key = `${county}|${id}`;
+    if (shapeGeom.has(key)) return shapeGeom.get(key);
+    try {
+      const res = await fetch(`/api/explore/shapes?${new URLSearchParams({ county, ids: id })}`, { headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error(String(res.status));
+      const fc = await res.json();
+      const g = (fc.features || []).find(f => f?.properties?.parcel_id === id)?.geometry || null;
+      shapeGeom.set(key, g);
+      return g;
+    } catch { return null; }
+  }
+  async function mountAerial(box, id, latlng) {
+    const slot = box?.querySelector('.ex-sum-aerial');
+    if (!slot) return;
+    if (aerial && aerial.id === id) {
+      if (aerial.el !== slot) { slot.replaceWith(aerial.el); aerial.map.invalidateSize(); }
+      return;
+    }
+    destroyAerial();
+    const m = L.map(slot, {
+      zoomControl: false, attributionControl: true, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false,
+      boxZoom: false, keyboard: false, tap: false, zoomAnimation: false, inertia: false
+    });
+    m.attributionControl.setPrefix(false);
+    L.tileLayer(IMAGERY_URL, { maxNativeZoom: 18, maxZoom: 19, attribution: 'Imagery © Esri' }).addTo(m);
+    m.setView(latlng, 16);
+    const mine = aerial = { id, el: slot, map: m };
+    const geom = await shapeFor(state.county, id);
+    if (aerial !== mine) return;
+    if (geom) {
+      const outline = L.geoJSON(geom, { style: { color: '#ffd23f', weight: 3, opacity: 1, fill: false }, interactive: false }).addTo(m);
+      m.fitBounds(outline.getBounds(), { padding: [18, 18], maxZoom: 18 });
+    } else {
+      slot.classList.add('ex-sum-aerial-point');
+    }
+  }
+
   // ---- Summary card
   let popup = null, switching = false;
   function closeSummary() {
     state.selected = null; markCards(); pinLayer.redraw();
+    destroyAerial();
     $('sheet').hidden = true; $('sheet').innerHTML = '';
     if (popup && map.hasLayer(popup)) map.closePopup(popup);
   }
-  function showSummaryContent(latlng, html) {
+  function showSummaryContent(latlng, html, id) {
+    // Keep the aerial map's element out of the content being replaced, so it can be moved over.
+    if (aerial && aerial.id === id) aerial.el.remove();
     if (isMobile()) {
       const sheet = $('sheet');
       sheet.innerHTML = `<button type="button" class="ex-sheet-close" aria-label="Close summary">&times;</button>${html}`;
       sheet.hidden = false;
       sheet.querySelector('.ex-sheet-close').addEventListener('click', closeSummary);
+      mountAerial(sheet, id, latlng);
       // Keep the pin above the sheet.
       const pt = map.latLngToContainerPoint(latlng);
       const visible = sheet.getBoundingClientRect().top - map.getContainer().getBoundingClientRect().top - 24;
@@ -338,14 +467,15 @@
     }
     if (!popup) {
       popup = L.popup({ className: 'ex-pop', maxWidth: 320, minWidth: 300, autoPanPaddingTopLeft: [60, 60], autoPanPaddingBottomRight: [20, 20], offset: [0, -4] });
-      popup.on('remove', () => { if (!switching && state.selected) { state.selected = null; markCards(); pinLayer.redraw(); } });
+      popup.on('remove', () => { destroyAerial(); if (!switching && state.selected) { state.selected = null; markCards(); pinLayer.redraw(); } });
     }
-    if (map.hasLayer(popup) && popup.getLatLng()?.equals(latlng)) { popup.setContent(html); return; }
+    if (map.hasLayer(popup) && popup.getLatLng()?.equals(latlng)) { popup.setContent(html); mountAerial(popup.getElement(), id, latlng); return; }
     // Reopen (not move) so Leaflet pans the new card into view; keep the selection meanwhile.
     switching = true;
     if (map.hasLayer(popup)) map.closePopup(popup);
     switching = false;
     popup.setLatLng(latlng).setContent(html).openOn(map);
+    mountAerial(popup.getElement(), id, latlng);
   }
   async function openSummary(id) {
     const i = pinLayer.indexOf(id);
@@ -357,7 +487,7 @@
     let row = fromPage || state.summaries.get(`${county}|${id}`);
     if (!row) {
       const stub = { parcel_id: id, score: i >= 0 ? state.pins.score[i] : null, land_type: i >= 0 ? state.pins.land[i] : null };
-      showSummaryContent(latlng, summaryHtml(stub, { loading: true }));
+      showSummaryContent(latlng, summaryHtml(stub, { loading: true }), id);
       try {
         const res = await fetch(`/api/explore/parcel?${new URLSearchParams({ county, id })}`, { headers: { Accept: 'application/json' } });
         const body = await res.json().catch(() => ({}));
@@ -365,12 +495,12 @@
         row = body.result;
         state.summaries.set(`${county}|${id}`, row);
       } catch (error) {
-        if (state.selected === id) showSummaryContent(latlng, summaryHtml(stub, { error: error.message || 'Summary unavailable.' }));
+        if (state.selected === id) showSummaryContent(latlng, summaryHtml(stub, { error: error.message || 'Summary unavailable.' }), id);
         return;
       }
       if (state.selected !== id || county !== state.county) return;
     }
-    showSummaryContent(latlng, summaryHtml(row));
+    showSummaryContent(latlng, summaryHtml(row), id);
     loadOutlines([id]);
   }
 
@@ -468,6 +598,8 @@
       const res = await fetch(`/api/explore/shapes?${new URLSearchParams({ county, ids: ids.join(',') })}`);
       if (!res.ok) throw new Error(String(res.status));
       const fc = await res.json();
+      const got = new Map((fc.features || []).map(f => [f?.properties?.parcel_id, f.geometry]));
+      ids.forEach(id => { if (!shapeGeom.has(`${county}|${id}`)) shapeGeom.set(`${county}|${id}`, got.get(id) || null); });
       if (county === state.county) outlines.addData(fc);
     } catch { ids.forEach(id => state.shapes.delete(id)); }
   }
@@ -559,7 +691,7 @@
     layout.dataset.view = view;
     $('viewToggle').textContent = view === 'map' ? 'List' : 'Map';
     if (view === 'map') setTimeout(() => map.invalidateSize(), 0);
-    else { $('sheet').hidden = true; }
+    else { destroyAerial(); $('sheet').hidden = true; }
   }
   $('viewToggle').addEventListener('click', () => setView(layout.dataset.view === 'map' ? 'list' : 'map'));
   function setFilters(open) {

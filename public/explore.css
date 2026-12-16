@@ -47,8 +47,6 @@ button{cursor:pointer}
 .ex-moveto input{accent-color:var(--green);margin:0}
 .ex-mapnote{position:absolute;z-index:800;top:52px;left:54px;max-width:calc(100% - 120px);background:rgba(20,63,42,.92);color:#fff;border-radius:9px;padding:5px 10px;font-size:12px;font-weight:600;pointer-events:none}
 .ex-mapnote:empty{display:none}
-.ex-legend{position:absolute;z-index:800;left:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:8px;background:rgba(255,255,255,.95);border-radius:9px;padding:6px 9px;font-size:11px;max-width:calc(100% - 20px);box-shadow:0 2px 8px rgba(0,0,0,.12)}
-.ex-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
 
 /* Results column */
 .ex-results{display:flex;flex-direction:column;min-width:0;min-height:0;border-left:1px solid var(--line);background:var(--bg)}
@@ -88,11 +86,20 @@ button{cursor:pointer}
 .ex-pager{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px;font-size:12.5px;color:var(--muted)}
 
 /* Parcel summary card (map popup on desktop, bottom sheet on phones) */
-.ex-pop .leaflet-popup-content-wrapper{border-radius:14px;padding:0;box-shadow:0 10px 32px rgba(0,0,0,.22)}
+.ex-pop .leaflet-popup-content-wrapper{border-radius:14px;padding:0;overflow:hidden;box-shadow:0 10px 32px rgba(0,0,0,.22)}
 .ex-pop .leaflet-popup-content{margin:0;width:300px!important}
-.ex-pop a.leaflet-popup-close-button{top:6px;right:6px;font-size:20px;color:var(--muted)}
-.ex-sum{padding:12px 14px 12px;font-size:12.5px}
-.ex-sum-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-right:18px}
+.ex-pop a.leaflet-popup-close-button,.ex-sheet-close{z-index:900;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.94);color:var(--ink);box-shadow:0 1px 6px rgba(0,0,0,.3);font:400 20px/1 system-ui,sans-serif;padding:0;text-decoration:none}
+.ex-pop a.leaflet-popup-close-button{top:8px;right:8px}
+.ex-pop a.leaflet-popup-close-button:hover{color:var(--ink);background:#fff}
+.ex-sum{font-size:12.5px}
+/* Aerial photo (a small Leaflet map on Esri World Imagery) at the top of the card */
+.ex-sum-aerial{position:relative;height:160px;background:#2b3a31;overflow:hidden}
+.ex-sum-aerial .leaflet-control-attribution{font-size:9px;line-height:1.3;padding:0 4px;background:rgba(255,255,255,.72);color:#333}
+.ex-sum-aerial .leaflet-control-attribution a{color:#333}
+.ex-sum-aerial-point::after{content:"";position:absolute;z-index:500;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#ffd23f;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.ex-sum-head{padding:10px 14px 0}
+.ex-sum-body{padding:0 14px 12px}
+.ex-sum-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .ex-sum-acres{font:800 18px Manrope,sans-serif}
 .ex-sum-sub{color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
 .ex-sum-rating{margin-top:6px;font-weight:700}
@@ -144,10 +151,12 @@ button{cursor:pointer}
   .ex-viewtoggle{display:block;position:fixed;z-index:1200;left:50%;bottom:18px;transform:translateX(-50%);border:0;background:var(--green);color:#fff;font-weight:800;padding:10px 22px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
   .ex-moveto{left:52px;top:10px;font-size:12px;padding:6px 9px}
   .ex-mapnote{left:52px;top:48px;max-width:calc(100% - 110px)}
-  .ex-legend{left:auto;right:10px;bottom:72px;flex-direction:column;gap:3px;max-width:none}
 
   .ex-sheet{display:block;position:fixed;z-index:1500;left:0;right:0;bottom:0;max-height:66vh;overflow-y:auto;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
   .ex-sheet::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:#cdd6d0;margin:8px auto 0}
-  .ex-sheet .ex-sum{padding:8px 16px 18px;font-size:13px}
-  .ex-sheet-close{position:absolute;top:8px;right:10px;border:0;background:transparent;font-size:26px;line-height:1;color:var(--muted)}
+  .ex-sheet .ex-sum{font-size:13px}
+  .ex-sheet .ex-sum-aerial{height:150px;margin:8px 12px 0;border-radius:12px}
+  .ex-sheet .ex-sum-head{padding:10px 16px 0}
+  .ex-sheet .ex-sum-body{padding:0 16px 18px}
+  .ex-sheet-close{position:absolute;top:22px;right:20px;border:0;font-size:22px}
 }

@@ -618,3 +618,55 @@ test('the page: filters left, map, results panel with sort and paging, map-view 
   assert.doesNotMatch(js, /scrollIntoView/, 'a pin click never scrolls the page to the list');
   assert.doesNotMatch(js, /L\.circleMarker|L\.marker\(/, 'pins are drawn on one canvas, not one layer per parcel');
 });
+
+test('explore.js: map pins are one colour, with score pills past the zoom threshold and no overlaps', () => {
+  const sandbox = { URLSearchParams };
+  vm.runInNewContext(read('explore.js'), sandbox);
+  const ex = sandbox.AcresXExplore;
+  assert.match(ex.PIN_COLOR, /^#[0-9a-f]{6}$/i);
+  const js = read('explore.js');
+  assert.doesNotMatch(js, /fillStyle = SCORE_COLORS/, 'pins no longer take a score colour');
+  assert.doesNotMatch(read('explore.html'), /ex-legend/, 'no score-colour legend');
+  // Threshold: dots when zoomed out, pills from zoom 13, or from zoom 11 with few pins in view.
+  assert.equal(ex.labelMode(10, 50), false);
+  assert.equal(ex.labelMode(11, 400), true);
+  assert.equal(ex.labelMode(11, 401), false);
+  assert.equal(ex.labelMode(12, 2000), false);
+  assert.equal(ex.labelMode(13, 5000), true);
+  assert.equal(ex.labelMode(16, 0), true);
+  assert.equal(ex.scoreLabel(8.44), '8.4');
+  assert.equal(ex.scoreLabel(8), '8.0');
+  assert.equal(ex.scoreLabel(10), '10.0');
+  assert.equal(ex.scoreLabel(null), null);
+  assert.equal(ex.scoreLabel(undefined), null);
+  assert.equal(ex.scoreLabel('x'), null);
+  // Collision skip: boxes in priority order; an overlapping later box is skipped, a clear one kept.
+  const box = (x, y) => ({ x, y, w: 36, h: 20 });
+  assert.deepEqual([...ex.placeLabels([box(100, 100), box(110, 105), box(200, 100), box(100, 125)])], [0, 2, 3]);
+  assert.deepEqual([...ex.placeLabels([box(100, 100), box(100, 121)])], [0], 'a 2 px gap is kept between pills');
+  // Across grid cells (boxes straddling a cell edge still collide).
+  assert.deepEqual([...ex.placeLabels([box(62, 62), box(70, 70)])], [0]);
+  // Cap.
+  const many = Array.from({ length: 1000 }, (_, i) => box((i % 40) * 50, Math.floor(i / 40) * 30));
+  assert.equal(ex.placeLabels(many).length, 400);
+  assert.equal(ex.placeLabels(many, { max: 10 }).length, 10);
+  // Every placed pair is apart.
+  const rnd = (() => { let s = 3; return () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648); })();
+  const scattered = Array.from({ length: 2000 }, () => box(rnd() * 1400, rnd() * 900));
+  const placed = ex.placeLabels(scattered).map(k => scattered[k]);
+  for (let a = 0; a < placed.length; a++) for (let b = a + 1; b < placed.length; b++) {
+    const p = placed[a], q = placed[b];
+    assert.ok(Math.abs(p.x - q.x) >= p.w || Math.abs(p.y - q.y) >= p.h, 'no two pills overlap');
+  }
+});
+
+test('explore.js: the summary card has an aerial photo of the parcel, made on open and removed on close', () => {
+  const js = read('explore.js');
+  assert.match(js, /class="ex-sum-aerial"/, 'the card has an aerial slot');
+  assert.match(js, /server\.arcgisonline\.com\/ArcGIS\/rest\/services\/World_Imagery\/MapServer\/tile/);
+  assert.match(js, /attribution: 'Imagery © Esri'/, 'Esri attribution stays visible');
+  assert.match(js, /\/api\/explore\/shapes\?\$\{new URLSearchParams\(\{ county, ids: id \}\)\}/, 'outline from the existing shapes route');
+  assert.match(js, /function closeSummary\(\) \{[^}]*destroyAerial\(\)/, 'closing the card removes the mini-map');
+  assert.match(js, /dragging: false/, 'the mini-map is not interactive');
+  assert.match(read('explore.css'), /\.ex-sheet \.ex-sum-aerial\{height:150px/, 'phones keep the photo short');
+});

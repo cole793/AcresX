@@ -707,6 +707,13 @@ Phase 1 step 3. Code: `src/services/explore.js` (routed from `src/index.js`, not
   one canvas layer, a results panel on the right (40 compact cards per page, sort, paging). Pin
   click opens a summary card (popup; bottom sheet on phones) with "More details" to the full
   report. "Search as I move the map" limits the list and count to the view; pins stay unchanged.
+- **Pins and card, round 2** (owner feedback 2026-12-16): every pin is one blue (no score-colour
+  legend); the hovered or selected pin is navy and larger. From zoom 13, or from zoom 11 when at
+  most 400 pins are in view, pins in view show Zillow-style score pills ("8.4"), best score first,
+  skipping any pill that would overlap one already drawn (at most 400); the rest stay dots. The
+  summary card opens with an aerial photo (a small non-interactive Leaflet map on Esri World
+  Imagery) fitted to the parcel outline from `/api/explore/shapes`, or centred on the point with a
+  dot when there is no outline; it is made when the card opens and removed when it closes.
 - A missing `INDEX_DB` binding, missing tables or any D1 error is a 503 JSON answer.
 - Result rows carry no owner or listing fields (the index stores none).
 
