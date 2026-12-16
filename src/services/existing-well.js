@@ -2,6 +2,8 @@ import { json } from '../shared/http.js';
 import { upstreamJson } from '../shared/upstream.js';
 import { nameSimilarity } from '../shared/owner-match.js';
 import { handleMontanaExistingWell } from './existing-well-montana.js';
+import { handleIdahoExistingWell } from './existing-well-idaho.js';
+import { STEVENS_ASSESSOR } from '../counties/stevens-assessor.js';
 import { ECOLOGY_WELLS, WA_WELL_WHERE, usableWashingtonWell, waterSupplyWellFlag } from '../states/washington/wells.js';
 
 const SPOKANE_ASSESSOR = 'https://gismo.spokanecounty.org/arcgis/rest/services/Assessor/SCOUTSimple/MapServer/0/query';
@@ -89,10 +91,10 @@ async function queryNearbyWells(geometry) {
   return (data.features || []).filter(f => usableWashingtonWell(f?.properties));
 }
 
-function scoreWell(well, assessor, parcelId, geometry) {
+function scoreWell(well, assessor, parcelId, geometry, parcelKey = normParcel) {
   const p = well.properties || {}, coords = well.geometry?.coordinates || [], validPoint = Number.isFinite(Number(coords[0])) && Number.isFinite(Number(coords[1]));
   const point = validPoint ? [Number(coords[0]), Number(coords[1])] : null; const distanceFt = point ? distanceToParcelFt(point, geometry) : null; const insideParcel = distanceFt === 0;
-  const parcelMatch = Boolean(p.ParcelNumber && normParcel(p.ParcelNumber) === normParcel(parcelId)); const ownerScore = nameSimilarity(assessor.ownerName, p.OwnerName); const ownerMatch = ownerScore >= 0.55; const partialOwnerMatch = ownerScore >= 0.34;
+  const parcelMatch = Boolean(p.ParcelNumber && parcelKey(p.ParcelNumber) && parcelKey(p.ParcelNumber) === parcelKey(parcelId)); const ownerScore = nameSimilarity(assessor.ownerName, p.OwnerName); const ownerMatch = ownerScore >= 0.55; const partialOwnerMatch = ownerScore >= 0.34;
   const site = normAddress(assessor.siteAddress), wellAddress = normAddress(p.WellAddress); const addressMatch = Boolean(site && wellAddress && (site.includes(wellAddress) || wellAddress.includes(site)));
   const near150 = Number.isFinite(distanceFt) && distanceFt > 0 && distanceFt <= 150; const near300 = Number.isFinite(distanceFt) && distanceFt > 150 && distanceFt <= 300;
   let score = 0; if (parcelMatch) score += 80; if (insideParcel) score += 70; else if (near150) score += 45; else if (near300) score += 30; if (ownerMatch) score += 25; else if (partialOwnerMatch) score += 12; if (addressMatch) score += 25; score = Math.min(score, 100);
@@ -111,9 +113,89 @@ export async function handleExistingWell(request) {
   const body = await request.json(), state = String(body.state || 'WA').toUpperCase(), county = String(body.county || '').replace(/\s+County$/i, '').trim();
   // Montana (every county): GWIC well logs + DNRC groundwater rights, src/services/existing-well-montana.js.
   if (state === 'MT') return handleMontanaExistingWell(body, county);
+  // Idaho (every county; owner comparison in Kootenai): IDWR well records, src/services/existing-well-idaho.js.
+  if (state === 'ID') return handleIdahoExistingWell(body, county);
+  if (state === 'WA' && /^stevens$/i.test(county)) return handleStevensExistingWell(body);
   if (state !== 'WA' || !/^spokane$/i.test(county)) return json({ available: false, status: 'not_supported', label: 'Existing-well matching is not configured for this county yet.' }, 200, 'no-store');
   if (!body.parcelId || !body.geometry) return json({ error: 'parcelId and geometry are required.' }, 400, 'no-store');
   const [assessor, wells] = await Promise.all([queryAssessor(body.parcelId), queryNearbyWells(body.geometry)]);
   const candidates = wells.map(well => scoreWell(well, assessor, body.parcelId, body.geometry)).sort((a, b) => b.score - a.score); const best = candidates[0] || null; const result = classify(best); const matched = result.status !== 'no_match';
   return json({ available: true, county: 'Spokane', state: 'WA', parcelId: assessor.parcelId || body.parcelId, siteAddress: assessor.siteAddress || body.address || '', ...result, score: best?.score || 0, match: matched ? best : null, candidateCount: candidates.length, methodology: 'Matches Washington Ecology well records to the current Spokane County assessor parcel using parcel number, mapped location, proximity to the parcel boundary, owner name, and site address.', caution: 'Well records are historical and mapped locations can be approximate. A match is screening evidence, not proof that a well is currently usable or legally serving the parcel.', sources: { assessor: 'Spokane County Assessor SCOUT', wells: 'Washington Department of Ecology Well Reports' } }, 200, 'public, max-age=300, s-maxage=900');
+}
+
+// ---- Stevens County, WA (2026-12-15): the same Ecology well reports, filter and scoring as
+// Spokane, with the Stevens assessor (RealPropertyParcels_Public, src/counties/stevens-assessor.js)
+// for the owner name and site address. Differences from Spokane:
+// - Parcel numbers: Stevens PARCELN is 7 digits with leading zeros (0434801); Ecology well
+//   reports write it with or without them ('434400' for 0434400), so both sides are compared as
+//   digits without leading zeros.
+// - The owner name (file_as_na) is requested by this narrow query only, compared here and never
+//   returned (owner direction 2026-12-15; the Stevens assessor adapter itself never requests it).
+// - Either upstream may fail: no Ecology answer -> status 'unavailable' (only this layer); no
+//   assessor answer -> matched on location, parcel number and the request's site address.
+// - Like Montana and Idaho, the answer says evidence.onParcel (a parcel-number match, a mapped
+//   point inside the parcel, or an owner/address match within 150 ft) and has a summary line;
+//   score is capped at 54 unless the well is on the parcel.
+const STEVENS_TIMEOUTS = { timeoutMs: 6000, retryTimeoutMs: 4000 };
+const stevensParcelKey = value => String(value || '').replace(/[^0-9]/g, '').replace(/^0+/, '');
+const settle = promise => promise.then(value => ({ ok: true, value }), error => ({ ok: false, error }));
+
+async function queryStevensAssessor(parcelId) {
+  const digits = String(parcelId || '').replace(/[^0-9]/g, '');
+  if (!digits || digits.length > 7) return null;
+  const parcel = digits.padStart(7, '0');
+  const url = new URL(`${STEVENS_ASSESSOR}/query`);
+  url.searchParams.set('where', `PARCELN='${parcel}'`);
+  // file_as_na (the owner): compared here only, never returned.
+  url.searchParams.set('outFields', 'PARCELN,file_as_na,situs_disp');
+  url.searchParams.set('returnGeometry', 'false');
+  url.searchParams.set('resultRecordCount', '5');
+  url.searchParams.set('f', 'json');
+  const data = await upstreamJson(url, { ...STEVENS_TIMEOUTS, arcgis: true, label: 'stevens-assessor-well-match', agency: 'Stevens County Assessor', arcgisMessage: 'Stevens assessor owner lookup failed' });
+  const attrs = (data.features || []).find(f => String(f.attributes?.PARCELN || '').trim() === parcel)?.attributes;
+  if (!attrs) return null;
+  const [street = ''] = String(attrs.situs_disp ?? '').split(/\r?\n/);
+  return { parcelId: parcel, ownerName: String(attrs.file_as_na || '').trim(), siteAddress: street.replace(/\s+/g, ' ').trim() };
+}
+
+function stevensSummary(status, m) {
+  if (status === 'strong_match') {
+    const parts = [m.wellTag ? `Ecology well tag ${m.wellTag}` : `Ecology well report ${m.id}`];
+    const depth = Number(m.completedDepth);
+    if (Number.isFinite(depth) && depth > 0) parts.push(`${Math.round(depth)} ft`);
+    const year = Number.isFinite(Number(m.completionDate)) && m.completionDate != null ? new Date(Number(m.completionDate)).getUTCFullYear() : null;
+    if (year) parts.push(String(year));
+    return `Recorded well on this parcel (${parts.join(', ')})`;
+  }
+  if (status === 'likely_match') return 'Possible well record near this parcel (moderate confidence)';
+  if (status === 'possible_match') return 'Possible well record near this parcel (low confidence)';
+  return 'No recorded well matched to this parcel';
+}
+
+async function handleStevensExistingWell(body) {
+  if (!body.parcelId || !body.geometry) return json({ error: 'parcelId and geometry are required.' }, 400, 'no-store');
+  try { bounds(body.geometry); } catch { return json({ error: 'A parcel polygon is required.' }, 400, 'no-store'); }
+  const [wells, assessorR] = await Promise.all([settle(queryNearbyWells(body.geometry)), settle(queryStevensAssessor(body.parcelId))]);
+  const record = assessorR.ok ? assessorR.value : null;
+  const siteAddress = record?.siteAddress || String(body.address || '').split(',')[0].trim();
+  const sourceStatus = { wells: wells.ok ? 'ok' : 'unavailable', assessor: assessorR.ok ? (record ? 'checked' : 'not_found') : 'unavailable' };
+  const base = { county: 'Stevens', state: 'WA', parcelId: record?.parcelId || String(body.parcelId), siteAddress: siteAddress.slice(0, 200), sourceStatus,
+    sources: { assessor: 'Stevens County Assessor (owner compared, never shown)', wells: 'Washington Department of Ecology Well Reports' } };
+  if (!wells.ok) return json({ available: false, status: 'unavailable', label: 'Well-record screening unavailable: the Washington Ecology well service did not answer', confidence: 'Low', ...base }, 200, 'no-store');
+  const assessor = { ownerName: record?.ownerName || '', siteAddress };
+  const candidates = wells.value.map(well => {
+    const c = scoreWell(well, assessor, body.parcelId, body.geometry, stevensParcelKey), e = c.evidence;
+    const near150 = Number.isFinite(e.distanceToParcelFt) && e.distanceToParcelFt <= 150;
+    const onParcel = Boolean(e.parcelMatch || e.insideParcel || ((e.ownerMatch || e.addressMatch) && near150));
+    return { ...c, source: 'ecology', score: onParcel ? c.score : Math.min(54, c.score), evidence: { ...e, onParcel, ownerChecked: Boolean(assessor.ownerName) } };
+  }).sort((a, b) => b.score - a.score || Number(Boolean(b.waterSupplyWell)) - Number(Boolean(a.waterSupplyWell)) || (a.evidence.distanceToParcelFt ?? 1e9) - (b.evidence.distanceToParcelFt ?? 1e9));
+  const best = candidates[0] || null; const be = best?.evidence || {};
+  const result = be.onParcel ? { status: 'strong_match', label: 'Recorded well on this parcel', confidence: be.parcelMatch || be.insideParcel ? 'High' : 'Moderate' } : classify(best);
+  const matched = result.status !== 'no_match';
+  const partial = !assessorR.ok;
+  return json({ available: true, ...base, partial, ...result,
+    summary: stevensSummary(result.status, best), score: matched ? best.score : 0, match: matched ? best : null, candidateCount: candidates.length,
+    methodology: 'Matches Washington Ecology well reports (water-supply wells and reports with no type) to the parcel using parcel number, mapped location, proximity to the parcel boundary, the current Stevens County assessor owner name (compared, never shown), and site address.',
+    caution: 'Well records are historical and mapped locations can be approximate. A match is screening evidence, not proof that a well is currently usable or legally serving the parcel; verify with Washington Ecology and the Stevens County health district.' },
+  200, partial ? 'no-store' : 'public, max-age=300, s-maxage=900');
 }
