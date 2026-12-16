@@ -1,7 +1,7 @@
 # County validation: Stevens, WA
 
 - Base URL: https://acresx.cole-groshens.workers.dev
-- Run: 2026-12-15T10:57:55.701Z
+- Run: 2026-12-16T06:44:51.874Z
 - Parcels: 12, with an error or mismatch: 0
 - Layer results: ok 163, unavailable 29, error 0, mismatch 0, skipped 0
 
