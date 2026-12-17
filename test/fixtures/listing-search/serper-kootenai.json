@@ -1,0 +1,45 @@
+{
+  "_note": "Fabricated Serper /search answer in Serper's documented shape (organic[]: title, link, snippet, date, attributes, position). Addresses, prices and names are invented for tests.",
+  "searchParameters": { "q": "(\"12345 N RIVERVIEW RD\" OR \"0J4290010040\") RATHDRUM ID 83858", "type": "search", "engine": "google" },
+  "organic": [
+    {
+      "title": "12345 N Riverview Rd, Rathdrum, ID 83858 - realtor.com®",
+      "link": "https://www.realtor.com/realestateandhomes-detail/12345-N-Riverview-Rd_Rathdrum_ID_83858_M00000-00000",
+      "snippet": "For sale: 3 bed, 2 bath, 5 acre lot. Listed for $475,000. 12 days on market. Well installed and septic in place. Listed by Jane Placeholder, Example Realty.",
+      "date": "2 days ago",
+      "attributes": { "Price": "$475,000", "Beds": "3", "Baths": "2" },
+      "position": 1
+    },
+    {
+      "title": "12345 N Riverview Rd, Rathdrum, ID 83858 | MLS #24-1234 | Zillow",
+      "link": "https://www.zillow.com/homedetails/12345-N-Riverview-Rd-Rathdrum-ID-83858/000000000_zpid/",
+      "snippet": "Sold on Mar 3, 2024 for $450,000. 3 beds, 2 baths, 1,800 sq. ft. house on 5.02 acres. Zestimate®: $512,300. Courtesy of Placeholder Broker LLC.",
+      "date": "Mar 5, 2024",
+      "position": 2
+    },
+    {
+      "title": "12347 N Riverview Rd, Rathdrum, ID 83858 | Redfin",
+      "link": "https://www.redfin.com/ID/Rathdrum/12347-N-Riverview-Rd-83858/home/0000000",
+      "snippet": "Pending. List price $399,000. 4.8 acres. 2 beds, 1 bath.",
+      "position": 3
+    },
+    {
+      "title": "12345 N Riverview Rd, Hayden, ID 83835 | Trulia",
+      "link": "https://www.trulia.com/p/id/hayden/12345-n-riverview-rd-hayden-id-83835--0000000",
+      "snippet": "For sale $299,000. 0.4 acre lot in Hayden.",
+      "position": 4
+    },
+    {
+      "title": "Rathdrum, ID Homes for Sale - 120 Homes | Zillow",
+      "link": "https://www.zillow.com/rathdrum-id/",
+      "snippet": "12345 N Riverview Rd, Rathdrum, ID 83858 $475,000 3 bds 2 ba. 900 W Main St $350,000 ...",
+      "position": 5
+    },
+    {
+      "title": "Kootenai County Assessor - Parcel Search",
+      "link": "https://www.kcgov.us/assessor",
+      "snippet": "Search parcels by number or address.",
+      "position": 6
+    }
+  ]
+}

@@ -25,3 +25,14 @@ test('buildability score is identical whether a listing is found, not found, or 
   assert.equal(found.evidence, 'Listing found'); assert.equal(none.evidence, 'No reliable listing'); assert.equal(error.evidence, 'Not configured');
   assert.notEqual(found.listing, error.listing);
 });
+
+test('web search listing fields (price, status, days on market) never change the score', () => {
+  const listing = { status: 'sold', price: 450000, priceType: 'sold', daysOnMarket: 3, soldDate: '2024-03-03', acres: 5, confidence: 'high', matchScore: 80, url: 'https://www.zillow.com/homedetails/x/', sourceName: 'Zillow' };
+  const withListing = renderScore({ last: scoreLast({ status: 'found', summary: 'Matching listing found', matchScore: 80, matches: [{ listing }], claims: [], listing, listings: [listing, { ...listing, status: 'active', price: 1 }], origin: 'public-web-search', unverified: true }) });
+  const without = renderScore({ last: scoreLast({ status: 'none', searchedAddress: '1 Test Rd', listing: null, listings: [] }) });
+  const unavailable = renderScore({ last: scoreLast({ status: 'unavailable', listing: null, listings: [] }) });
+  assert.match(withListing.score, /^\d+\.\d$/);
+  assert.equal(without.score, withListing.score);
+  assert.equal(unavailable.score, withListing.score);
+  assert.equal(withListing.dataDot, without.dataDot);
+});
