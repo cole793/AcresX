@@ -597,8 +597,7 @@ test('explore.js: summary facts say unknown honestly, paging text, compact pins 
   const pins = ex.decodePins({ fields: ['id', 'lat', 'lng', 'score', 'land_type'], rows: [['A', 47.1, -116.2, 9, 'raw'], ['B', 47.2, -116.3, null, 'unknown'], ['C', null, -116, 5, 'raw'], ['D', 47, -116, 6, 'improved']] });
   assert.equal(pins.n, 3, 'rows without coordinates are skipped');
   assert.deepEqual([...pins.ids], ['A', 'B', 'D']);
-  assert.deepEqual([...pins.bucket], [4, 0, 2], 'score colour buckets: 8.5+, not scored, 5.5-6.9');
-  assert.equal(ex.scoreColor(9), '#2f8a58'); assert.equal(ex.scoreColor(null), '#8a948e'); assert.equal(ex.scoreColor(5), '#bd4b42');
+  assert.deepEqual([...pins.bucket], [4, 0, 2], 'score buckets: 8.5+, not scored, 5.5-6.9');
 });
 
 test('the page: filters left, map, results panel with sort and paging, map-view search, phone toggles', () => {
@@ -669,4 +668,270 @@ test('explore.js: the summary card has an aerial photo of the parcel, made on op
   assert.match(js, /function closeSummary\(\) \{[^}]*destroyAerial\(\)/, 'closing the card removes the mini-map');
   assert.match(js, /dragging: false/, 'the mini-map is not interactive');
   assert.match(read('explore.css'), /\.ex-sheet \.ex-sum-aerial\{height:150px/, 'phones keep the photo short');
+});
+
+// ---- Explore polish: one badge style, steady pills while zooming, phone quick score, selected outline.
+
+// WCAG contrast ratio of two #rrggbb colours.
+function contrast(a, b) {
+  const lum = hex => {
+    const [r, g, bl] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+// Runs public/explore.js against a small fake DOM and fake Leaflet (no browser, no network).
+// Returns handles to the elements, the map, the GeoJSON layers, the PinLayer class and fetch calls.
+function loadExplorePage({ pins = [], results = [], shapes = {}, holdShapes = false } = {}) {
+  const els = new Map();
+  const frames = [];
+  const fetches = [];
+  const held = [];
+  function el(id, extra = {}) {
+    const node = {
+      id, textContent: '', innerHTML: '', value: '', checked: false, disabled: false, hidden: false, title: '',
+      dataset: {}, style: {}, attrs: {}, listeners: {}, children: [], scrollTop: 0, offsetTop: 0, offsetHeight: 0, clientHeight: 0,
+      classList: { set: new Set(), toggle(c, on) { (on ?? !this.set.has(c)) ? this.set.add(c) : this.set.delete(c); }, add(c) { this.set.add(c); }, remove(c) { this.set.delete(c); }, contains(c) { return this.set.has(c); } },
+      setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return this.attrs[k] ?? null; },
+      addEventListener(t, f) { (this.listeners[t] ||= []).push(f); },
+      fire(t, e = {}) { for (const f of this.listeners[t] || []) f({ target: this, preventDefault() {}, ...e }); },
+      querySelectorAll() { return this.children; }, querySelector() { return null; }, matches() { return false; },
+      closest() { return null; }, remove() {}, getBoundingClientRect() { return { top: 0 }; },
+      ...extra
+    };
+    if (id) els.set(id, node);
+    return node;
+  }
+  const county = el('county', { name: 'county', value: 'kootenai' });
+  const minScore = el(null, { name: 'min_score', matches: sel => /number/.test(sel) });
+  const form = el('filters', {
+    fields: [county, minScore],
+    elements: { namedItem: n => [county, minScore].find(f => f.name === n) || null },
+    reset() { minScore.value = ''; }
+  });
+  el('quickScore', { children: ['', '6', '7', '8'].map(s => el(null, { dataset: { score: s }, attrs: { 'aria-pressed': String(s === '') } })) });
+  const doc = {
+    title: '', listeners: {},
+    getElementById: id => els.get(id) || el(id),
+    querySelectorAll: () => [], querySelector: () => null,
+    addEventListener(t, f) { (this.listeners[t] ||= []).push(f); }
+  };
+  const geo = [];
+  const popups = [];
+  const mapHandlers = {};
+  const map = {
+    options: { zoomAnimation: true }, zoom: 13,
+    on(t, f) { (mapHandlers[t] ||= []).push(f); return this; }, once(t, f) { return this.on(t, f); },
+    fire(t, e = {}) { for (const f of mapHandlers[t] || []) f(e); },
+    setView() { return this; }, getZoom() { return this.zoom; },
+    getBounds() { const b = { pad: () => b, contains: () => true, getSouth: () => 47, getWest: () => -117, getNorth: () => 48, getEast: () => -116 }; return b; },
+    createPane: () => ({ style: {} }), getPane: () => ({ appendChild() {} }), hasLayer: () => false, closePopup() {},
+    getSize: () => ({ x: 800, y: 600 }), latLngToContainerPoint: () => ({ x: 0, y: 0 }),
+    getContainer: () => ({ style: {}, getBoundingClientRect: () => ({ top: 0 }) }), invalidateSize() {}, fitBounds() {}, panBy() {}
+  };
+  const layer = extra => ({ addTo() { return this; }, ...extra });
+  const L = {
+    map: () => map,
+    tileLayer: () => layer(),
+    control: { layers: () => layer() },
+    geoJSON: (data, opts) => { const g = layer({ opts, data: [], addData(d) { this.data.push(d); return this; }, clearLayers() { this.data = []; return this; } }); geo.push(g); return g; },
+    latLng: (lat, lng) => ({ lat, lng, equals: o => o && o.lat === lat && o.lng === lng }),
+    popup: () => { const p = layer({ handlers: {}, on(t, f) { (p.handlers[t] ||= []).push(f); return p; }, fire(t) { for (const f of p.handlers[t] || []) f(); }, setLatLng() { return p; }, setContent() { return p; }, openOn() { return p; }, getLatLng() { return null; }, getElement: () => el(null) }); popups.push(p); return p; },
+    DomUtil: { create: () => el(null), addClass() {}, remove() {}, setPosition() {}, setTransform() {} },
+    Browser: { any3d: true },
+    Layer: { extend(proto) { function C() { this.initialize(); } C.prototype = { addTo() { return this; }, ...proto }; L.PinLayer = C; return C; } }
+  };
+  const json = body => ({ ok: true, status: 200, json: async () => body });
+  async function fakeFetch(url) {
+    const u = new URL(url, 'https://acresx.test');
+    fetches.push(u);
+    const q = u.searchParams;
+    if (u.pathname.endsWith('/meta')) return json({ counties: [{ key: 'kootenai', name: 'Kootenai', state: 'ID', parcels: 3 }], defaultCounty: 'kootenai' });
+    if (u.pathname.endsWith('/pins')) return json({ fields: ['id', 'lat', 'lng', 'score', 'land_type'], rows: pins, total: pins.length });
+    if (u.pathname.endsWith('/search')) return json({ county: 'kootenai', countyName: 'Kootenai', state: 'ID', total: results.length, results, unknownCounts: {} });
+    if (u.pathname.endsWith('/shapes')) {
+      const body = { type: 'FeatureCollection', features: q.get('ids').split(',').filter(id => shapes[id]).map(id => ({ type: 'Feature', properties: { parcel_id: id }, geometry: shapes[id] })) };
+      if (holdShapes) return new Promise(resolve => held.push(() => resolve(json(body))));
+      return json(body);
+    }
+    return { ok: false, status: 404, json: async () => ({}) };
+  }
+  class FormData { constructor(f) { this.f = f; } entries() { return this.f.fields.map(x => [x.name, x.value]); } }
+  const sandbox = {
+    document: doc, L, fetch: fakeFetch, URLSearchParams, URL, FormData, setTimeout, clearTimeout, console,
+    performance: { now: () => 0 }, devicePixelRatio: 1,
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    requestAnimationFrame: f => { frames.push(f); return frames.length; }, cancelAnimationFrame() {}
+  };
+  vm.runInNewContext(read('explore.js'), sandbox);
+  const flush = async () => { for (let k = 0; k < 10; k++) await new Promise(r => setImmediate(r)); };
+  const runFrames = () => { while (frames.length) frames.shift()(); };
+  // Desktop: closing the card is Leaflet removing the popup (close button, Escape, map click).
+  const closeCard = () => popups.forEach(p => p.fire('remove'));
+  return { closeCard, els, doc, form, minScore, chips: els.get('quickScore').children, map, geo, L, fetches, held, flush, runFrames, ex: sandbox.AcresXExplore, sandbox };
+}
+
+test('score badges: one blue pill style with one decimal, no score colours, rating kept as words', () => {
+  const sandbox = { URLSearchParams };
+  vm.runInNewContext(read('explore.js'), sandbox);
+  const ex = sandbox.AcresXExplore;
+  for (const score of [2.1, 5.6, 7.2, 9.4]) {
+    const html = ex.badgeHtml({ score, score_rating: 'Strong' });
+    assert.doesNotMatch(html, /style=/, 'no inline colour per score');
+    assert.match(html, /^<span class="ex-badge" /);
+  }
+  assert.match(ex.badgeHtml({ score: 8 }), />8\.0</, 'one decimal');
+  assert.match(ex.badgeHtml({ score: 6.25 }), />6\.3</);
+  assert.match(ex.badgeHtml({ score: 7.4, score_provisional: true }), /7\.4<small>prov\.<\/small>/);
+  assert.match(ex.badgeHtml({ score: null }), /class="ex-badge ex-badge-none"[^>]*>–</);
+  assert.match(ex.badgeHtml({ score: 9.1, score_rating: '<b>"x"' }), /title="AcresX score 9\.1 of 10 \(&lt;b&gt;&quot;x&quot;\)"/, 'rating escaped in the title');
+  assert.equal(ex.ratingHtml({ score: 8.6, score_rating: 'Strong' }), '<span class="ex-rating">Strong</span>');
+  assert.equal(ex.ratingHtml({ score: 8.6, score_rating: '<img onerror=x>' }), '<span class="ex-rating">&lt;img onerror=x&gt;</span>');
+  assert.equal(ex.ratingHtml({ score: null, score_rating: 'Strong' }), '');
+  const js = read('explore.js');
+  assert.doesNotMatch(js, /SCORE_COLORS|scoreColor/, 'score colours are gone');
+  assert.match(js, /\$\{badge\(r\)\}\$\{ratingHtml\(r\)\}/, 'result cards show the rating word next to the badge');
+  // CSS: the map's blue, white text, accessible contrast (AA: 4.5:1).
+  const css = read('explore.css');
+  assert.match(css, /--pin:#1f5fd1;--pin-active:#0b2a66;/);
+  assert.match(css, /\.ex-badge\{[^}]*background:var\(--pin\);color:#fff;/);
+  assert.ok(contrast('#ffffff', ex.PIN_COLOR) >= 4.5, `white on ${ex.PIN_COLOR}`);
+  assert.ok(contrast('#ffffff', '#0b2a66') >= 4.5);
+  assert.ok(contrast('#66736b', '#ffffff') >= 4.5, 'unscored badge text');
+});
+
+test('phone quick score chips: in the map bar, mapped from the min score value', () => {
+  const html = read('explore.html');
+  const bar = html.slice(html.indexOf('class="ex-mobilebar"'), html.indexOf('id="layout"'));
+  assert.match(bar, /id="quickScore" role="group" aria-label="Minimum score"/);
+  assert.deepEqual([...bar.matchAll(/data-score="([^"]*)"/g)].map(m => m[1]), ['', '6', '7', '8']);
+  assert.match(bar, /data-score="" aria-pressed="true"/);
+  assert.match(read('explore.css'), /\.ex-quickscore button\[aria-pressed="true"\]\{background:var\(--pin\)/);
+  const ex = loadExplorePage().ex;
+  assert.equal(ex.quickScoreKey(''), '');
+  assert.equal(ex.quickScoreKey(' 7 '), '7');
+  assert.equal(ex.quickScoreKey('8.0'), '8');
+  assert.equal(ex.quickScoreKey('6.5'), null, 'a value set in the panel that is not a chip');
+  assert.equal(ex.quickScoreKey('abc'), null);
+  assert.equal(ex.shortCount(19783), '19,783 parcels');
+  assert.equal(ex.shortCount(1), '1 parcel');
+  assert.equal(ex.shortCount(0), 'No matches');
+});
+
+test('phone quick score chips and the Filters panel min score stay in sync both ways', async () => {
+  const page = loadExplorePage();
+  await page.flush();
+  const pressed = () => page.chips.map(c => c.getAttribute('aria-pressed'));
+  assert.deepEqual(pressed(), ['true', 'false', 'false', 'false']);
+  // Chip -> panel input and a new search with min_score.
+  const before = page.fetches.length;
+  page.chips[2].fire('click');
+  await page.flush();
+  assert.equal(page.minScore.value, '7');
+  assert.deepEqual(pressed(), ['false', 'false', 'true', 'false']);
+  const after = page.fetches.slice(before);
+  assert.ok(after.some(u => u.pathname.endsWith('/pins') && u.searchParams.get('min_score') === '7'), 'pins refetched with min_score=7');
+  assert.ok(after.some(u => u.pathname.endsWith('/search') && u.searchParams.get('min_score') === '7'), 'list refetched with min_score=7');
+  // Panel input -> chips (right away, before the debounce).
+  page.minScore.value = '8';
+  page.form.fire('input', { target: page.minScore });
+  assert.deepEqual(pressed(), ['false', 'false', 'false', 'true']);
+  page.minScore.value = '6.5';
+  page.form.fire('input', { target: page.minScore });
+  assert.deepEqual(pressed(), ['false', 'false', 'false', 'false'], 'no chip for 6.5');
+  // Reset filters -> Any.
+  page.els.get('reset').fire('click');
+  await page.flush();
+  assert.equal(page.minScore.value, '');
+  assert.deepEqual(pressed(), ['true', 'false', 'false', 'false']);
+  // Any chip clears the filter.
+  page.chips[3].fire('click'); await page.flush();
+  page.chips[0].fire('click'); await page.flush();
+  assert.equal(page.minScore.value, '');
+  assert.ok(!page.fetches.at(-1).searchParams.has('min_score'));
+});
+
+test('score pills are hidden from zoomstart and drawn again from zoomend; pans keep them', () => {
+  const page = loadExplorePage();
+  const PinLayer = page.L.PinLayer;
+  const layer = new PinLayer();
+  let texts = 0;
+  const noop = () => {};
+  layer._ctx = new Proxy({}, { get: (t, k) => (k === 'fillText' ? () => { texts++; } : k === 'measureText' ? () => ({ width: 20 }) : k in t ? t[k] : noop), set: (t, k, v) => { t[k] = v; return true; } });
+  layer._canvas = { width: 800, height: 600, style: {} };
+  const zoom = 14, scale = 256 * 2 ** zoom;
+  const mx = (-116.8 + 180) / 360, s = Math.sin(47.7 * Math.PI / 180), my = 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
+  layer._map = {
+    options: { zoomAnimation: true }, getZoom: () => zoom, getSize: () => ({ x: 800, y: 600 }),
+    getPixelOrigin: () => ({ x: mx * scale - 400, y: my * scale - 300 }), _getMapPanePos: () => ({ x: 0, y: 0 }),
+    containerPointToLayerPoint: () => ({ x: 0, y: 0 })
+  };
+  const rows = Array.from({ length: 12 }, (_, i) => [`P${i}`, 47.7 + (i - 6) * 0.002, -116.8 + (i % 4) * 0.003, 5 + i / 3, 'raw']);
+  layer.setData(page.ex.decodePins({ fields: ['id', 'lat', 'lng', 'score', 'land_type'], rows }));
+  assert.ok(texts > 0 && layer._labels.length > 0, 'pills drawn at zoom 14');
+  const events = layer.getEvents();
+  assert.equal(typeof events.zoomstart, 'function');
+  assert.equal(typeof events.zoomend, 'function');
+  assert.equal(typeof events.zoomanim, 'function', 'the canvas still follows the zoom animation (dots)');
+  texts = 0;
+  events.zoomstart.call(layer);
+  assert.equal(texts, 0, 'no pill text drawn once a zoom starts');
+  assert.equal(layer._labels.length, 0, 'no pills to hit-test while zooming');
+  page.runFrames(); layer._reset();
+  assert.equal(texts, 0, 'still no pills on a redraw mid-zoom');
+  events.zoomend.call(layer);
+  page.runFrames();
+  assert.ok(texts > 0 && layer._labels.length > 0, 'pills back after zoomend');
+  // A pan (moveend without a zoom) redraws with the pills: no flicker.
+  texts = 0;
+  events.moveend.call(layer);
+  assert.ok(texts > 0);
+});
+
+test('selected parcel outline: drawn on the main map at any zoom once loaded, removed when deselected', async () => {
+  const square = (x, y) => ({ type: 'Polygon', coordinates: [[[x, y], [x + 0.01, y], [x + 0.01, y + 0.01], [x, y + 0.01], [x, y]]] });
+  const results = [
+    { parcel_id: 'A', lat: 47.7, lng: -116.8, score: 8.2, acres: 10, state: 'ID', county: 'Kootenai' },
+    { parcel_id: 'B', lat: 47.71, lng: -116.81, score: 6.1, acres: 5, state: 'ID', county: 'Kootenai' }
+  ];
+  const page = loadExplorePage({ results, pins: results.map(r => [r.parcel_id, r.lat, r.lng, r.score, 'raw']), shapes: { A: square(-116.8, 47.7), B: square(-116.81, 47.71) } });
+  await page.flush();
+  const selected = page.geo.find(g => g.opts?.style?.color === '#0b2a66');
+  assert.ok(selected, 'a layer for the selected outline, in the selected-pin navy');
+  page.map.zoom = 12; // below OUTLINE_ZOOM (15), where it used to be missing
+  const card = i => ({ target: { closest: sel => (sel === '.ex-card' ? { dataset: { i: String(i) } } : null) } });
+  const shapeCalls = () => page.fetches.filter(u => u.pathname.endsWith('/shapes')).map(u => u.searchParams.get('ids'));
+  page.els.get('list').fire('click', card(0));
+  await page.flush();
+  assert.equal(selected.data.length, 1);
+  assert.deepEqual(selected.data[0].geometry, square(-116.8, 47.7));
+  assert.deepEqual(shapeCalls(), ['A'], 'only the selected parcel shape is fetched');
+  // Another parcel: A's outline goes, B's comes.
+  page.els.get('list').fire('click', card(1));
+  await page.flush();
+  assert.equal(selected.data.length, 1);
+  assert.deepEqual(selected.data[0].geometry, square(-116.81, 47.71));
+  // Back to A: from the cache, no new request.
+  page.els.get('list').fire('click', card(0));
+  await page.flush();
+  assert.deepEqual(selected.data[0].geometry, square(-116.8, 47.7));
+  assert.deepEqual(shapeCalls(), ['A', 'B']);
+  // Close the card: removed.
+  page.closeCard();
+  assert.equal(selected.data.length, 0);
+});
+
+test('selected parcel outline: a shape that arrives after the card closed is not drawn', async () => {
+  const results = [{ parcel_id: 'A', lat: 47.7, lng: -116.8, score: 8.2, acres: 10 }];
+  const page = loadExplorePage({ results, pins: [['A', 47.7, -116.8, 8.2, 'raw']], shapes: { A: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] } }, holdShapes: true });
+  await page.flush();
+  const selected = page.geo.find(g => g.opts?.style?.color === '#0b2a66');
+  page.els.get('list').fire('click', { target: { closest: sel => (sel === '.ex-card' ? { dataset: { i: '0' } } : null) } });
+  await page.flush();
+  page.closeCard();
+  page.held.forEach(release => release());
+  await page.flush();
+  assert.equal(selected.data.length, 0);
 });

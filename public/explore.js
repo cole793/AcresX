@@ -17,10 +17,8 @@
   // ---- Pure helpers (also used by test/explore.test.js)
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = (n, digits = 1) => (n === null || n === undefined || n === '' || !Number.isFinite(Number(n)) ? null : Number(n).toLocaleString('en-US', { maximumFractionDigits: digits }));
-  const SCORE_COLORS = ['#8a948e', '#bd4b42', '#d08b25', '#7aa63a', '#2f8a58'];
-  // 0 not scored, 1 under 5.5, 2 5.5-6.9, 3 7-8.4, 4 8.5+ (low to high). Colours the score badges on cards.
+  // 0 not scored, 1 under 5.5, 2 5.5-6.9, 3 7-8.4, 4 8.5+ (low to high).
   const scoreBucket = s => (s === null || s === undefined || !Number.isFinite(Number(s)) ? 0 : s >= 8.5 ? 4 : s >= 7 ? 3 : s >= 5.5 ? 2 : 1);
-  const scoreColor = s => SCORE_COLORS[scoreBucket(s)];
 
   // Same form as AcresXDeepLink.link() in public/deep-link.js.
   function reportLink({ state, county, parcel }) {
@@ -64,6 +62,8 @@
     const head = `${fmt(total, 0)} vacant parcel${total === 1 ? '' : 's'} match${total === 1 ? 'es' : ''}`;
     return inView ? `${head} in this map area.` : `${head} in ${countyName} County.`;
   }
+  // Phone map bar (next to the score chips): "1,234 parcels".
+  const shortCount = total => (!total ? 'No matches' : `${fmt(total, 0)} parcel${total === 1 ? '' : 's'}`);
   // "Showing 1–40 of 19,783"
   function pageText(offset, shown, total) {
     if (!total || !shown) return '';
@@ -129,6 +129,27 @@
     return placed;
   }
 
+  // Score badge on result cards and the summary card: one style for every score, the same blue
+  // pill as the map (explore.css .ex-badge), one decimal. The rating stays in words beside it.
+  function badgeHtml(r) {
+    const label = scoreLabel(r?.score);
+    const title = label === null ? 'Not scored' : `AcresX score ${label} of 10${r.score_rating ? ` (${r.score_rating})` : ''}`;
+    return `<span class="ex-badge${label === null ? ' ex-badge-none' : ''}" title="${esc(title)}">${esc(label ?? '–')}${r?.score_provisional ? '<small>prov.</small>' : ''}</span>`;
+  }
+  // "Strong" etc. as a word next to the badge on result cards; '' when there is none.
+  const ratingHtml = r => (scoreLabel(r?.score) !== null && r.score_rating ? `<span class="ex-rating">${esc(r.score_rating)}</span>` : '');
+
+  // Phone quick score filter: the min_score input value -> the chip that matches it ('' = Any),
+  // or null when the value is not one of the chips (set in the Filters panel, e.g. 6.5).
+  const QUICK_SCORES = ['', '6', '7', '8'];
+  function quickScoreKey(value) {
+    const v = String(value ?? '').trim();
+    if (v === '') return '';
+    const n = Number(v);
+    if (!Number.isFinite(n)) return null;
+    return QUICK_SCORES.find(k => k !== '' && Number(k) === n) ?? null;
+  }
+
   // /api/explore/pins body -> columns (typed arrays for the canvas layer).
   function decodePins(body) {
     const fields = body?.fields || [];
@@ -144,7 +165,7 @@
     return out;
   }
 
-  root.AcresXExplore = { reportLink, unknownMessages, scoreColor, esc, landTypeChip, statusText, pageText, summaryFacts, decodePins, labelMode, scoreLabel, placeLabels, PIN_COLOR };
+  root.AcresXExplore = { reportLink, unknownMessages, badgeHtml, ratingHtml, quickScoreKey, QUICK_SCORES, shortCount, esc, landTypeChip, statusText, pageText, summaryFacts, decodePins, labelMode, scoreLabel, placeLabels, PIN_COLOR };
   if (!doc || !root.L || !doc.getElementById('map')) return;
 
   // ---- Page
@@ -165,6 +186,8 @@
   const imagery = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles © Esri' });
   L.control.layers({ Map: street, Imagery: imagery }, null, { position: 'topright' }).addTo(map);
   const outlines = L.geoJSON(null, { style: { color: '#1d5d3a', weight: 2, fillOpacity: 0.08 }, interactive: false }).addTo(map);
+  // The selected parcel's outline, at any zoom (only that one parcel's shape is fetched).
+  const selectedOutline = L.geoJSON(null, { style: { color: PIN_ACTIVE, weight: 3, opacity: 1, fillColor: PIN_COLOR, fillOpacity: 0.12 }, interactive: false }).addTo(map);
   map.createPane('exPins').style.zIndex = 450;
 
   // ---- One canvas for every pin. Points are projected once to Web Mercator (0..1) and scaled per
@@ -175,7 +198,7 @@
   const LABEL_FONT = '700 12.5px "DM Sans", system-ui, sans-serif';
   const LABEL_H = 22;
   const PinLayer = L.Layer.extend({
-    initialize() { this._d = decodePins(null); this._mx = new Float64Array(0); this._my = new Float64Array(0); this._sx = new Float32Array(0); this._sy = new Float32Array(0); this._byScore = []; this._labels = []; this._widths = new Map(); this._frame = null; },
+    initialize() { this._d = decodePins(null); this._mx = new Float64Array(0); this._my = new Float64Array(0); this._sx = new Float32Array(0); this._sy = new Float32Array(0); this._byScore = []; this._labels = []; this._widths = new Map(); this._frame = null; this._zooming = false; },
     setData(d) {
       this._d = d;
       const n = d.n;
@@ -203,10 +226,14 @@
     },
     onRemove() { L.DomUtil.remove(this._canvas); },
     getEvents() {
-      const e = { viewreset: this._reset, moveend: this._reset, resize: this._reset };
+      const e = { viewreset: this._reset, moveend: this._reset, resize: this._reset, zoomstart: this._zoomStart, zoomend: this._zoomEnd };
       if (this._map.options.zoomAnimation && L.Browser.any3d) e.zoomanim = this._animateZoom;
       return e;
     },
+    // While a zoom runs the canvas is CSS-scaled, which would stretch the pills: draw dots only from
+    // zoomstart and the pills again from zoomend (moveend redraws). Pans never fire these.
+    _zoomStart() { this._zooming = true; if (this._labels.length) this.redraw(true); },
+    _zoomEnd() { this._zooming = false; this.redraw(); },
     _animateZoom(e) {
       const scale = this._map.getZoomScale(e.zoom);
       const offset = this._map._getCenterOffset(e.center)._multiplyBy(-scale).subtract(this._map._getMapPanePos());
@@ -275,7 +302,7 @@
       for (const id of [state.selected, state.hover]) { const i = id == null ? -1 : this.indexOf(id); if (i >= 0 && !Number.isNaN(sx[i]) && !special.includes(i)) special.push(i); }
       this._labels = [];
       const labelled = new Set();
-      if (labelMode(zoom, visible)) {
+      if (!this._zooming && labelMode(zoom, visible)) {
         // Selected and hovered pins claim their spot first, then the best scores.
         const cand = [...special.filter(i => scoreLabel(d.score[i]) !== null), ...this._byScore.filter(i => !Number.isNaN(sx[i]) && !special.includes(i))];
         const boxes = cand.map(i => ({ x: sx[i], y: sy[i], w: this._labelWidth(scoreLabel(d.score[i])), h: LABEL_H }));
@@ -327,10 +354,9 @@
   const pinLayer = new PinLayer().addTo(map);
 
   // ---- Formatting
-  function setStatus(text, error = false) { const el = $('status'); el.textContent = text; el.className = `ex-status${error ? ' error' : ''}`; const m = $('mobileCount'); m.textContent = text.replace(/\.$/, ''); m.classList.toggle('error', error); }
+  function setStatus(text, error = false, short = null) { const el = $('status'); el.textContent = text; el.className = `ex-status${error ? ' error' : ''}`; const m = $('mobileCount'); m.textContent = short ?? text.replace(/\.$/, ''); m.title = text; m.classList.toggle('error', error); }
   const linkFor = r => reportLink({ state: r.state || state.st, county: r.county || state.countyName, parcel: r.parcel_id });
-  const scoreText = r => (r.score === null || r.score === undefined ? '–' : fmt(r.score, 1));
-  const badge = r => `<span class="ex-badge" style="background:${scoreColor(r.score)}" title="AcresX score">${esc(scoreText(r))}${r.score_provisional ? '<small>prov.</small>' : ''}</span>`;
+  const badge = badgeHtml;
   const unk = '<span class="unk">unknown</span>';
 
   function cardHtml(r, i) {
@@ -341,7 +367,7 @@
     const p = fmt(r.power_line_distance_ft, 0); facts.push(p === null ? `<span>Power ${unk}</span>` : `<span>Power ${esc(p)} ft</span>`);
     const line = [r.zoning_code ? `Zoning ${esc(r.zoning_code)}` : `Zoning ${unk}`, r.situs_city ? esc(r.situs_city) : null].filter(Boolean).join(' · ');
     return `<li class="ex-card" tabindex="0" data-i="${i}" data-id="${esc(r.parcel_id)}">
-      <div class="ex-card-top">${badge(r)}<span class="ex-acres">${esc(fmt(r.acres, 2) ?? '?')} ac</span>${landTypeChip(r.land_type)}</div>
+      <div class="ex-card-top">${badge(r)}${ratingHtml(r)}<span class="ex-acres">${esc(fmt(r.acres, 2) ?? '?')} ac</span>${landTypeChip(r.land_type)}</div>
       <div class="ex-card-line">${line}</div>
       <div class="ex-card-facts">${facts.join('')}</div>
       <div class="ex-card-foot"><span class="ex-pid">Parcel ${esc(r.parcel_id)}</span><a href="${esc(linkFor(r))}" target="_blank" rel="noopener">More details</a></div></li>`;
@@ -404,17 +430,37 @@
   const shapeGeom = new Map(); // `${county}|${id}` -> GeoJSON geometry or null (no outline)
   let aerial = null; // { id, el, map }
   function destroyAerial() { if (aerial) { aerial.map.remove(); aerial = null; } }
-  async function shapeFor(county, id) {
+  const shapePending = new Map(); // key -> in-flight promise (the aerial photo and the map outline ask at once)
+  function shapeFor(county, id) {
     const key = `${county}|${id}`;
-    if (shapeGeom.has(key)) return shapeGeom.get(key);
-    try {
-      const res = await fetch(`/api/explore/shapes?${new URLSearchParams({ county, ids: id })}`, { headers: { Accept: 'application/json' } });
-      if (!res.ok) throw new Error(String(res.status));
-      const fc = await res.json();
-      const g = (fc.features || []).find(f => f?.properties?.parcel_id === id)?.geometry || null;
-      shapeGeom.set(key, g);
-      return g;
-    } catch { return null; }
+    if (shapeGeom.has(key)) return Promise.resolve(shapeGeom.get(key));
+    if (shapePending.has(key)) return shapePending.get(key);
+    const p = (async () => {
+      try {
+        const res = await fetch(`/api/explore/shapes?${new URLSearchParams({ county, ids: id })}`, { headers: { Accept: 'application/json' } });
+        if (!res.ok) throw new Error(String(res.status));
+        const fc = await res.json();
+        const g = (fc.features || []).find(f => f?.properties?.parcel_id === id)?.geometry || null;
+        shapeGeom.set(key, g);
+        return g;
+      } catch { return null; } finally { shapePending.delete(key); }
+    })();
+    shapePending.set(key, p);
+    return p;
+  }
+
+  // ---- Selected parcel outline on the main map: drawn once its shape is loaded, whatever the zoom;
+  // removed when the card closes or another parcel is picked.
+  let outlineFor = null; // `${county}|${id}` currently drawn or loading
+  function clearSelectedOutline() { outlineFor = null; selectedOutline.clearLayers(); }
+  async function showSelectedOutline(id) {
+    const county = state.county, key = `${county}|${id}`;
+    if (outlineFor === key) return;
+    clearSelectedOutline();
+    outlineFor = key;
+    const geom = await shapeFor(county, id);
+    if (outlineFor !== key || state.selected !== id || state.county !== county) return;
+    if (geom) selectedOutline.addData({ type: 'Feature', geometry: geom, properties: {} });
   }
   async function mountAerial(box, id, latlng) {
     const slot = box?.querySelector('.ex-sum-aerial');
@@ -446,6 +492,7 @@
   let popup = null, switching = false;
   function closeSummary() {
     state.selected = null; markCards(); pinLayer.redraw();
+    clearSelectedOutline();
     destroyAerial();
     $('sheet').hidden = true; $('sheet').innerHTML = '';
     if (popup && map.hasLayer(popup)) map.closePopup(popup);
@@ -467,7 +514,7 @@
     }
     if (!popup) {
       popup = L.popup({ className: 'ex-pop', maxWidth: 320, minWidth: 300, autoPanPaddingTopLeft: [60, 60], autoPanPaddingBottomRight: [20, 20], offset: [0, -4] });
-      popup.on('remove', () => { destroyAerial(); if (!switching && state.selected) { state.selected = null; markCards(); pinLayer.redraw(); } });
+      popup.on('remove', () => { destroyAerial(); if (!switching && state.selected) { state.selected = null; markCards(); pinLayer.redraw(); clearSelectedOutline(); } });
     }
     if (map.hasLayer(popup) && popup.getLatLng()?.equals(latlng)) { popup.setContent(html); mountAerial(popup.getElement(), id, latlng); return; }
     // Reopen (not move) so Leaflet pans the new card into view; keep the selection meanwhile.
@@ -483,6 +530,7 @@
     const latlng = fromPage ? L.latLng(fromPage.lat, fromPage.lng) : i >= 0 ? L.latLng(state.pins.lat[i], state.pins.lng[i]) : null;
     if (!latlng) return;
     state.selected = id; markCards(); pinLayer.redraw(); revealCard(id);
+    showSelectedOutline(id);
     const county = state.county;
     let row = fromPage || state.summaries.get(`${county}|${id}`);
     if (!row) {
@@ -545,7 +593,7 @@
     if (seq !== state.seq) return;
     Object.assign(state, { total: body.total || 0, results: body.results || [], county: body.county, countyName: body.countyName || '', st: body.state || '' });
     state.shapes.clear(); outlines.clearLayers();
-    setStatus(statusText(state.total, state.countyName, $('inView').checked));
+    setStatus(statusText(state.total, state.countyName, $('inView').checked), false, shortCount(state.total));
     $('filtersDone').textContent = state.total ? `Show ${fmt(state.total, 0)} results` : 'Show results';
     if (state.countyName) { $('pageTitle').textContent = `Vacant land in ${state.countyName} County`; doc.title = `AcresX Explore: vacant land in ${state.countyName} County`; }
     renderUnknown(body.unknownCounts);
@@ -618,8 +666,24 @@
     }
   }
 
+  // Phone quick score chips <-> the Filters panel's min_score input (one filter, two controls).
+  const minScoreInput = form.elements.namedItem('min_score');
+  const quickChips = [...$('quickScore').querySelectorAll('button[data-score]')];
+  function syncQuickScore() {
+    const key = quickScoreKey(minScoreInput.value);
+    quickChips.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.score === key)));
+  }
+  function setMinScore(value) {
+    minScoreInput.value = value;
+    syncQuickScore();
+    clearTimeout(filterTimer);
+    refresh();
+  }
+  quickChips.forEach(b => b.addEventListener('click', () => setMinScore(b.dataset.score)));
+
   // Any filter change: pins and the first page of the list again.
   function refresh({ fit = false } = {}) {
+    syncQuickScore();
     state.filterKey = filterParams().toString();
     state.offset = 0;
     updateFilterCount();
@@ -634,7 +698,7 @@
   const refreshSoon = (ms = 350) => { clearTimeout(filterTimer); filterTimer = setTimeout(() => { if (filterParams().toString() !== state.filterKey) refresh(); }, ms); };
   form.addEventListener('submit', e => { e.preventDefault(); clearTimeout(filterTimer); refresh(); });
   form.addEventListener('change', e => { if (e.target.id === 'county') return; refreshSoon(150); });
-  form.addEventListener('input', e => { if (e.target.matches('input[type="number"]')) refreshSoon(700); });
+  form.addEventListener('input', e => { if (e.target === minScoreInput) syncQuickScore(); if (e.target.matches('input[type="number"]')) refreshSoon(700); });
   $('county').addEventListener('change', () => { $('inView').checked = false; state.summaries.clear(); clearTimeout(filterTimer); refresh({ fit: true }); });
   $('reset').addEventListener('click', () => { const c = $('county').value; form.reset(); $('county').value = c; clearTimeout(filterTimer); refresh(); });
   $('sort').addEventListener('change', () => { state.sort = $('sort').value; state.offset = 0; search(); });

@@ -26,6 +26,13 @@
 
 <div class="ex-mobilebar">
   <button type="button" class="ex-ghost ex-filterbtn" id="filtersOpen" aria-controls="filtersBox" aria-expanded="false">Filters<span id="filterCount"></span></button>
+  <div class="ex-quickscore" id="quickScore" role="group" aria-label="Minimum score">
+    <span class="ex-quickscore-label" aria-hidden="true">Score</span>
+    <button type="button" data-score="" aria-pressed="true" aria-label="Any score">Any</button>
+    <button type="button" data-score="6" aria-pressed="false" aria-label="Score 6 or more">6+</button>
+    <button type="button" data-score="7" aria-pressed="false" aria-label="Score 7 or more">7+</button>
+    <button type="button" data-score="8" aria-pressed="false" aria-label="Score 8 or more">8+</button>
+  </div>
   <span class="ex-mobilecount" id="mobileCount"></span>
 </div>
 
