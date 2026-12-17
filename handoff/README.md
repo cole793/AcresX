@@ -27,6 +27,22 @@ pick up where the last one stopped. Re-check SHAs and PR states with git before 
 - Accounts (#75) are merged but OFF: `/api/me` answers `enabled:false` until the D1 tables exist
   and `RESEND_API_KEY` is set (see "Waiting on the owner").
 - Tests: offline smoke tests in `test/` (see `testing.md`).
+- **Explore Phase 1 status (2026-12-03):** merged #117 (wells MultiPolygon fix), #118 (Spokane
+  backups: WA Zoning Atlas, TIGERweb places, WA parcels; used only when the county host fails),
+  #119 (pipeline + local data store), #120 (INDEX_DB binding, index workflows, push-d1), #121
+  (index build crash fix), #122 (hidden `/explore` page + read-only `/api/explore/*`), #123
+  (Explore lists vacant land only, tagged Raw/Improved). All deploys succeeded; production
+  `/explore` is 404 (`EXPLORE_ENABLED: "false"`), previews have it on.
+- **Kootenai index loaded:** 27,366 parcels in acresx-index (run 1 46804720254: 12,767 scored,
+  906k rows written, stopped at the 5.5 h budget; run 2 46953272196: 14,599 new + 67 retried,
+  1.04M rows, succeeded). ~2,300-3,000 parcels/h on the GitHub runner, ~480 county requests per
+  run, 0 host-guard stops, worst layer failure 58/12,767. Vacant: 11,154 (2,874 improved land,
+  6,722 raw, 1,558 unknown); 84 unknown building status.
+- **Try Explore:** https://pr-123-acresx.cole-groshens.workers.dev/explore (owner reviewing on
+  desktop, 2026-12-03).
+- **Spokane gismo/cp block** (Cloudflare 403 challenge since ~2026-12-01): pipeline pauses gismo;
+  agents never contact gismo.spokanecounty.org or cp.spokanecounty.org. Email to Spokane County
+  GIS: owner said "not yet" (wait a day or two). Full Spokane index waits on this.
 
 ## Strategy (owner, 2026-11-23)
 
@@ -47,9 +63,7 @@ feedback until expansion and AI search are underway. Plan:
 
 | Branch | SHA | PR | Status |
 |---|---|---|---|
-| `claude/index-db-setup` | see git | not opened | Explore Phase 1 database setup: `INDEX_DB` binding (acresx-index) + `EXPLORE_ENABLED: "false"` in `wrangler.jsonc` (Worker does not read it); `index-migrations.yml` and `index-build.yml` (workflow_dispatch only, push_to_d1 off by default); `pipeline/push-d1.mjs` (D1 HTTP API, change-only, parents first, retries, `--dry-run`); accounts `d1-migrations.yml` switched to `CLOUDFLARE_D1_TOKEN`. Full Kootenai push estimate about 2.4M rows written (upper bound). Not run. Docs: `docs/explore-index.md` section 7b. |
-| `claude/explore-page` | see git | not opened | Explore Phase 1 step 3: hidden `/explore` page + read-only `/api/explore/{search,shapes,meta}` over `INDEX_DB` (`src/services/explore.js`), behind `EXPLORE_ENABLED` (off in production, on for previews via `preview.yml`). Try it on the PR preview at `/explore`. Docs: `docs/explore-index.md` section 7c. |
-| `claude/index-pipeline-spokane` | 12c3b05 | not opened | Phase 1 step 2A: `pipeline/` batch job scoring Spokane into local SQLite. Verifier PASS (1424/1424 twice, dry-run 848.77 KiB, fresh 5-parcel live parity 5/5). Live sample 30 parcels: median 8.0 s and ~49 requests per parcel (~23 to gismo.spokanecounty.org), ~664 parcels/h at concurrency 4; ~60k Spokane parcels qualify, so ~90 h and ~1.4M county requests for a full build. **Do not run a full load yet** (see decisions below). |
+| `claude/index-pipeline-spokane` | 12c3b05 | superseded by #119 | Phase 1 step 2A: `pipeline/` batch job scoring Spokane into local SQLite. Verifier PASS (1424/1424 twice, dry-run 848.77 KiB, fresh 5-parcel live parity 5/5). Live sample 30 parcels: median 8.0 s and ~49 requests per parcel (~23 to gismo.spokanecounty.org), ~664 parcels/h at concurrency 4; ~60k Spokane parcels qualify, so ~90 h and ~1.4M county requests for a full build. **Do not run a full load yet** (see decisions below). |
 
 ### Explore: owner decisions (answered 2026-12-01)
 
@@ -189,6 +203,11 @@ artifact upload failed (fixed on `claude/validation-publish-resilience`).
 
 ## Waiting on the owner
 
+- Explore feedback on the vacant-only preview (pr-123 link above), then go-ahead for "Ask AcresX"
+  (needs an Anthropic API key added by the owner as a Cloudflare secret).
+- Known Explore limits offered as follow-ups: power distance may be a transmission line
+  (pipeline should store line type); NULL power/road mixes "failed" and "none found";
+  `slope_median_pct` not stored yet (R7), so the slope filter uses max slope.
 - Explore: the four open decisions above; an Anthropic API key (Cloudflare secret) at the
   "Ask AcresX" step; OK for a research agent to get nationwide parcel/zoning vendor quotes.
 - Explore database (after the `claude/index-db-setup` PR is merged): (1) approve the first run of
@@ -261,6 +280,10 @@ Each entry: date, the exact action approved.
 - 2026-11-24: merge #110 (score-core). Owner approved creating D1 `acresx-index` and created it
   (id `fc0bf7b8-82cd-469c-b2f0-172f74d4424b`); owner created a Cloudflare token (Account → D1 →
   Edit) and added it as GitHub secret `CLOUDFLARE_D1_TOKEN`.
+- 2026-12-01 to 12-02: merges #116-#121, each approved by button; spokane backups yes; county
+  email "not yet"; create index tables; Kootenai load "1 run only", then 1 run after #121.
+- 2026-12-02: Kootenai run 2 approved. 2026-12-03: next step "Build /explore page"; merge #122;
+  merge #123 (vacant land only).
 
 ## Next steps (offered, not approved)
 
