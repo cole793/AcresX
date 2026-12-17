@@ -150,6 +150,18 @@
     return QUICK_SCORES.find(k => k !== '' && Number(k) === n) ?? null;
   }
 
+  // Phones: where to move the map so the selected pin (and its outline box, when loaded) sits in the
+  // strip of map left above the bottom sheet. pt and box are container px; width and strip are the
+  // strip's size. -> null (already inside, or no room), { pan: [dx, dy] } for map.panBy (no zoom
+  // change), or { fit: true } when the box is bigger than the strip (fit it, zooming out only).
+  function stripMove({ pt, box = null, width, strip, margin = 24 }) {
+    if (!(strip >= 80) || !(width > 0)) return null;
+    const b = box ? { x0: Math.min(box.x0, pt.x), y0: Math.min(box.y0, pt.y), x1: Math.max(box.x1, pt.x), y1: Math.max(box.y1, pt.y) } : { x0: pt.x, y0: pt.y, x1: pt.x, y1: pt.y };
+    if (b.x1 - b.x0 > width - 2 * margin || b.y1 - b.y0 > strip - 2 * margin) return { fit: true };
+    if (b.x0 >= margin && b.x1 <= width - margin && b.y0 >= margin && b.y1 <= strip - margin) return null;
+    return { pan: [Math.round((b.x0 + b.x1) / 2 - width / 2) || 0, Math.round((b.y0 + b.y1) / 2 - strip / 2) || 0] };
+  }
+
   // /api/explore/pins body -> columns (typed arrays for the canvas layer).
   function decodePins(body) {
     const fields = body?.fields || [];
@@ -165,7 +177,7 @@
     return out;
   }
 
-  root.AcresXExplore = { reportLink, unknownMessages, badgeHtml, ratingHtml, quickScoreKey, QUICK_SCORES, shortCount, esc, landTypeChip, statusText, pageText, summaryFacts, decodePins, labelMode, scoreLabel, placeLabels, PIN_COLOR };
+  root.AcresXExplore = { reportLink, unknownMessages, badgeHtml, ratingHtml, quickScoreKey, QUICK_SCORES, shortCount, stripMove, esc, landTypeChip, statusText, pageText, summaryFacts, decodePins, labelMode, scoreLabel, placeLabels, PIN_COLOR };
   if (!doc || !root.L || !doc.getElementById('map')) return;
 
   // ---- Page
@@ -177,7 +189,7 @@
   const state = {
     sort: 'score', offset: 0, total: 0, results: [], county: null, countyName: '', st: '',
     shapes: new Map(), seq: 0, pinSeq: 0, pinKey: null, filterKey: null, pins: decodePins(null),
-    hover: null, selected: null, summaries: new Map()
+    hover: null, selected: null, selectedLatLng: null, summaries: new Map()
   };
   const stats = root.__exploreStats = { pinsFetchMs: null, pinsDrawMs: null, lastDrawMs: null, pinCount: 0 };
 
@@ -460,7 +472,7 @@
     outlineFor = key;
     const geom = await shapeFor(county, id);
     if (outlineFor !== key || state.selected !== id || state.county !== county) return;
-    if (geom) selectedOutline.addData({ type: 'Feature', geometry: geom, properties: {} });
+    if (geom) { selectedOutline.addData({ type: 'Feature', geometry: geom, properties: {} }); keepAboveSheet(); }
   }
   async function mountAerial(box, id, latlng) {
     const slot = box?.querySelector('.ex-sum-aerial');
@@ -488,10 +500,38 @@
     }
   }
 
+  // ---- Phones: keep the selected pin and its outline in the map strip above the bottom sheet.
+  // Pans only; zooms out (never in) when the outline is taller or wider than the strip. Desktop
+  // popups pan themselves (Leaflet autoPan), so nothing happens there.
+  let sheetWait = false, mapZooming = false;
+  map.on('zoomstart', () => { mapZooming = true; });
+  map.on('zoomend', () => { mapZooming = false; });
+  function keepAboveSheet() {
+    const sheet = $('sheet');
+    if (!isMobile() || sheet.hidden || !state.selected || !state.selectedLatLng) return;
+    // A zoom still animating (e.g. a list card's setView) would re-centre the map over a pan: wait for it.
+    if (mapZooming) { if (!sheetWait) { sheetWait = true; map.once('zoomend', () => { sheetWait = false; keepAboveSheet(); }); } return; }
+    const rect = map.getContainer().getBoundingClientRect();
+    const strip = Math.min(rect.height, sheet.getBoundingClientRect().top - rect.top);
+    const ll = state.selectedLatLng;
+    const pt = map.latLngToContainerPoint(ll);
+    const hasOutline = selectedOutline.getLayers().length > 0;
+    let box = null;
+    if (hasOutline) {
+      const b = selectedOutline.getBounds(), a = map.latLngToContainerPoint(b.getNorthWest()), c = map.latLngToContainerPoint(b.getSouthEast());
+      box = { x0: Math.min(a.x, c.x), y0: Math.min(a.y, c.y), x1: Math.max(a.x, c.x), y1: Math.max(a.y, c.y) };
+    }
+    const move = stripMove({ pt, box, width: rect.width, strip });
+    if (!move) return;
+    if (move.fit && hasOutline) {
+      map.fitBounds(selectedOutline.getBounds().extend(ll), { paddingTopLeft: [24, 24], paddingBottomRight: [24, rect.height - strip + 24], maxZoom: map.getZoom(), animate: true });
+    } else if (move.pan) map.panBy(move.pan, { animate: true });
+  }
+
   // ---- Summary card
   let popup = null, switching = false;
   function closeSummary() {
-    state.selected = null; markCards(); pinLayer.redraw();
+    state.selected = null; state.selectedLatLng = null; markCards(); pinLayer.redraw();
     clearSelectedOutline();
     destroyAerial();
     $('sheet').hidden = true; $('sheet').innerHTML = '';
@@ -506,10 +546,7 @@
       sheet.hidden = false;
       sheet.querySelector('.ex-sheet-close').addEventListener('click', closeSummary);
       mountAerial(sheet, id, latlng);
-      // Keep the pin above the sheet.
-      const pt = map.latLngToContainerPoint(latlng);
-      const visible = sheet.getBoundingClientRect().top - map.getContainer().getBoundingClientRect().top - 24;
-      if (pt.y > visible && visible > 60) map.panBy([0, pt.y - visible / 2], { animate: true });
+      keepAboveSheet();
       return;
     }
     if (!popup) {
@@ -529,7 +566,7 @@
     const fromPage = state.results.find(r => r.parcel_id === id);
     const latlng = fromPage ? L.latLng(fromPage.lat, fromPage.lng) : i >= 0 ? L.latLng(state.pins.lat[i], state.pins.lng[i]) : null;
     if (!latlng) return;
-    state.selected = id; markCards(); pinLayer.redraw(); revealCard(id);
+    state.selected = id; state.selectedLatLng = latlng; markCards(); pinLayer.redraw(); revealCard(id);
     showSelectedOutline(id);
     const county = state.county;
     let row = fromPage || state.summaries.get(`${county}|${id}`);
@@ -738,7 +775,9 @@
   $('list').addEventListener('mouseleave', () => setHover(null));
   function pickCard(card) {
     const r = state.results[Number(card.dataset.i)]; if (!r) return;
-    if (isMobile()) setView('map');
+    // Phones: size the map for the map view now, so a later invalidateSize does not fire a moveend
+    // in the middle of the zoom below (which opened the card early and undid its pan).
+    if (isMobile()) { setView('map'); map.invalidateSize(); }
     const ll = L.latLng(r.lat, r.lng);
     // Open the card once the map has settled, so the popup pans fully into view.
     if (!map.getBounds().pad(-0.1).contains(ll) || map.getZoom() < 12) {

@@ -722,6 +722,9 @@ Phase 1 step 3. Code: `src/services/explore.js` (routed from `src/index.js`, not
   chips in the map bar, the same `min_score` input as the Filters panel, kept in sync both ways.
   The selected parcel's outline is drawn on the main map at any zoom (navy), from the same
   `/shapes` request and cache as the aerial photo (only that one id), and removed on deselect.
+  On phones, opening the bottom sheet pans the map so the selected pin and its outline sit in the
+  strip above the sheet (fitting the outline, zooming out only, when it is bigger than the strip;
+  waiting for a running zoom to end first). Desktop popups keep Leaflet's own auto-pan.
 - A missing `INDEX_DB` binding, missing tables or any D1 error is a 503 JSON answer.
 - Result rows carry no owner or listing fields (the index stores none).
 

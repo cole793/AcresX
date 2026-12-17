@@ -684,7 +684,7 @@ function contrast(a, b) {
 
 // Runs public/explore.js against a small fake DOM and fake Leaflet (no browser, no network).
 // Returns handles to the elements, the map, the GeoJSON layers, the PinLayer class and fetch calls.
-function loadExplorePage({ pins = [], results = [], shapes = {}, holdShapes = false } = {}) {
+function loadExplorePage({ pins = [], results = [], shapes = {}, holdShapes = false, mobile = false, sheetTop = 0, mapRect = { top: 0, width: 800, height: 600 }, toPoint = () => ({ x: 0, y: 0 }) } = {}) {
   const els = new Map();
   const frames = [];
   const fetches = [];
@@ -728,15 +728,27 @@ function loadExplorePage({ pins = [], results = [], shapes = {}, holdShapes = fa
     setView() { return this; }, getZoom() { return this.zoom; },
     getBounds() { const b = { pad: () => b, contains: () => true, getSouth: () => 47, getWest: () => -117, getNorth: () => 48, getEast: () => -116 }; return b; },
     createPane: () => ({ style: {} }), getPane: () => ({ appendChild() {} }), hasLayer: () => false, closePopup() {},
-    getSize: () => ({ x: 800, y: 600 }), latLngToContainerPoint: () => ({ x: 0, y: 0 }),
-    getContainer: () => ({ style: {}, getBoundingClientRect: () => ({ top: 0 }) }), invalidateSize() {}, fitBounds() {}, panBy() {}
+    getSize: () => ({ x: 800, y: 600 }), latLngToContainerPoint: ll => toPoint(ll),
+    getContainer: () => ({ style: {}, getBoundingClientRect: () => mapRect }), invalidateSize() {},
+    moves: [], fitBounds(b, o) { this.moves.push(['fit', b, o]); }, panBy(d, o) { this.moves.push(['pan', d, o]); }
   };
   const layer = extra => ({ addTo() { return this; }, ...extra });
   const L = {
     map: () => map,
     tileLayer: () => layer(),
     control: { layers: () => layer() },
-    geoJSON: (data, opts) => { const g = layer({ opts, data: [], addData(d) { this.data.push(d); return this; }, clearLayers() { this.data = []; return this; } }); geo.push(g); return g; },
+    geoJSON: (data, opts) => {
+      const g = layer({
+        opts, data: [], addData(d) { this.data.push(d); return this; }, clearLayers() { this.data = []; return this; }, getLayers() { return this.data; },
+        // Bounds of the drawn polygons' rings, as Leaflet would give them.
+        getBounds() {
+          const pts = this.data.flatMap(f => f.geometry.coordinates.flat());
+          const b = { s: Math.min(...pts.map(p => p[1])), n: Math.max(...pts.map(p => p[1])), w: Math.min(...pts.map(p => p[0])), e: Math.max(...pts.map(p => p[0])) };
+          return { ...b, getNorthWest: () => ({ lat: b.n, lng: b.w }), getSouthEast: () => ({ lat: b.s, lng: b.e }), extend(ll) { b.s = Math.min(b.s, ll.lat); b.n = Math.max(b.n, ll.lat); b.w = Math.min(b.w, ll.lng); b.e = Math.max(b.e, ll.lng); return { ...b }; } };
+        }
+      });
+      geo.push(g); return g;
+    },
     latLng: (lat, lng) => ({ lat, lng, equals: o => o && o.lat === lat && o.lng === lng }),
     popup: () => { const p = layer({ handlers: {}, on(t, f) { (p.handlers[t] ||= []).push(f); return p; }, fire(t) { for (const f of p.handlers[t] || []) f(); }, setLatLng() { return p; }, setContent() { return p; }, openOn() { return p; }, getLatLng() { return null; }, getElement: () => el(null) }); popups.push(p); return p; },
     DomUtil: { create: () => el(null), addClass() {}, remove() {}, setPosition() {}, setTransform() {} },
@@ -759,10 +771,12 @@ function loadExplorePage({ pins = [], results = [], shapes = {}, holdShapes = fa
     return { ok: false, status: 404, json: async () => ({}) };
   }
   class FormData { constructor(f) { this.f = f; } entries() { return this.f.fields.map(x => [x.name, x.value]); } }
+  const sheetClose = el(null);
+  els.set('sheet', el('sheet', { getBoundingClientRect: () => ({ top: sheetTop }), querySelector: sel => (sel === '.ex-sheet-close' ? sheetClose : null) }));
   const sandbox = {
     document: doc, L, fetch: fakeFetch, URLSearchParams, URL, FormData, setTimeout, clearTimeout, console,
     performance: { now: () => 0 }, devicePixelRatio: 1,
-    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    matchMedia: () => ({ matches: mobile, addEventListener() {} }),
     requestAnimationFrame: f => { frames.push(f); return frames.length; }, cancelAnimationFrame() {}
   };
   vm.runInNewContext(read('explore.js'), sandbox);
@@ -934,4 +948,66 @@ test('selected parcel outline: a shape that arrives after the card closed is not
   page.held.forEach(release => release());
   await page.flush();
   assert.equal(selected.data.length, 0);
+});
+
+test('phones: stripMove keeps the selected pin and outline in the map strip above the sheet', () => {
+  const { stripMove } = loadExplorePage().ex;
+  const W = 390, strip = 300;
+  assert.equal(stripMove({ pt: { x: 200, y: 150 }, width: W, strip }), null, 'already inside: no move');
+  assert.equal(JSON.stringify(stripMove({ pt: { x: 200, y: 500 }, width: W, strip })), JSON.stringify({ pan: [5, 350] }), 'pin under the sheet -> centred in the strip');
+  assert.equal(JSON.stringify(stripMove({ pt: { x: 10, y: 10 }, width: W, strip })), JSON.stringify({ pan: [-185, -140] }));
+  // Outline box: centred as a whole when it fits, the pin counted in.
+  assert.equal(JSON.stringify(stripMove({ pt: { x: 200, y: 520 }, box: { x0: 150, y0: 480, x1: 250, y1: 560 }, width: W, strip })), JSON.stringify({ pan: [5, 370] }));
+  assert.equal(stripMove({ pt: { x: 200, y: 150 }, box: { x0: 150, y0: 100, x1: 250, y1: 200 }, width: W, strip }), null);
+  assert.equal(JSON.stringify(stripMove({ pt: { x: 200, y: 150 }, box: { x0: 150, y0: 100, x1: 250, y1: 210 }, width: W, strip: 200 })), JSON.stringify({ pan: [5, 55] }), 'box sticks out of the bottom margin');
+  // Too big for the strip -> fit (zoom out).
+  assert.equal(JSON.stringify(stripMove({ pt: { x: 200, y: 150 }, box: { x0: 0, y0: 0, x1: 380, y1: 290 }, width: W, strip })), JSON.stringify({ fit: true }));
+  assert.equal(stripMove({ pt: { x: 200, y: 500 }, width: W, strip: 40 }), null, 'no room to move into');
+});
+
+test('phones: opening the sheet pans the pin, then its outline, into the strip; desktop never pans', async () => {
+  const square = { type: 'Polygon', coordinates: [[[-116.81, 47.69], [-116.79, 47.69], [-116.79, 47.71], [-116.81, 47.71], [-116.81, 47.69]]] };
+  const results = [{ parcel_id: 'A', lat: 47.7, lng: -116.8, score: 8.2, acres: 10 }];
+  // 1 degree = 10,000 px around the parcel; the parcel sits low on a 390 x 700 map, the sheet starts at 400.
+  const toPoint = ll => ({ x: 195 + (ll.lng + 116.8) * 10000, y: 600 - (ll.lat - 47.7) * 10000 });
+  const opts = { results, pins: [['A', 47.7, -116.8, 8.2, 'raw']], shapes: { A: square }, sheetTop: 400, mapRect: { top: 0, width: 390, height: 700 }, toPoint, holdShapes: true };
+  const page = loadExplorePage({ ...opts, mobile: true });
+  await page.flush();
+  page.map.zoom = 14; page.map.moves.length = 0; // drop the fit-to-pins on load
+  page.els.get('list').fire('click', { target: { closest: sel => (sel === '.ex-card' ? { dataset: { i: '0' } } : null) } });
+  await page.flush();
+  assert.deepEqual(page.map.moves.map(m => [m[0], [...m[1]]]), [['pan', [0, 400]]], 'pin (y 600) moved to the middle of the 400 px strip');
+  page.map.moves.length = 0;
+  page.held.forEach(release => release());
+  await page.flush();
+  // Outline box 200 x 200 px around the pin, still low on the (unmoved fake) map: centred as a whole.
+  assert.deepEqual(page.map.moves.map(m => [m[0], [...m[1]]]), [['pan', [0, 400]]]);
+  // An outline bigger than the strip: fitted with the sheet as bottom padding, never zooming in.
+  const big = { type: 'Polygon', coordinates: [[[-116.82, 47.66], [-116.78, 47.66], [-116.78, 47.74], [-116.82, 47.74], [-116.82, 47.66]]] };
+  const page2 = loadExplorePage({ ...opts, shapes: { A: big }, holdShapes: false, mobile: true });
+  await page2.flush();
+  page2.map.zoom = 14; page2.map.moves.length = 0; // drop the fit-to-pins on load
+  page2.els.get('list').fire('click', { target: { closest: sel => (sel === '.ex-card' ? { dataset: { i: '0' } } : null) } });
+  await page2.flush();
+  const fit = page2.map.moves.find(m => m[0] === 'fit');
+  assert.ok(fit, 'fitted');
+  assert.deepEqual([...fit[2].paddingBottomRight], [24, 700 - 400 + 24]);
+  assert.equal(fit[2].maxZoom, 14, 'zooms out only');
+  // A zoom still animating (a list card's setView) would undo a pan: wait for zoomend.
+  const page3 = loadExplorePage({ ...opts, holdShapes: false, shapes: {}, mobile: true });
+  await page3.flush();
+  page3.map.zoom = 14; page3.map.moves.length = 0;
+  page3.map.fire('zoomstart');
+  page3.els.get('list').fire('click', { target: { closest: sel => (sel === '.ex-card' ? { dataset: { i: '0' } } : null) } });
+  await page3.flush();
+  assert.deepEqual(page3.map.moves, [], 'no pan mid-zoom');
+  page3.map.fire('zoomend');
+  assert.deepEqual(page3.map.moves.map(m => [m[0], [...m[1]]]), [['pan', [0, 400]]], 'pan once the zoom ends');
+  // Desktop: the popup pans itself; the map is never moved by this.
+  const desk = loadExplorePage({ ...opts, holdShapes: false });
+  await desk.flush();
+  desk.map.zoom = 14; desk.map.moves.length = 0; // drop the fit-to-pins on load
+  desk.els.get('list').fire('click', { target: { closest: sel => (sel === '.ex-card' ? { dataset: { i: '0' } } : null) } });
+  await desk.flush();
+  assert.deepEqual(desk.map.moves, []);
 });
