@@ -1,7 +1,7 @@
 /* Explore page (public/explore.html). Colors and fonts from public/index.html :root.
    Desktop: filters | map | results, filling the window; only the side panels scroll.
    Phones (<= 860px): Map / List toggle, Filters slide-over, bottom-sheet parcel summary. */
-:root{--ink:#17231c;--muted:#66736b;--bg:#f2f5f1;--card:#fff;--green:#1d5d3a;--green2:#2d7950;--pale:#e7f0ea;--line:#dce4de;--amber:#9b6411;--amber-bg:#fff3dc;--red:#9f3028;--shadow:0 12px 40px rgba(28,55,38,.08);--radius:14px}
+:root{--pin:#1f5fd1;--pin-active:#0b2a66;--ink:#17231c;--muted:#66736b;--bg:#f2f5f1;--card:#fff;--green:#1d5d3a;--green2:#2d7950;--pale:#e7f0ea;--line:#dce4de;--amber:#9b6411;--amber-bg:#fff3dc;--red:#9f3028;--shadow:0 12px 40px rgba(28,55,38,.08);--radius:14px}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"DM Sans",system-ui,sans-serif;overflow:hidden}
 body{display:flex;flex-direction:column;height:100vh;height:100dvh}
@@ -69,8 +69,12 @@ button{cursor:pointer}
 .ex-card.active{border-color:var(--green2);box-shadow:0 0 0 2px rgba(45,121,80,.35)}
 .ex-card:focus-visible{outline:3px solid rgba(45,121,80,.45)}
 .ex-card-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.ex-badge{display:inline-grid;place-items:center;min-width:38px;height:24px;padding:0 7px;border-radius:7px;color:#fff;font:800 13px Manrope,sans-serif}
-.ex-badge small{font:600 9px "DM Sans",sans-serif;margin-left:3px;opacity:.9}
+/* Score badge: one style for every score, the map's blue pill (white on #1f5fd1 is 5.8:1). */
+.ex-badge{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:24px;padding:0 9px;border-radius:999px;background:var(--pin);color:#fff;font:700 13px "DM Sans",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ex-badge small{font:600 9.5px "DM Sans",sans-serif;margin-left:4px}
+.ex-badge-none{background:#fff;color:var(--muted);border:1px solid var(--line)}
+.ex-rating{font-size:12px;font-weight:700;color:var(--muted)}
+.ex-card.active .ex-badge:not(.ex-badge-none){background:var(--pin-active)}
 .ex-acres{font:800 16px Manrope,sans-serif}
 .ex-card-line{font-size:12.5px;margin-top:4px;overflow-wrap:anywhere}
 .ex-card-facts{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px;color:var(--muted);margin-top:4px}
@@ -125,12 +129,17 @@ button{cursor:pointer}
   .ex-notice-short{display:inline}
   .ex-results .ex-status{display:none}
   .ex-showing{margin-top:5px;font-size:13px;font-weight:700;color:var(--ink)}
-  .ex-mobilebar{flex:none;display:flex;align-items:center;gap:10px;padding:7px 14px;background:#fff;border-bottom:1px solid var(--line)}
-  .ex-filterbtn{padding:6px 12px}
+  .ex-mobilebar{flex:none;display:flex;align-items:center;gap:8px;padding:7px 12px;background:#fff;border-bottom:1px solid var(--line)}
+  .ex-filterbtn{flex:none;display:inline-flex;align-items:center;white-space:nowrap;padding:6px 10px}
   .ex-filterbtn span{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:6px;border-radius:999px;background:var(--green);color:#fff;font-size:11px}
   .ex-filterbtn span:empty{display:none}
   .ex-mobilecount.error{color:var(--red);white-space:normal}
-  .ex-mobilecount{font-size:13px;font-weight:700;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ex-quickscore{display:flex;align-items:center;gap:3px;flex:none}
+  .ex-quickscore-label{font-size:11px;font-weight:700;color:var(--muted);margin-right:1px}
+  .ex-quickscore button{min-width:32px;height:32px;padding:0 6px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font-size:12.5px;font-weight:700}
+  .ex-quickscore button[aria-pressed="true"]{background:var(--pin);border-color:var(--pin);color:#fff}
+  .ex-quickscore button:focus-visible{outline:2px solid var(--pin-active);outline-offset:1px}
+  .ex-mobilecount{flex:1;margin-left:auto;text-align:right;font-size:12.5px;line-height:1.15;font-weight:700;color:var(--ink);min-width:0;overflow:hidden;overflow-wrap:normal}
   .ex-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);position:relative}
   .ex-mapcol,.ex-results{grid-area:1/1}
   .ex-results{border-left:0}

@@ -714,6 +714,17 @@ Phase 1 step 3. Code: `src/services/explore.js` (routed from `src/index.js`, not
   summary card opens with an aerial photo (a small non-interactive Leaflet map on Esri World
   Imagery) fitted to the parcel outline from `/api/explore/shapes`, or centred on the point with a
   dot when there is no outline; it is made when the card opens and removed when it closes.
+- **Polish round** (owner, 2026-12-17, branch `claude/explore-polish`): score badges on result
+  cards and the summary card are the map's blue pill (white on `#1f5fd1`, navy on the active card,
+  one decimal; unscored is a plain outlined "–"), with the rating ("Strong" …) as a word beside it
+  instead of a colour. Score pills are hidden from `zoomstart` (dots only while Leaflet scales the
+  canvas) and drawn again from `zoomend`; pans are unaffected. Phones get Any / 6+ / 7+ / 8+ score
+  chips in the map bar, the same `min_score` input as the Filters panel, kept in sync both ways.
+  The selected parcel's outline is drawn on the main map at any zoom (navy), from the same
+  `/shapes` request and cache as the aerial photo (only that one id), and removed on deselect.
+  On phones, opening the bottom sheet pans the map so the selected pin and its outline sit in the
+  strip above the sheet (fitting the outline, zooming out only, when it is bigger than the strip;
+  waiting for a running zoom to end first). Desktop popups keep Leaflet's own auto-pan.
 - A missing `INDEX_DB` binding, missing tables or any D1 error is a 503 JSON answer.
 - Result rows carry no owner or listing fields (the index stores none).
 
