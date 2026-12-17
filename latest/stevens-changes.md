@@ -1,14 +1,14 @@
 # Changes since the previous run: Stevens, WA
 
-- Run: 2026-12-16T21:55:35.518Z
+- Run: 2026-12-17T18:36:00.554Z
 
 ## Cells
 
-Parcel x layer cells: newly broken 1, still broken 0, recovered 0, newly unavailable 0.
+Parcel x layer cells: newly broken 0, still broken 0, recovered 1, newly unavailable 0.
 
-### Newly broken
+### Recovered
 
 | Parcel | Layer | Was | Now | Detail |
 |---|---|---|---|---|
-| 2214900 | Parcel | ok | error | HTTP 502: services.arcgis.com timed out after 25s |
+| 2214900 | Parcel | error | ok | HTTP 502: services.arcgis.com timed out after 25s |
 
