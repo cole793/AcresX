@@ -1,0 +1,25 @@
+{
+  "_note": "Fabricated Google Programmable Search (customsearch v1) answer in its documented shape (items[]: title, link, displayLink, snippet, pagemap.metatags/offer). Invented values.",
+  "kind": "customsearch#search",
+  "items": [
+    {
+      "kind": "customsearch#result",
+      "title": "12345 N Riverview Rd, Rathdrum, ID 83858 | LandWatch",
+      "link": "https://www.landwatch.com/kootenai-county-idaho-land-for-sale/pid/000000000",
+      "displayLink": "www.landwatch.com",
+      "snippet": "Nov 20, 2026 ... 5 acres of land for sale in Rathdrum, Idaho. Power at the road. Owner financing available.",
+      "pagemap": {
+        "offer": [{ "price": "250000", "pricecurrency": "USD" }],
+        "metatags": [{ "og:description": "5 Acres, Rathdrum, ID 83858. Status: Active. 30 days on LandWatch." }]
+      }
+    },
+    {
+      "kind": "customsearch#result",
+      "title": "12345 N Riverview Rd, Rathdrum, ID 83858 | Homes.com",
+      "link": "https://www.homes.com/property/12345-n-riverview-rd-rathdrum-id/000000/",
+      "displayLink": "www.homes.com",
+      "snippet": "This property is not currently for sale. It was last sold on 6/1/2015 for $210,000. Lot size 5 acres.",
+      "pagemap": { "metatags": [{ "og:title": "12345 N Riverview Rd" }] }
+    }
+  ]
+}

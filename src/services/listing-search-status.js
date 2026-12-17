@@ -2,7 +2,7 @@ import { json } from '../shared/http.js';
 
 // GET /api/listing-search-status -> { configured, providers }
 //
-// /api/listing-evidence (src/worker.js listingEvidence) answers 503 "Set SERPER_API_KEY or
+// /api/listing-evidence (src/services/listing-evidence.js) answers 503 "Set SERPER_API_KEY or
 // GOOGLE_SEARCH_API_KEY plus GOOGLE_SEARCH_ENGINE_ID" when neither web-search provider has its
 // secret set. The page asks here first (once per page load) and skips the listing-evidence call
 // when no provider is configured, so the browser does not log a failed request on every search.
