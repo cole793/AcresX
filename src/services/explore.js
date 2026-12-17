@@ -23,6 +23,9 @@ export const MAX_LIMIT = 500;
 export const DEFAULT_LIMIT = 200;
 export const MAX_OFFSET = 100000;
 export const MAX_SHAPE_IDS = 200;
+// /pins answers every match up to this many rows (Spokane has about 19,800 vacant parcels).
+export const MAX_PINS = 40000;
+export const PIN_FIELDS = ['id', 'lat', 'lng', 'score', 'land_type'];
 
 const PAGE_PATHS = new Set(['/explore', '/explore/', '/explore.html', '/explore.js', '/explore.css']);
 const API_PREFIX = '/api/explore/';
@@ -167,10 +170,12 @@ function paramList() {
   return { values, p: v => { values.push(v); return `?${values.length}`; } };
 }
 
-// filters -> { countSql, countParams, listSql, params (for listSql), unknownKeys }.
+// filters -> { values, p, where, allPass, layers }: the one place filter conditions are written.
+// /search and /pins both build on it, so the same filters always select the same rows.
 // Base conditions (county, active, acres, bbox, inclusion reason) never involve an unknown layer.
 // Each layer filter has `pass` (matches) and `unknown` (layer not measured) SQL.
-export function buildSearchQuery(f, county) {
+const and = parts => (parts.length ? parts.map(s => `(${s})`).join(' AND ') : '1');
+function buildFilter(f, county) {
   const { values, p } = paramList();
   const base = ['county_key = ' + p(county), "index_status = 'active'"];
   if (f.minAcres !== null) base.push(`acres >= ${p(f.minAcres)}`);
@@ -201,10 +206,13 @@ export function buildSearchQuery(f, county) {
   }
   if (f.maxPowerLineFt !== null) add('power_line', `power_line_distance_ft <= ${p(f.maxPowerLineFt)}`, 'power_line_distance_ft IS NULL');
 
-  const and = parts => (parts.length ? parts.map(s => `(${s})`).join(' AND ') : '1');
-  const allPass = and(layers.map(l => l.pass));
+  return { values, p, where: and(base), allPass: and(layers.map(l => l.pass)), layers };
+}
+
+// filters -> { countSql, countParams, listSql, params (for listSql), unknownKeys }.
+export function buildSearchQuery(f, county) {
+  const { values, p, where, allPass, layers } = buildFilter(f, county);
   const unknownCols = layers.map((l, i) => `SUM(CASE WHEN ${and([l.unknown, ...layers.filter((_, j) => j !== i).map(o => o.pass)])} THEN 1 ELSE 0 END) AS u${i}`);
-  const where = and(base);
   const countSql = `SELECT SUM(CASE WHEN ${allPass} THEN 1 ELSE 0 END) AS total${unknownCols.map(c => `, ${c}`).join('')} FROM parcels WHERE ${where}`;
 
   const sortCol = SORTS[f.sort];
@@ -214,6 +222,17 @@ export function buildSearchQuery(f, county) {
   const listSql = `SELECT state, ${RESULT_COLUMNS.join(', ')}, ${LAND_TYPE_SQL} AS land_type FROM parcels WHERE ${where} AND ${allPass} ORDER BY ${sortCol} ${dir}${dir === 'ASC' ? ' NULLS LAST' : ''}, parcel_id ASC LIMIT ${p(f.limit)} OFFSET ${p(f.offset)}`;
   // limit and offset are the last two values and only the list query uses them.
   return { countSql, listSql, countParams: values.slice(0, -2), params: values, unknownKeys: layers.map(l => l.key) };
+}
+
+// filters -> { sql, params } for /pins: every matching row in a compact form, one statement.
+// COUNT(*) OVER () is the full match count (the window is computed before LIMIT), so the cap can
+// be reported without a second query. Highest scores first, so a capped answer keeps the best.
+// sort, dir, limit and offset are validated by parseSearchParams but do not apply to pins.
+export function buildPinsQuery(f, county, cap = MAX_PINS) {
+  const { values, p, where, allPass } = buildFilter(f, county);
+  const sql = `SELECT parcel_id, ROUND(lat, 5) AS lat, ROUND(lng, 5) AS lng, score, ${LAND_TYPE_SQL} AS land_type, COUNT(*) OVER () AS total`
+    + ` FROM parcels WHERE ${where} AND ${allPass} ORDER BY score DESC, parcel_id ASC LIMIT ${p(Math.max(1, Math.floor(cap)))}`;
+  return { sql, params: values };
 }
 
 // ---- Responses
@@ -248,16 +267,29 @@ function resultRow(r, state, countyName) {
   return row;
 }
 
+// The county a search runs on: the one asked for if the index holds it, else the default.
+// Returns { county } or { error: Response }.
+async function resolveCounty(db, f) {
+  const counties = await knownCounties(db);
+  const county = f.county || (counties.includes(DEFAULT_COUNTY) ? DEFAULT_COUNTY : counties[0]);
+  if (!county || !counties.includes(county)) return { error: apiJson({ error: 'county is not a known county', counties }, 400) };
+  return { county };
+}
+function parseOr400(url) {
+  try { return { f: parseSearchParams(url.searchParams) }; }
+  catch (error) { if (error instanceof ExploreInputError) return { error: apiJson({ error: error.message }, 400) }; throw error; }
+}
+
 export async function handleExploreSearch(url, env) {
   const db = env.INDEX_DB;
   if (!db || typeof db.prepare !== 'function') return unavailable();
-  let f;
-  try { f = parseSearchParams(url.searchParams); }
-  catch (error) { if (error instanceof ExploreInputError) return apiJson({ error: error.message }, 400); throw error; }
+  const parsed = parseOr400(url);
+  if (parsed.error) return parsed.error;
+  const { f } = parsed;
   try {
-    const counties = await knownCounties(db);
-    const county = f.county || (counties.includes(DEFAULT_COUNTY) ? DEFAULT_COUNTY : counties[0]);
-    if (!county || !counties.includes(county)) return apiJson({ error: 'county is not a known county', counties }, 400);
+    const resolved = await resolveCounty(db, f);
+    if (resolved.error) return resolved.error;
+    const { county } = resolved;
     const q = buildSearchQuery(f, county);
     const [countRows, rows] = await Promise.all([all(db, q.countSql, q.countParams), all(db, q.listSql, q.params)]);
     const c = countRows[0] || {};
@@ -274,6 +306,62 @@ export async function handleExploreSearch(url, env) {
     });
   } catch (error) {
     console.warn('Explore search failed', error?.message);
+    return unavailable();
+  }
+}
+
+// Every matching parcel for the map, compact: the same filters, validation and degraded-layer
+// rules as /search (buildFilter), one query after the county check. Coordinates are rounded to 5
+// decimals (about 1 m). capped is true when more rows matched than MAX_PINS; total is always the
+// full match count.
+export async function handleExplorePins(url, env) {
+  const db = env.INDEX_DB;
+  if (!db || typeof db.prepare !== 'function') return unavailable();
+  const parsed = parseOr400(url);
+  if (parsed.error) return parsed.error;
+  const { f } = parsed;
+  try {
+    const resolved = await resolveCounty(db, f);
+    if (resolved.error) return resolved.error;
+    const { county } = resolved;
+    const q = buildPinsQuery(f, county, MAX_PINS);
+    const rows = await all(db, q.sql, q.params);
+    const total = rows.length ? Number(rows[0].total || 0) : 0;
+    const land = v => (v === 'raw' || v === 'improved' ? v : 'unknown');
+    const num = v => (v === null || v === undefined ? null : Number(v));
+    return apiJson({
+      county, total, capped: total > rows.length, cap: MAX_PINS,
+      fields: PIN_FIELDS,
+      rows: rows.map(r => [String(r.parcel_id), num(r.lat), num(r.lng), num(r.score), land(r.land_type)])
+    });
+  } catch (error) {
+    console.warn('Explore pins failed', error?.message);
+    return unavailable();
+  }
+}
+
+// One parcel for the map's summary card, in the same row shape as /search results. Only vacant,
+// active parcels are answered (the same rule as every search), anything else is a 404.
+export async function handleExploreParcel(url, env) {
+  const db = env.INDEX_DB;
+  if (!db || typeof db.prepare !== 'function') return unavailable();
+  const params = url.searchParams;
+  if (params.getAll('county').length > 1 || params.getAll('id').length > 1) return apiJson({ error: 'county and id may be given once' }, 400);
+  const county = String(params.get('county') || DEFAULT_COUNTY).trim().toLowerCase();
+  if (!COUNTY_KEY.test(county)) return apiJson({ error: 'county is not a known county' }, 400);
+  const id = String(params.get('id') || '').trim();
+  if (!id) return apiJson({ error: 'id is required' }, 400);
+  if (!PARCEL_ID.test(id)) return apiJson({ error: 'id must be a parcel id' }, 400);
+  try {
+    // ?1 is the county key, which LAND_TYPE_SQL also reads.
+    const rows = await all(db, `SELECT state, ${RESULT_COLUMNS.join(', ')}, ${LAND_TYPE_SQL} AS land_type FROM parcels`
+      + " WHERE county_key = ?1 AND parcel_id = ?2 AND index_status = 'active' AND improved = 0 LIMIT 1", [county, id]);
+    const r = rows[0];
+    if (!r) return apiJson({ error: 'parcel not found in the vacant land index' }, 404);
+    const countyName = titleCase(county);
+    return apiJson({ county, countyName, state: r.state ?? null, result: resultRow({ ...r, lat: toNumber(r.lat), lng: toNumber(r.lng) }, r.state, countyName) });
+  } catch (error) {
+    console.warn('Explore parcel failed', error?.message);
     return unavailable();
   }
 }
@@ -361,6 +449,8 @@ export async function handleExplore(request, env, url) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return isPage ? notFound() : null;
   if (isPage) return servePage(url, env);
   if (url.pathname === '/api/explore/search') return handleExploreSearch(url, env);
+  if (url.pathname === '/api/explore/pins') return handleExplorePins(url, env);
+  if (url.pathname === '/api/explore/parcel') return handleExploreParcel(url, env);
   if (url.pathname === '/api/explore/shapes') return handleExploreShapes(url, env);
   if (url.pathname === '/api/explore/meta') return handleExploreMeta(env);
   return null;
