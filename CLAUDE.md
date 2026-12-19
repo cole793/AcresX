@@ -47,6 +47,10 @@ Work runs through a small agent team adapted from the OpenRig rig-team kit:
 - **verifier** (`.claude/agents/verifier.md`): checks each change at an exact SHA and reports
   counts.
 - **reader** (`.claude/agents/reader.md`): researches data sources, with quoted sources.
+- **data-checker** (`.claude/agents/data-checker.md`): spot-checks results against official sources.
+  Read-only.
+- **ui-reviewer** (`.claude/agents/ui-reviewer.md`): reviews pages in a real browser at desktop and
+  phone size before the owner sees them.
 - Deploys happen through GitHub Actions when the owner merges to `main`.
 
 Team state lives in `handoff/` (`README.md` = current state and open work). Read it at the start

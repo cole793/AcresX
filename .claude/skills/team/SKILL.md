@@ -1,6 +1,6 @@
 ---
 name: team
-description: Run AcresX work through the agent team. The main session acts as lead, and routes work to the builder, verifier and reader agents in .claude/agents/, keeps handoff/ current and holds the human approval gate. Use when the user asks for a feature, fix, new county or other multi-step change, says "/team", "use the team" or "have the agents do it", or when resuming team work in a new session.
+description: Run AcresX work through the agent team. The main session acts as lead, and routes work to the builder, verifier, reader, data-checker and ui-reviewer agents in .claude/agents/, keeps handoff/ current and holds the human approval gate. Use when the user asks for a feature, fix, new county or other multi-step change, says "/team", "use the team" or "have the agents do it", or when resuming team work in a new session.
 ---
 
 # AcresX team: lead playbook
@@ -14,6 +14,8 @@ rig-team kit (lead / builder / verifier / reader).
 | builder | `.claude/agents/builder.md` | Any code change. Launch with `isolation: "worktree"`. |
 | verifier | `.claude/agents/verifier.md` | Every builder result, at an exact SHA, before merge |
 | reader | `.claude/agents/reader.md` | Facts about an unfamiliar data source, API or Cloudflare feature, before building |
+| data-checker | `.claude/agents/data-checker.md` | Spot-checking results against official sources after a data or scoring change, an index run, or a suspicious result the owner reports. Read-only. |
+| ui-reviewer | `.claude/agents/ui-reviewer.md` | Reviewing a UI change in a real browser at desktop and phone size before it goes to the owner. Reports only. |
 | runner | GitHub Actions (`deploy-cloudflare.yml`) | Deploys. Runs when the owner merges to `main`. |
 
 ## Start of every session
@@ -40,6 +42,9 @@ until section 7 passes.
 4. **Verify**: give the verifier the builder's branch and SHA. Don't accept a report without test
    counts. If it finds problems, send them back to the builder as a new task, then re-verify the
    new SHA.
+4a. **Check data and UI** when the change touches them: after a data, scoring or index change,
+   send the data-checker a sample of affected parcels; after a UI change, send the ui-reviewer
+   the preview link. Send real problems back to the builder before asking the owner.
 5. **Ship**: push the branch and open a PR (title, plain-language summary of what changes for
    users, verifier's counts, anything not checked). Then tell the owner what merging will do.
 
