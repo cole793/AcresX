@@ -1,14 +1,14 @@
 # Changes since the previous run: Kootenai, ID
 
-- Run: 2026-12-18T18:11:17.198Z
+- Run: 2026-12-19T17:41:10.066Z
 
 ## Cells
 
-Parcel x layer cells: newly broken 0, still broken 0, recovered 1, newly unavailable 0.
+Parcel x layer cells: newly broken 0, still broken 0, recovered 0, newly unavailable 1.
 
-### Recovered
+### Newly unavailable
 
 | Parcel | Layer | Was | Now | Detail |
 |---|---|---|---|---|
-| 015270010070 | Wetlands | error | ok | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |
+| 015270010070 | Public water/sewer | ok | unavailable | water not\_found; sewer unavailable |
 
