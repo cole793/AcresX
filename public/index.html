@@ -142,7 +142,9 @@ async function findListingEvidence(parcel,signal){
   const address=[p.SITUS_ADDRESS,p.SITUS_CITY_NM,p.SITUS_ZIP_NR].filter(Boolean).join(', ');
   if(!(await listingSearchConfigured()))return {...LISTING_SEARCH_OFF};
   try{
-    const r=await fetch('/api/listing-evidence',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({parcelId,address,county:p._countyDisplay||p.COUNTY_NM||'',lat,lon}),signal});
+    // Street, city, ZIP, state and acreage sharpen the match (src/services/listing-evidence.js). No owner fields are sent.
+    let acres=null,mappedAcres=null;try{const a=window.AcresXAcreage?.describe(parcel);acres=a?.assessor??null;mappedAcres=a?.mapped??null}catch(_){}
+    const r=await fetch('/api/listing-evidence',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({parcelId,address,county:p._countyDisplay||p.COUNTY_NM||'',lat,lon,street:p.SITUS_ADDRESS||'',city:p.SITUS_CITY_NM||'',zip:p.SITUS_ZIP_NR||'',state:document.getElementById('state')?.value||p._stateCode||'',acres,mappedAcres}),signal});
     const j=await r.json();
     if(r.status===503&&j?.status==='unavailable'){listingSearchReady=Promise.resolve(false);return {...LISTING_SEARCH_OFF}}
     if(!r.ok) throw new Error(j.error||`Listing search returned ${r.status}`);

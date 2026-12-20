@@ -703,9 +703,22 @@
   function listingBlock(data) {
     const listing = data.resoListings || data.listingContext || {};
     const rec = listing.best || listing.match || null;
-    if (!rec) return '';
+    if (!rec) return webListingBlock(data);
     const bits = [rec.status || rec.standardStatus || rec.StandardStatus, num(rec.listPrice) != null ? `List ${usd(rec.listPrice)}` : '', num(rec.daysOnMarket) != null ? `${rec.daysOnMarket} days on market` : '', rec.listingId ? `MLS ${rec.listingId}` : ''].filter(Boolean);
     return `<section class="c-sec block"><h2>Listing</h2><p class="listing"><strong>${esc(bits.join(' · ') || 'Listing match')}</strong><span>Listing claims are unverified context and do not affect the buildability score.</span></p></section>`;
+  }
+
+  // No licensed MLS (RESO) match: the newest, most confident public web search result
+  // (/api/listing-evidence `listing`), labelled unverified. Never part of the score.
+  function webListingBlock(data) {
+    const l = data.evidence?.status === 'found' ? data.evidence.listing : null;
+    if (!l) return '';
+    const status = { active: 'Active', pending: 'Pending', sold: 'Sold', 'off-market': 'Off market' }[l.status] || '';
+    const price = num(l.price) == null ? '' : l.priceType === 'sold' ? `Sold ${usd(l.price)}` : l.priceType === 'list' ? `List ${usd(l.price)}` : `${usd(l.price)} (not labelled list or sold)`;
+    const head = [status, price].filter(Boolean).join(' · ') || 'Listing result';
+    const facts = [num(l.daysOnMarket) != null ? `${l.daysOnMarket} days on market` : '', l.listDate ? `listed ${l.listDate}` : '', l.soldDate ? `sold ${l.soldDate}` : '', num(l.acres) != null ? `${l.acres} ac` : ''].filter(Boolean);
+    const src = [l.sourceName || l.source, l.snippetDate ? `result dated ${l.snippetDate}` : ''].filter(Boolean).join(', ');
+    return `<section class="c-sec block"><h2>Listing context (unverified)</h2><p class="listing"><strong>${esc([head, ...facts].join(' · '))}</strong><span>From a public web search result${src ? ` (${esc(src)})` : ''}, not a licensed MLS feed. Unverified context; it does not affect the buildability score.</span></p></section>`;
   }
 
   function costBlock(f, S, notes) {

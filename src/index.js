@@ -29,6 +29,7 @@ import { handleCostContext } from './services/cost-context.js';
 import { handleBuildableArea } from './services/buildable-area.js';
 import { handleCountyCoverage } from './services/county-coverage.js';
 import { handleListingSearchStatus } from './services/listing-search-status.js';
+import { handleListingEvidence } from './services/listing-evidence.js';
 import { handleAddressSearch } from './services/address-search.js';
 import { handleAccounts } from './services/accounts.js';
 import { handleExplore } from './services/explore.js';
@@ -89,6 +90,7 @@ export default { async scheduled(controller,env,ctx){const req=new Request('http
   if(request.method==='POST'&&url.pathname==='/api/existing-well')return await handleExistingWell(request);
   if(request.method==='POST'&&url.pathname==='/api/well-depth-terrain')return await handleWellDepthTerrain(request);
   if(request.method==='POST'&&url.pathname==='/api/reso-listings')return await handleResoListings(request,env);
+  if(request.method==='POST'&&url.pathname==='/api/listing-evidence')return await handleListingEvidence(request,env,ctx);
   if(request.method==='POST'&&url.pathname==='/api/public-utilities')return await handlePublicUtilities(request,env,ctx);
   if(request.method==='POST'&&url.pathname==='/api/cost-context')return await handleCostContext(request);
   if(request.method==='POST'&&url.pathname==='/api/buildable-area')return await handleBuildableArea(request,env,ctx);
