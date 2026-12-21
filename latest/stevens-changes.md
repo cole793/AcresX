@@ -1,15 +1,22 @@
 # Changes since the previous run: Stevens, WA
 
-- Run: 2026-12-20T17:55:14.111Z
+- Run: 2026-12-21T21:49:34.493Z
 
 ## Cells
 
-Parcel x layer cells: newly broken 2, still broken 0, recovered 0, newly unavailable 0.
+Parcel x layer cells: newly broken 2, still broken 0, recovered 2, newly unavailable 0.
 
 ### Newly broken
 
 | Parcel | Layer | Was | Now | Detail |
 |---|---|---|---|---|
-| 8974701 | Zoning | ok | mismatch | zoning.code: expected "RA-5", got null |
-| 8974701 | Zoning rules | ok | mismatch | zoningRules.code: expected "RA-5", got null |
+| 8974701 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |
+| 2214900 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |
+
+### Recovered
+
+| Parcel | Layer | Was | Now | Detail |
+|---|---|---|---|---|
+| 8974701 | Zoning | mismatch | ok | zoning.code: expected "RA-5", got null |
+| 8974701 | Zoning rules | mismatch | ok | zoningRules.code: expected "RA-5", got null |
 
