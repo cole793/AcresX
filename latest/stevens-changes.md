@@ -1,27 +1,25 @@
 # Changes since the previous run: Stevens, WA
 
-- Run: 2026-12-27T18:35:31.504Z
+- Run: 2026-12-28T23:31:38.833Z
 
 ## Cells
 
-Parcel x layer cells: newly broken 2, still broken 0, recovered 0, newly unavailable 7.
+Parcel x layer cells: newly broken 5, still broken 0, recovered 2, newly unavailable 0.
 
 ### Newly broken
 
 | Parcel | Layer | Was | Now | Detail |
 |---|---|---|---|---|
-| 8974701 | Zoning | ok | mismatch | zoning.code: expected "RA-5", got null |
-| 8974701 | Zoning rules | ok | mismatch | zoningRules.code: expected "RA-5", got null |
+| 0763202 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |
+| 0231200 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |
+| 0000500 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |
+| 2214900 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |
+| 5320900 | Wetlands | ok | error | HTTP 502: Wetland data unavailable: USFWS NWI returned 503; retry returned 503 |
 
-### Newly unavailable
+### Recovered
 
 | Parcel | Layer | Was | Now | Detail |
 |---|---|---|---|---|
-| 0231200 | Property tax | ok | unavailable | unavailable: property tax not available |
-| 0000500 | Property tax | ok | unavailable | unavailable: property tax not available |
-| 2371220 | Property tax | ok | unavailable | unavailable: property tax not available |
-| 2378200 | Property tax | ok | unavailable | unavailable: property tax not available |
-| 2611300 | Property tax | ok | unavailable | unavailable: property tax not available |
-| 2342700 | Property tax | ok | unavailable | unavailable: property tax not available |
-| 5320900 | Property tax | ok | unavailable | unavailable: property tax not available |
+| 8974701 | Zoning | mismatch | ok | zoning.code: expected "RA-5", got null |
+| 8974701 | Zoning rules | mismatch | ok | zoningRules.code: expected "RA-5", got null |
 
