@@ -1,7 +1,7 @@
 # County validation: Kootenai, ID
 
 - Base URL: https://acresx.cole-groshens.workers.dev
-- Run: 2026-12-28T23:25:07.053Z
+- Run: 2026-12-29T20:49:56.229Z
 - Parcels: 12, with an error or mismatch: 0
 - Layer results: ok 177, unavailable 15, error 0, mismatch 0, skipped 0
 
