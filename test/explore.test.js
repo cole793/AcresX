@@ -342,6 +342,9 @@ test('power line: only a usable distribution distance counts; old transmission r
   addParcel(inner, { parcel_id: 'OLD-TX', power_line_distance_ft: 120, power_line_source: 'transmission · HIFLD', road_distance_ft: 0, road_public: 1 });
   addParcel(inner, { parcel_id: 'OLD-UNK', power_line_distance_ft: 80, power_line_source: 'unknown · OSM', road_distance_ft: 0, road_public: 1 });
   addParcel(inner, { parcel_id: 'OLD-AVISTA', power_line_distance_ft: 40, power_line_source: 'distribution · Avista map', road_distance_ft: 0, road_public: 1 });
+  // Old OSM distribution rows: within OSM_COST_MAX_FT (1,000 ft) the report used the distance; farther it was "not confirmed".
+  addParcel(inner, { parcel_id: 'OLD-OSM-NEAR', power_line_distance_ft: 240, power_line_source: 'distribution · OSM', road_distance_ft: 0, road_public: 1 });
+  addParcel(inner, { parcel_id: 'OLD-OSM-FAR', power_line_distance_ft: 4000, power_line_source: 'distribution · OSM', road_distance_ft: 0, road_public: 1 });
   const body = await (await get('/api/explore/search?limit=500', envWith(recordingDb(inner)))).json();
   const by = Object.fromEntries(body.results.map(r => [r.parcel_id, r]));
   assert.deepEqual(Object.fromEntries(Object.entries(by).map(([id, r]) => [id, [r.power_line_distance_ft, r.power_line_source, r.land_type]])), {
@@ -350,12 +353,16 @@ test('power line: only a usable distribution distance counts; old transmission r
     'NEW-NONE': [null, 'no_line_data', 'unknown'],
     'OLD-TX': [null, 'transmission_only', 'unknown'],
     'OLD-UNK': [null, 'unconfirmed_osm', 'unknown'],
-    'OLD-AVISTA': [40, 'utility_map', 'improved']
+    'OLD-AVISTA': [40, 'utility_map', 'improved'],
+    'OLD-OSM-NEAR': [240, 'osm_mapped', 'improved'],
+    'OLD-OSM-FAR': [null, 'unconfirmed_osm', 'unknown']
   });
   // The power-line filter never matches a transmission distance either; those count as unknown.
   const near = await (await get('/api/explore/search?max_power_line_ft=500', envWith(recordingDb(inner)))).json();
-  assert.deepEqual(near.results.map(r => r.parcel_id).sort(), ['NEW-UTIL', 'OLD-AVISTA']);
-  assert.equal(near.unknownCounts.power_line, 4);
+  assert.deepEqual(near.results.map(r => r.parcel_id).sort(), ['NEW-UTIL', 'OLD-AVISTA', 'OLD-OSM-NEAR']);
+  assert.equal(near.unknownCounts.power_line, 5);
+  const osmFar = await (await get('/api/explore/parcel?id=OLD-OSM-FAR', envWith(recordingDb(inner)))).json();
+  assert.deepEqual([osmFar.result.power_line_distance_ft, osmFar.result.power_line_source, osmFar.result.land_type], [null, 'unconfirmed_osm', 'unknown']);
   // The single-parcel card answers the same field.
   const one = await (await get('/api/explore/parcel?id=OLD-TX', envWith(recordingDb(inner)))).json();
   assert.deepEqual([one.result.power_line_distance_ft, one.result.power_line_source, one.result.land_type], [null, 'transmission_only', 'unknown']);

@@ -9,15 +9,16 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../src/index.js';
 import { chooseNearestLine } from '../src/services/power-intelligence.js';
-import { lookupRoadAccess, lookupRoadFrontage, boundaryDistanceFt, outlineRings, ROAD_FRONTAGE_FT } from '../src/services/road-access.js';
+import { lookupRoadAccess, lookupRoadFrontage, boundaryDistanceFt, outlineRings, ROAD_FRONTAGE_FT, ROAD_FRONTAGE_MAX_VERTICES } from '../src/services/road-access.js';
 import { nearestDistanceFt } from '../src/utilities/avista-distribution.js';
 import { KOOTENAI_ROADS_LAYER } from '../src/counties/kootenai-roads.js';
 import { indexPowerLine, indexRoad, layerColumns, layerStatuses } from '../pipeline/columns.mjs';
 import { costContextBody } from '../pipeline/report-inputs.mjs';
-import { followupFailed } from '../pipeline/assemble.mjs';
+import { followupFailed, makeApi } from '../pipeline/assemble.mjs';
 import { rulesFor, inputsKey, PIPELINE_INPUTS_VERSION } from '../pipeline/rules.mjs';
 import { plan } from '../pipeline/build-index.mjs';
 import { fakeD1 } from './fake-d1.js';
+import { INDEX_JOB } from '../src/services/cost-context.js';
 
 const realFetch = globalThis.fetch;
 beforeEach(() => { globalThis.fetch = async () => { throw new Error('network disabled in tests'); }; });
@@ -136,18 +137,55 @@ test('road frontage: measured from the parcel boundary, not the interior point',
   assert.equal((await lookupRoadFrontage({ state: 'MT', county: 'Stevens', geometry: PARCEL })).status, 'not_configured');
 });
 
-test('POST /api/cost-context: frontage only when the outline is sent; the report body answers as before', async () => {
-  stubRoads([LANCASTER]);
-  const post = body => worker.fetch(new Request('https://acresx.test/api/cost-context', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), {}, { waitUntil() {} });
-  const report = await (await post({ state: 'ID', county: 'Kootenai', lat: LAT, lon: LON })).json();
+const postCost = (body, env = {}) => worker.fetch(new Request('https://acresx.test/api/cost-context', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), env, { waitUntil() {} });
+const JOB_ENV = { [INDEX_JOB]: true };
+
+test('POST /api/cost-context: frontage only for the index job with an outline; the report body answers as before', async () => {
+  const calls = stubRoads([LANCASTER]);
+  const report = await (await postCost({ state: 'ID', county: 'Kootenai', lat: LAT, lon: LON })).json();
   assert.equal('frontage' in report.roadAccess, false, 'the browser body gets the same answer as before');
-  const index = await (await post({ state: 'ID', county: 'Kootenai', lat: LAT, lon: LON, geometry: PARCEL })).json();
+  const index = await (await postCost({ state: 'ID', county: 'Kootenai', lat: LAT, lon: LON, geometry: PARCEL }, JOB_ENV)).json();
   assert.equal(index.roadAccess.distanceFt, report.roadAccess.distanceFt, 'the driveway distance is unchanged');
   assert.equal(index.roadAccess.frontage.publicFrontage, true);
 
-  // The pipeline's body carries the outline.
+  // An HTTP caller sending an outline: ignored, no extra county queries, the point answer.
+  calls.length = 0;
+  const http = await postCost({ state: 'ID', county: 'Kootenai', lat: LAT, lon: LON, geometry: PARCEL }, { EXPLORE_ENABLED: 'true', INDEX_JOB: 'true' });
+  assert.equal(http.status, 200);
+  assert.deepEqual(await http.json(), report);
+  assert.ok(calls.length > 0 && calls.every(c => c.type === 'esriGeometryPoint'), 'only the point search was asked');
+
+  // The pipeline's body carries the outline, and its in-process env is the job's.
   const body = costContextBody({ parcel: { type: 'Feature', properties: { _stateCode: 'ID', _countyDisplay: 'Kootenai' }, geometry: PARCEL } }, { state: 'ID', county: 'Kootenai' });
   assert.deepEqual(body.geometry, PARCEL);
+  const seen = [];
+  await makeApi({ handler: { fetch: async (request, env) => { seen.push(env?.[INDEX_JOB]); return new Response('{}'); } } })('/api/cost-context', body);
+  assert.deepEqual(seen, [true]);
+});
+
+test('POST /api/cost-context: a malformed or huge outline degrades to the point answer (200), never throws', async () => {
+  const calls = stubRoads([LANCASTER]);
+  const report = await (await postCost({ state: 'ID', county: 'Kootenai', lat: LAT, lon: LON })).json();
+  const ring = n => Array.from({ length: n }, (_, i) => [LON + 0.001 * Math.cos(i), LAT + 0.001 * Math.sin(i)]);
+  const bad = [
+    { type: 'MultiPolygon', coordinates: {} },
+    { type: 'Polygon', coordinates: 'x' },
+    { type: 'Polygon', coordinates: [[['a', 'b'], [1, 2], [3, 4]]] },
+    { type: 'Polygon', coordinates: [[[LON, LAT], [LON, 400], [LON + 1, LAT]]] },
+    { type: 'MultiPolygon', coordinates: [[null]] },
+    { type: 'Point', coordinates: [LON, LAT] },
+    { type: 'Polygon', coordinates: [ring(200000)] }
+  ];
+  for (const geometry of bad) {
+    calls.length = 0;
+    const r = await postCost({ state: 'ID', county: 'Kootenai', lat: LAT, lon: LON, geometry }, JOB_ENV);
+    assert.equal(r.status, 200, JSON.stringify(geometry).slice(0, 60));
+    assert.deepEqual(await r.json(), report, 'the old-shape body');
+    assert.ok(calls.every(c => c.type === 'esriGeometryPoint'), 'no frontage queries');
+  }
+  assert.equal((await lookupRoadFrontage({ state: 'ID', county: 'Kootenai', geometry: { type: 'Polygon', coordinates: [ring(200000)] } })).status, 'invalid_geometry');
+  // Just under the cap is measured.
+  assert.equal((await lookupRoadFrontage({ state: 'ID', county: 'Kootenai', geometry: { type: 'Polygon', coordinates: [ring(ROAD_FRONTAGE_MAX_VERTICES)] } })).available, true);
 });
 
 test('road columns: from the frontage answer; a failed frontage lookup is a missing road layer', () => {

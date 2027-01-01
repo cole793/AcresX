@@ -90,7 +90,7 @@ export default { async scheduled(controller,env,ctx){const req=new Request('http
   if(request.method==='POST'&&url.pathname==='/api/well-depth-terrain')return await handleWellDepthTerrain(request);
   if(request.method==='POST'&&url.pathname==='/api/reso-listings')return await handleResoListings(request,env);
   if(request.method==='POST'&&url.pathname==='/api/public-utilities')return await handlePublicUtilities(request,env,ctx);
-  if(request.method==='POST'&&url.pathname==='/api/cost-context')return await handleCostContext(request);
+  if(request.method==='POST'&&url.pathname==='/api/cost-context')return await handleCostContext(request, env);
   if(request.method==='POST'&&url.pathname==='/api/buildable-area')return await handleBuildableArea(request,env,ctx);
   if(request.method==='POST'&&url.pathname==='/api/utility-territory')return await handleUtilityTerritory(request);
   if(request.method==='POST'&&url.pathname==='/api/land-analysis')return await handleLandAnalysis(request,env,ctx);

@@ -46,6 +46,10 @@ export async function lookupRoadAccess({ state, county, lat, lon, geometry = nul
   const cfg = roadConfig(state, county);
   if (!cfg) return { available: false, status: 'not_configured', note: 'No official road centerline layer is configured for this county.' };
   if (geometry) {
+    // An outline that is not a usable Polygon / MultiPolygon is ignored: the point answer alone,
+    // exactly as without one.
+    const outline = outlineRings(geometry);
+    if (!outline) return lookupRoadAccess({ state, county, lat, lon }, { rings, timeoutMs });
     const [answer, frontage] = await Promise.all([
       lookupRoadAccess({ state, county, lat, lon }, { rings, timeoutMs }),
       lookupRoadFrontage({ state, county, geometry }, { timeoutMs })
@@ -103,14 +107,35 @@ export const ROAD_FRONTAGE_METHOD = 'Straight line from the parcel boundary to t
 
 const FT_PER_DEG_LAT = 364000;
 
-// Polygon rings ([[lon, lat], ...]) of a GeoJSON Polygon / MultiPolygon (or a Feature of one).
+// Polygon rings ([[lon, lat], ...]) of a GeoJSON Polygon / MultiPolygon (or a Feature of one), or
+// null when the outline is not one: wrong type or nesting, a coordinate that is not a WGS84
+// longitude/latitude pair, no ring of 3+ points, or more than ROAD_FRONTAGE_MAX_VERTICES
+// vertices (the measure is O(vertices x road vertices); parcel outlines are far smaller).
+export const ROAD_FRONTAGE_MAX_VERTICES = 5000;
 export function outlineRings(geometry) {
   const g = geometry?.type === 'Feature' ? geometry.geometry : geometry;
-  const polys = g?.type === 'Polygon' ? [g.coordinates] : g?.type === 'MultiPolygon' ? g.coordinates : [];
-  const ok = p => Array.isArray(p) && Number.isFinite(Number(p[0])) && Number.isFinite(Number(p[1]));
-  return (polys || []).flatMap(poly => (Array.isArray(poly) ? poly : []))
-    .map(ring => (Array.isArray(ring) ? ring.filter(ok).map(p => [Number(p[0]), Number(p[1])]) : []))
-    .filter(ring => ring.length >= 3);
+  if (!g || typeof g !== 'object' || !Array.isArray(g.coordinates)) return null;
+  const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : null;
+  if (!polys) return null;
+  const rings = [];
+  let vertices = 0;
+  for (const poly of polys) {
+    if (!Array.isArray(poly)) return null;
+    for (const ring of poly) {
+      if (!Array.isArray(ring)) return null;
+      vertices += ring.length;
+      if (vertices > ROAD_FRONTAGE_MAX_VERTICES) return null;
+      const pts = [];
+      for (const p of ring) {
+        if (!Array.isArray(p) || typeof p[0] !== 'number' || typeof p[1] !== 'number') return null;
+        const [x, y] = p;
+        if (!Number.isFinite(x) || !Number.isFinite(y) || Math.abs(x) > 180 || Math.abs(y) > 90) return null;
+        pts.push([x, y]);
+      }
+      if (pts.length >= 3) rings.push(pts);
+    }
+  }
+  return rings.length ? rings : null;
 }
 
 function pointSegmentFt(p, a, b) {
@@ -139,7 +164,7 @@ function insideRings(p, rings) {
 // Distance in feet from the outline to one road feature (Esri paths), 0 when they touch or cross.
 // Local flat projection around the outline (well under 1% error over a mile).
 export function boundaryDistanceFt(rings, feature) {
-  if (!rings.length) return Infinity;
+  if (!rings?.length) return Infinity;
   const lat0 = rings[0][0][1];
   const kx = FT_PER_DEG_LAT * Math.cos(lat0 * Math.PI / 180);
   const project = ([x, y]) => [x * kx, y * FT_PER_DEG_LAT];
@@ -165,12 +190,13 @@ export function boundaryDistanceFt(rings, feature) {
 export async function lookupRoadFrontage({ state, county, geometry } = {}, { rings = ROAD_FRONTAGE_RINGS_FT, timeoutMs = 6000 } = {}) {
   const cfg = roadConfig(state, county);
   if (!cfg) return { available: false, status: 'not_configured' };
-  const outline = outlineRings(geometry);
-  if (!outline.length) return { available: false, status: 'invalid_geometry' };
-  const xs = outline.flatMap(r => r.map(p => p[0])), ys = outline.flatMap(r => r.map(p => p[1]));
-  const envelope = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map(v => Number(v.toFixed(6))).join(',');
   const base = { method: ROAD_FRONTAGE_METHOD, source: cfg.source };
   try {
+    const outline = outlineRings(geometry);
+    if (!outline) return { available: false, status: 'invalid_geometry' };
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const ring of outline) for (const [x, y] of ring) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const envelope = [x0, y0, x1, y1].map(v => Number(v.toFixed(6))).join(',');
     let any = null, pub = null, searchedFt = 0;
     for (const ringFt of rings) {
       searchedFt = ringFt;

@@ -17,6 +17,7 @@
 //   (improved = 1). Rows whose building status is NULL are left out too and counted in
 //   unknownCounts.improved. Each result carries land_type (see LAND_TYPE_SQL).
 import { json } from '../shared/http.js';
+import { OSM_COST_MAX_FT } from './power-intelligence.js';
 
 export const DEFAULT_COUNTY = 'kootenai';
 export const MAX_LIMIT = 500;
@@ -54,20 +55,30 @@ const RESULT_COLUMNS = [
 export const POWER_LINE_SOURCES = Object.freeze(['utility_map', 'osm_mapped', 'utility_map_none_within', 'transmission_only', 'unconfirmed_osm', 'no_line_data']);
 export const POWER_LINE_MEASURED = Object.freeze(['utility_map', 'osm_mapped']);
 // Rows written before the stricter rule stored "<lineType> · <source label>" and a distance for any
-// line (a HIFLD transmission line, an OSM line of unknown voltage). Read as the codes above until
-// the next index run rewrites them.
-export function powerLineSourceCode(value) {
+// line (a HIFLD transmission line, an OSM line of unknown voltage, an OSM distribution line too far
+// to trust). Read as the codes above until the next index run rewrites them. An old OSM
+// distribution distance counts only within OSM_COST_MAX_FT (power-intelligence.js), as the report's
+// cost model uses it; a farther one was the report's "distance not confirmed" line.
+const LEGACY_OSM = /\bOSM\b|OpenStreetMap/i;
+export function powerLineSourceCode(value, distanceFt = null) {
   const v = String(value ?? '').trim();
   if (!v) return null;
   if (POWER_LINE_SOURCES.includes(v)) return v;
   if (/^transmission\b/i.test(v)) return 'transmission_only';
   if (/^unknown\b/i.test(v)) return 'unconfirmed_osm';
-  if (/^distribution\b/i.test(v)) return /\bOSM\b|OpenStreetMap/i.test(v) ? 'osm_mapped' : 'utility_map';
+  if (/^distribution\b/i.test(v)) {
+    if (!LEGACY_OSM.test(v)) return 'utility_map';
+    const ft = distanceFt === null || distanceFt === undefined ? NaN : Number(distanceFt);
+    return Number.isFinite(ft) && ft <= OSM_COST_MAX_FT ? 'osm_mapped' : 'unconfirmed_osm';
+  }
   return null;
 }
-// The power line distance a search may use: NULL for an old row whose line was a transmission line
-// or of unknown voltage (new rows already store NULL for those).
-export const POWER_FT_SQL = "(CASE WHEN power_line_source LIKE 'transmission%' OR power_line_source LIKE 'unknown%' THEN NULL ELSE power_line_distance_ft END)";
+// The power line distance a search may use: NULL for an old row whose line was a transmission line,
+// of unknown voltage, or an OSM line farther than OSM_COST_MAX_FT (new rows already store NULL).
+export const POWER_FT_SQL = "(CASE WHEN power_line_source LIKE 'transmission%' OR power_line_source LIKE 'unknown%'"
+  + " OR (power_line_source LIKE 'distribution%' AND (power_line_source LIKE '%OSM%' OR power_line_source LIKE '%OpenStreetMap%')"
+  + ` AND (power_line_distance_ft IS NULL OR power_line_distance_ft > ${Number(OSM_COST_MAX_FT)}))`
+  + ' THEN NULL ELSE power_line_distance_ft END)';
 const SELECT_COLUMNS = RESULT_COLUMNS.map(c => (c === 'power_line_distance_ft' ? `${POWER_FT_SQL} AS power_line_distance_ft` : c)).join(', ');
 
 // Land type of a vacant parcel (no building), from columns the pipeline fills
@@ -286,7 +297,7 @@ function resultRow(r, state, countyName) {
   row.score_provisional = row.score_provisional === null ? null : Boolean(Number(row.score_provisional));
   row.improved = row.improved === null ? null : Boolean(Number(row.improved));
   row.land_type = ['raw', 'improved'].includes(r.land_type) ? r.land_type : 'unknown';
-  row.power_line_source = powerLineSourceCode(r.power_line_source);
+  row.power_line_source = powerLineSourceCode(r.power_line_source, r.power_line_distance_ft);
   if (row.power_line_distance_ft !== null && !POWER_LINE_MEASURED.includes(row.power_line_source) && row.power_line_source !== null) row.power_line_distance_ft = null;
   row.state = state ?? null;
   row.county = countyName;
