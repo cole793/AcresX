@@ -23,6 +23,7 @@ import { rehydrateInputs, scoreOf, useFlag, SINGLE_FAMILY_USE, MANUFACTURED_HOME
 import { politeFetch, requestScope, newCounter, MemoryCache } from '../pipeline/runtime.mjs';
 import { setPageRetry } from '../pipeline/arcgis.mjs';
 import { INCLUDE_MIN_ACRES, USER_AGENT } from '../pipeline/config.mjs';
+import worker from '../src/index.js';
 
 const FIXTURE = JSON.parse(readFileSync(new URL('./fixtures/index-spokane-23123.9051.json', import.meta.url), 'utf8'));
 
@@ -83,7 +84,9 @@ test('Spokane exclusion codes follow docs/explore-index.md section 1', () => {
   for (const c of ['41', '42', '45', '47', '48', '49']) assert.equal(reason(c), 'right_of_way', c);
   assert.equal(reason('67'), 'public_land');
   // Kept: residential, resource and undeveloped land (decided by the acreage and city rules).
-  for (const c of ['11', '12', '13', '15', '17', '18', '19', '68', '72', '81', '83', '88', '91', '94', null]) assert.equal(reason(c), null, String(c));
+  // 68-77 institutional (2027-01-01): see 'Spokane non-buildable land' below.
+  for (const c of ['68', '69', '71', '72', '76', '77']) assert.equal(reason(c), 'institutional', c);
+  for (const c of ['11', '12', '13', '15', '17', '18', '19', '73', '74', '81', '83', '88', '91', '94', null]) assert.equal(reason(c), null, String(c));
   assert.equal(reason('9'), null, 'a one-digit code is read as 09');
 });
 
@@ -849,4 +852,143 @@ test('backup retry: a newer score version still rescores a parcel left on backup
     const pull = await run(db, { mode: 'pull_only' });
     assert.deepEqual(pull.stats.plans, { 'skip:current': N_INCLUDED });
   } finally { db.close(); }
+});
+
+// ---- Spokane non-buildable land (2027-01-01 data-checker spot check of Explore: 7 of the top 10
+// Spokane parcels were a subdivision street, Cheney school fields, buildings and parking, and EWU
+// campus lawn; a random sample held a stormwater pond, an equipment storage yard and a material
+// yard). The rows below are modelled on those parcels: their ids and the land values the
+// spot check read, with use codes and words as the assessor layer writes them (the codes of the
+// sampled parcels themselves were not read offline). The church is the recorded live row.
+
+const ASSESSOR_FIXTURE = JSON.parse(readFileSync(new URL('./fixtures/spokane-assessor.json', import.meta.url), 'utf8'));
+const NON_BUILDABLE = {
+  // Cheney school athletic fields: educational services.
+  school: { PID_NUM: '13123.0040', prop_use_code: '68', prop_use_desc: 'Educational Services', land_value: 1520000, assessed_amt: 1520000, taxable_amt: 0, exmp_code: 'GOVT', acreage: 18.4, vacant_land_flag: 'Y' },
+  // A subdivision street tract: land value $100, no building.
+  road: { PID_NUM: '13014.0418', prop_use_code: '91', prop_use_desc: 'Vacant Land', land_value: 100, assessed_amt: 100, taxable_amt: 100, exmp_code: null, acreage: 2.1, vacant_land_flag: 'Y' },
+  // A stormwater pond tract: land value $100.
+  pond: { PID_NUM: '24134.0417', prop_use_code: '91', prop_use_desc: 'Vacant Land', land_value: 100, assessed_amt: 100, taxable_amt: 100, exmp_code: null, acreage: 1.3, vacant_land_flag: 'Y' },
+  // An equipment storage yard filed under a code the lists do not name: the county's words decide.
+  storageYard: { PID_NUM: '24072.9044', prop_use_code: '18', prop_use_desc: 'Storage Yard', land_value: 64000, assessed_amt: 64000, taxable_amt: 64000, exmp_code: null, acreage: 4.8, vacant_land_flag: 'Y' },
+  // A normal vacant rural lot: stays.
+  lot: { PID_NUM: '20002.0001', prop_use_code: '91', prop_use_desc: 'Vacant Land', land_value: 85000, assessed_amt: 85000, taxable_amt: 85000, exmp_code: null, acreage: 10, vacant_land_flag: 'Y' }
+};
+const spkRow = attrs => spokane.attributeRow({ asmt_year: 2027, tax_year: 2026, ...attrs });
+
+test('Spokane non-buildable land: schools, churches and public-use codes are institutional', () => {
+  assert.equal(spokane.codeExclusion(spkRow(NON_BUILDABLE.school)), 'institutional');
+  // The recorded live church row (77 "Churches", a Spokane code outside the WAC table).
+  const church = ASSESSOR_FIXTURE.answers['35204.2729'].features[0].attributes;
+  assert.equal(church.prop_use_code, '77'); assert.equal(church.prop_use_desc, 'Churches');
+  assert.equal(spokane.codeExclusion(spokane.attributeRow(church)), 'institutional');
+  // The county's words catch a school, church or cemetery under any other code.
+  for (const desc of ['Schools', 'College', 'University', 'Church', 'Religious Activities', 'Cemetery', 'Educational Services']) {
+    assert.equal(spokane.codeExclusion(spkRow({ ...NON_BUILDABLE.lot, prop_use_code: '18', prop_use_desc: desc })), 'institutional', desc);
+  }
+  // Words of the home-site classes never match.
+  for (const desc of ['Single Unit', 'Other Residential', 'Vacant Land', '91 Undeveloped Land', 'Cur - Use - Ag', 'Designated Forest Lnd', 'Mining', null]) {
+    assert.equal(spokane.codeExclusion(spkRow({ ...NON_BUILDABLE.lot, prop_use_desc: desc })), null, String(desc));
+  }
+});
+
+test('Spokane non-buildable land: storage, parking and material yards are commercial', () => {
+  assert.equal(spokane.codeExclusion(spkRow(NON_BUILDABLE.storageYard)), 'commercial_industrial');
+  for (const desc of ['Material Yard', 'Equipment Yard', 'Parking', 'Warehousing']) {
+    assert.equal(spokane.codeExclusion(spkRow({ ...NON_BUILDABLE.lot, prop_use_code: '91', prop_use_desc: desc })), 'commercial_industrial', desc);
+  }
+});
+
+test('Spokane non-buildable land: land value <= $100 with no building is a nominal tract', () => {
+  assert.equal(spokane.NOMINAL_LAND_VALUE_MAX, 100);
+  assert.equal(spokane.codeExclusion(spkRow(NON_BUILDABLE.road)), 'nominal_land_value');
+  assert.equal(spokane.codeExclusion(spkRow(NON_BUILDABLE.pond)), 'nominal_land_value');
+  assert.equal(spokane.codeExclusion(spkRow({ ...NON_BUILDABLE.road, land_value: 0, assessed_amt: 0, taxable_amt: 1 })), 'nominal_land_value', '$0 land counts');
+  assert.equal(spokane.codeExclusion(spkRow({ ...NON_BUILDABLE.road, land_value: 101, assessed_amt: 101, taxable_amt: 101 })), null, 'just over the threshold stays');
+  // A building on it: not a tract (the rule needs improved 0).
+  assert.equal(spokane.codeExclusion(spkRow({ ...NON_BUILDABLE.road, prop_use_code: '11', assessed_amt: 180100, taxable_amt: 180100 })), null);
+  // Current-use land without a vacant flag: improvement unknown, never read as a bare tract.
+  assert.equal(spokane.codeExclusion(spkRow({ ...NON_BUILDABLE.road, prop_use_code: '83', vacant_land_flag: null })), null);
+  // No values at all: left to the other rules.
+  assert.equal(spokane.codeExclusion(spkRow({ PID_NUM: '20002.0009', prop_use_code: '91', acreage: 5 })), null);
+  assert.equal(spokane.codeExclusion(spkRow(NON_BUILDABLE.lot)), null, 'a normal vacant rural lot stays');
+});
+
+test('Spokane non-buildable land: fully tax-exempt land is out; a personal exemption never decides', () => {
+  const exempt = code => spokane.codeExclusion(spkRow({ ...NON_BUILDABLE.lot, taxable_amt: 0, exmp_code: code }));
+  for (const code of ['DOR', 'GOVT', 'CEM', 'WATD']) assert.equal(exempt(code), 'tax_exempt', code);
+  for (const code of ['SA', 'SB', 'SC', null, '']) assert.equal(exempt(code), null, String(code));
+  assert.equal(spokane.codeExclusion(spkRow({ ...NON_BUILDABLE.lot, taxable_amt: 40000, exmp_code: 'DOR' })), null, 'a partial exemption stays');
+});
+
+test('Spokane inclusion rules are recorded per run but leave the stored inputs current', async () => {
+  const { rulesFor, inputsKey } = await import('../pipeline/rules.mjs');
+  const rules = rulesFor('spokane');
+  assert.equal(rules.inclusion_rules.version, 2);
+  assert.equal(rules.inclusion_rules.nominal_land_value_max, 100);
+  const { inclusion_rules, ...before } = rules;
+  assert.equal(inputsKey(rules), inputsKey(before), 'kept parcels are not fetched again for an inclusion change');
+  assert.equal(rulesFor('kootenai').inclusion_rules, undefined, 'Kootenai unchanged');
+});
+
+// A read-only D1 stand-in over the pipeline's local SQLite (same schema as acresx-index).
+function d1Over(sqlite) {
+  const statement = (sql, params = []) => ({
+    bind: (...values) => statement(sql, values),
+    async first() { assert.match(sql, /^\s*SELECT\b/i); const r = sqlite.prepare(sql).get(...params); return r ? { ...r } : null; },
+    async all() { assert.match(sql, /^\s*SELECT\b/i); return { results: sqlite.prepare(sql).all(...params).map(r => ({ ...r })), success: true, meta: {} }; }
+  });
+  return { prepare: sql => statement(sql) };
+}
+
+test('the next full run removes non-buildable parcels the index already holds, rescores nothing, and Explore stops listing them', async () => {
+  const added = Object.entries(NON_BUILDABLE).map(([, a], i) => [a.PID_NUM, a.acreage, a.prop_use_code, a.exmp_code, 0, [-117.08 + i * 0.02, LAT + 0.05]]);
+  const church = ASSESSOR_FIXTURE.answers['35204.2729'].features[0].attributes;
+  added.push([church.PID_NUM, 3, '77', 'DOR', 0, [-117.08, LAT + 0.08]]);
+  for (const [pid, acres, , , , [lon, lat]] of added) box[pid] = square(lon, lat, acres);
+  PARCELS.push(...added);
+  attrOverride = Object.fromEntries([...Object.values(NON_BUILDABLE).map(a => [a.PID_NUM, a]), [church.PID_NUM, { ...church, acreage: 3 }]]);
+  const gone = ['13123.0040', '13014.0418', '24134.0417', '24072.9044', '35204.2729'];
+  const db = openIndexDb(':memory:');
+  try {
+    await loadParcelFeatures();
+    const first = await run(db);
+    assert.equal(first.status, 'succeeded', first.notes.join('; '));
+    assert.equal(first.stats.excluded.institutional, 2);
+    assert.equal(first.stats.excluded.nominal_land_value, 2);
+    assert.equal(first.stats.excluded.commercial_industrial, 2, 'the storage yard and the synthetic 53');
+    assert.equal(db.getParcel('spokane', '20002.0001').inclusion_reason, 'rural_acreage', 'the normal lot is in');
+    assert.equal(JSON.parse(db.raw.prepare('SELECT rules_json FROM index_runs').get().rules_json).inclusion_rules.version, 2);
+
+    // The index as the rules before this change left it: these parcels stored and active (a copy
+    // of the normal lot's row under each id, as the D1 index holds them today).
+    const cols = db.raw.prepare('PRAGMA table_info(parcels)').all().map(c => c.name);
+    for (const pid of gone) {
+      db.raw.prepare(`INSERT INTO parcels (${cols.join(', ')}) SELECT ${cols.map(c => (c === 'parcel_id' ? '?' : c === 'parcel_id_norm' ? '?' : c)).join(', ')} FROM parcels WHERE county_key = 'spokane' AND parcel_id = '20002.0001'`).run(pid, pid.replace('.', ''));
+    }
+    const explore = async () => {
+      const env = { EXPLORE_ENABLED: 'true', INDEX_DB: d1Over(db.raw) };
+      const res = await worker.fetch(new Request('https://acresx.test/api/explore/search?county=spokane&limit=100'), env, { waitUntil() {} });
+      assert.equal(res.status, 200);
+      return (await res.json()).results.map(r => r.parcel_id ?? r.id);
+    };
+    const listedBefore = await explore();
+    for (const pid of gone) assert.ok(listedBefore.includes(pid), `${pid} listed before the run`);
+
+    const second = await run(db);
+    assert.equal(second.status, 'succeeded', second.notes.join('; '));
+    assert.equal(second.stats.removed, gone.length);
+    for (const pid of gone) assert.equal(db.getParcel('spokane', pid).index_status, 'removed', pid);
+    assert.equal(second.stats.scored + second.stats.rescored, 0, 'no kept parcel is scored again');
+    assert.deepEqual(second.stats.plans, { 'skip:current': Object.keys(EXPECTED).length + 1 });
+    assert.equal(db.getParcel('spokane', '20002.0001').index_status, 'active');
+
+    const listedAfter = await explore();
+    for (const pid of gone) assert.ok(!listedAfter.includes(pid), `${pid} not listed after the run`);
+    assert.ok(listedAfter.includes('20002.0001'), 'the normal lot is still listed');
+  } finally {
+    for (const [pid] of added) { PARCELS.splice(PARCELS.findIndex(p => p[0] === pid), 1); delete box[pid]; PARCEL_FEATURES.delete(pid); }
+    attrOverride = {};
+    db.close();
+  }
 });

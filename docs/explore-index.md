@@ -71,7 +71,25 @@ land use codes are from WAC 458-53-030(5) (WSR 23-01-006), checked 2026-11-23; t
 | `commercial_industrial` | 16, 21-39, 51-59, 61-66 (list to finish against the WAC), plus 43 aircraft, 44 marine, 46 parking | 4xx (413, 416, 421, 435, 438, 442, 451), 3xx industrial (314, 317, 322, 336, 339, 343), 441 mixed | Industrial Property, Apartment, Mobile/RV Parks, Golf Course, Gravel Pit | MT has **no Commercial type**: commercial land is inside "Improved Property". Known gap until another signal is found (Q4) |
 | `right_of_way` | 41 rail/transit, 42 motor vehicle, 45 highway/street ROW, 47 communication, 48 utilities, 49 other TCU | 667 operating property (likely utility/rail; unconfirmed, Q1) | "CA - Centrally Assessed", "CN - Centrally Assessed Non-Valued Property" | MT has no road ROW type; a shape test (long, thin: area / perimeter^2 below a cutoff, tuned on samples) catches strips with no code |
 | `public_land` | PAD-US Fee overlay (below); 67 governmental services; Spokane `exmp_code` GOVT / WATD / CEM (meanings unconfirmed, Q2) | PAD-US Fee overlay; 681, 548 "NREV" (meanings unconfirmed, Q1) | PAD-US Fee overlay; Exempt Property, Tribal Property | ready, with unconfirmed codes used only together with PAD-US or exempt status |
+| `institutional` (Spokane, 2027-01-01) | 68 educational, 69 miscellaneous services, 71 cultural, 72 public assembly, 76 parks, and Spokane's own 77 "Churches"; or `prop_use_desc` words school, college, university, educational, church, religious, cemetery | not changed | not changed | Spokane only (`pipeline/counties/spokane.mjs` `EXCLUDED_USE_CODES`, `EXCLUDED_USE_WORDS`). The codes of the spot-checked school parcels were not read offline: check them (below) |
+| `commercial_industrial` by words (Spokane) | `prop_use_desc` words storage, parking, warehouse, material yard, equipment yard, under any code | not changed | not changed | Spokane only |
+| `tax_exempt` (Spokane) | `taxable_amt` 0 of an `assessed_amt` > 0 under a non-personal `exmp_code` (DOR, GOVT, CEM, WATD, ...; never SA/SB/SC) | not changed | not changed | Spokane only |
+| `nominal_land_value` (Spokane) | `land_value` <= `NOMINAL_LAND_VALUE_MAX` ($100) and `improved` 0: roads, ponds, common areas, tracts | not changed | not changed | Spokane only; 1,446 of 19,787 Explore parcels had land <= $100 and $0 improvements on 2027-01-01 |
 | `no_geometry` / `no_id` | missing outline or parcel number | same | same | mechanical |
+
+Spokane non-buildable land (2027-01-01, data-checker spot check: 7 of the top 10 Spokane Explore
+parcels were a street tract, Cheney school land and EWU campus). The four rows above are checked
+in order code, words, tax-exempt, land value, before any outline is fetched, and are recorded per
+run as `inclusion_rules` in `index_runs.rules_json` (version 2). They are not part of the stored
+inputs' version: no kept parcel is fetched or rescored for them. Every run applies the rule to
+the whole pull; the next **complete full run** (status succeeded, no limit, shard or id list, no
+outline batch failed, city limits answered) marks the parcels that no longer qualify
+`index_status = 'removed'`, the push sends that change, and Explore reads active rows only.
+To count what the rules remove from D1 (read only):
+`SELECT property_class, COUNT(*) FROM parcels WHERE county_key = 'spokane' AND index_status = 'active' AND improved = 0 GROUP BY property_class ORDER BY 2 DESC`
+and `... AND assessed_land <= 100 AND COALESCE(assessed_improvements, 0) = 0`. The words and
+tax-exempt rules read `prop_use_desc`, `taxable_amt` and `exmp_code`, which D1 does not hold; the
+run's `excluded_json` counts them.
 
 Choice made here: 43 (aircraft), 44 (marine craft) and 46 (parking) are commercial/transport
 property, not strips, so they count as `commercial_industrial`, not `right_of_way`. Both are
