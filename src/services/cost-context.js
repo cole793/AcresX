@@ -1,7 +1,8 @@
 // POST /api/cost-context: parcel facts the development-cost estimate needs that no other route
 // returns (public/local-cost-model.js; the counties with local prices: Spokane, Kootenai,
 // Yellowstone and Gallatin, each with a county road centerline layer).
-//   Request: { state, county, lat, lon }  (the parcel interior point)
+//   Request: { state, county, lat, lon }  (the parcel interior point); the parcel index job also
+//            sends the outline `geometry`, which adds roadAccess.frontage (src/services/road-access.js).
 //   Answer:  { roadAccess: <src/services/road-access.js answer>,
 //              watershed: <src/states/washington/wria.js answer> (Washington only) }
 // Each part degrades on its own; the route itself always answers 200 with both keys.

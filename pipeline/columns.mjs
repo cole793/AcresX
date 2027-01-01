@@ -2,6 +2,7 @@
 // with node:vm), the typed columns of `parcels`, one `parcel_layers` status per layer, and the
 // trimmed score inputs for `parcel_inputs` (docs/explore-index.md sections 3 and 6).
 import { loadScoreCore } from './browser-scripts.mjs';
+import { POWER_LINE_SOURCES } from '../src/services/explore.js';
 
 const finite = v => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 const bool = v => (v === true ? 1 : v === false ? 0 : null);
@@ -104,8 +105,12 @@ export function layerStatuses(last, { sections = {}, followups = {}, parcelLayer
   else set('power', failure(pi, followups.powerIntelligence), { error: shortError(pi) });
 
   const ra = last.costContext?.roadAccess;
+  const fr = ra?.frontage;
   if (!ra) set('road', 'not_checked');
-  else if (ra.available) set('road', ra.status === 'found' ? 'ok' : 'none', { source: text(ra.source?.name) });
+  // The index's road columns come from the boundary measure (indexRoad): a failed frontage lookup
+  // is a missing road layer, redone by the next run.
+  else if (ra.available && fr && !fr.available && fr.status === 'source_unavailable') set('road', 'unavailable', { error: shortError(fr) });
+  else if (ra.available) set('road', (fr?.available ? fr.status : ra.status) === 'found' ? 'ok' : 'none', { source: text(ra.source?.name) });
   else if (ra.status === 'not_configured') set('road', 'not_configured');
   else set('road', failure(ra, followups.costContext), { error: shortError(ra) });
 
@@ -113,6 +118,47 @@ export function layerStatuses(last, { sections = {}, followups = {}, parcelLayer
   set('tax', 'not_checked');
   set('listing', 'not_checked');
   return out;
+}
+
+// ---- Power line and road access for the index (stricter than the report's card)
+//
+// The report's power card names the nearest mapped line of any kind (power-intelligence.js
+// chooseNearestLine: a far OpenStreetMap line or a HIFLD transmission line when nothing else is
+// mapped, each marked usableForCost: false). The index stores a distance only for a line that
+// line's own fields say is a usable distribution-level source:
+//   nearestLine.usableForCost === true AND nearestLine.lineType === 'distribution'
+// (a utility's published distribution map such as Avista's, or an OSM distribution feature within
+// OSM_COST_MAX_FT). Anything else stores NULL and says why in power_line_source
+// (POWER_LINE_SOURCES in src/services/explore.js):
+//   utility_map               distance from a utility's own distribution map
+//   osm_mapped                distance from an OSM distribution feature close enough to use
+//   utility_map_none_within   the utility's map shows no line within its search (Avista: 1 mile)
+//   transmission_only         only a transmission line is mapped nearby (does not serve homes)
+//   unconfirmed_osm           only an OSM line too far, or of unknown voltage, to trust
+//   no_line_data              no line map answered anything for this parcel
+// NULL source: the power answer itself is missing (not asked, or the lookup failed).
+export function indexPowerLine(pi) {
+  if (!pi?.available) return { distanceFt: null, source: null };
+  const line = pi.nearestLine;
+  const ft = finite(line?.distanceFt);
+  if (line && line.usableForCost === true && line.lineType === 'distribution' && ft !== null) {
+    return { distanceFt: ft, source: line.mappedOnly || line.source === 'OpenStreetMap' ? 'osm_mapped' : 'utility_map' };
+  }
+  let source = 'no_line_data';
+  if (pi.distribution?.status === 'no_published_line_nearby') source = 'utility_map_none_within';
+  else if (line?.lineType === 'transmission') source = 'transmission_only';
+  else if (line) source = 'unconfirmed_osm';
+  return { distanceFt: null, source: POWER_LINE_SOURCES.includes(source) ? source : null };
+}
+
+// Road columns from the boundary measure (road-access.js lookupRoadFrontage, roadAccess.frontage):
+// road_distance_ft from the parcel boundary to the nearest road centerline (0 when it touches or
+// crosses), road_public 1 when a public road fronts the parcel (ROAD_FRONTAGE_FT). No frontage
+// answer (an answer without the outline): both NULL, never the interior-point distance.
+export function indexRoad(ra) {
+  const fr = ra?.available ? ra.frontage : null;
+  if (!fr?.available) return { distanceFt: null, public: null };
+  return { distanceFt: fr.status === 'found' ? finite(fr.distanceFt) : null, public: bool(Boolean(fr.publicFrontage)) };
 }
 
 // ---- The score and the typed columns
@@ -168,8 +214,8 @@ export function layerColumns(last) {
   const pu = last.publicUtilities?.available ? last.publicUtilities : null;
   const u = Array.isArray(last.utility) && !last.utility.lookupFailed ? last.utility : null;
   const pi = last.powerIntelligence?.available ? last.powerIntelligence : null;
-  const line = pi?.nearestLine;
-  const ra = last.costContext?.roadAccess?.available ? last.costContext.roadAccess : null;
+  const power = indexPowerLine(pi);
+  const road = indexRoad(last.costContext?.roadAccess);
 
   return {
     zoning_code: text(z.code, 60),
@@ -207,10 +253,10 @@ export function layerColumns(last) {
     public_sewer: pu ? text(pu.sewer?.status, 20) : null,
     power_provider: u ? text(u[0], 120) : null,
     power_territory_confirmed: pi ? bool(Boolean(pi.territory?.confirmed)) : null,
-    power_line_distance_ft: finite(line?.distanceFt),
-    power_line_source: line ? text([line.lineType, line.sourceLabel || line.source].filter(Boolean).join(' · '), 120) : null,
-    road_distance_ft: ra ? finite(ra.distanceFt) : null,
-    road_public: ra && ra.road ? bool(Boolean(ra.road.public)) : null
+    power_line_distance_ft: power.distanceFt,
+    power_line_source: power.source,
+    road_distance_ft: road.distanceFt,
+    road_public: road.public
   };
 }
 

@@ -347,7 +347,9 @@ export async function findBuildableArea(body, api) {
 }
 
 // ---- public/local-cost-model.js claimCostContext + loadCostContext (road access; the counties
-// with local prices, Spokane among them).
+// with local prices, Spokane among them). INDEX-ONLY ADDITION: the body also carries the parcel
+// outline, so the answer adds roadAccess.frontage (distance from the parcel boundary, which the
+// index's road columns use); the rest of the answer is what the page gets.
 export function costContextBody(last, where) {
   const p = props(last?.parcel);
   let point = null;
@@ -355,7 +357,7 @@ export function costContextBody(last, where) {
   if (!point) return null;
   const state = String(p._stateCode || where.state || '').toUpperCase();
   const county = String(p._countyDisplay || where.county || '').replace(/\s+County$/i, '').trim();
-  return { state, county, lat: point[1], lon: point[0] };
+  return { state, county, lat: point[1], lon: point[0], ...(last.parcel?.geometry ? { geometry: last.parcel.geometry } : {}) };
 }
 export async function findCostContext(body, api) {
   try {

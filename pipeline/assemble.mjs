@@ -73,7 +73,7 @@ export function followupFailed(name, value) {
     case 'zoningDevelopmentPotential': return Boolean(value && value.available === false && value.error);
     case 'powerIntelligence': return Boolean(value && value.available === false && value.error);
     case 'buildableArea': return value?.status === 'unavailable';
-    case 'costContext': return value?.roadAccess?.status === 'source_unavailable';
+    case 'costContext': return value?.roadAccess?.status === 'source_unavailable' || value?.roadAccess?.frontage?.status === 'source_unavailable';
     default: return false;
   }
 }
