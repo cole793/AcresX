@@ -13,6 +13,8 @@
 //   --max-minutes M     stop cleanly (no new statements) after M minutes; the next run resumes
 //   --max-rows N        stop before the estimated rows written would pass N (write budget)
 //   --summary FILE      write the result as JSON
+//   --county KEY        after the upserts, reconcile removals for this county (see "Reconcile")
+//   --allow-mass-removal  let the reconcile mark more than RECONCILE_MAX_SHARE of the county removed
 //
 // Writer: the D1 HTTP API (POST /accounts/{account}/d1/database/{db}/query), one statement per
 // request. Each request is its own retry unit (429/5xx/network errors are retried with backoff)
@@ -36,7 +38,19 @@
 // Order: index_runs, parcels, then the child tables (parcel_shapes, parcel_layers,
 // parcel_inputs; foreign keys to parcels), then index_meta. A child row is sent only when its
 // parcel has been pushed (recorded in d1_push_state), so a parcel that failed never orphans one.
-// Upserts only; nothing is deleted from D1 here.
+// Nothing is deleted from D1 here.
+//
+// Reconcile (--county KEY, after the upserts): a local index rebuilt after an Actions cache
+// eviction never holds the parcels removed since, so build-index.mjs cannot mark them removed and
+// they would stay active in D1 (Explore lists them). When the county's latest local run is
+// complete (pipeline/db.mjs local_removal_checks: succeeded, full or pull_only, no limit, shard
+// or id list, no failed outline batch, city limits answered, pull >= 90% of the previous one, and
+// every included parcel active locally), every D1 parcel of that county with index_status
+// 'active' whose parcel_id is not active locally is set to 'removed' (batched UPDATE, scoped by
+// county_key, ids as escaped literals). Refused when that would remove more than
+// RECONCILE_MAX_SHARE of the county's active D1 rows, unless --allow-mass-removal. A dry run
+// reports whether it would run, never reads D1. Reads: one keyset-paged SELECT of the county's
+// active parcel ids (about one row read per county parcel row); writes: one per removed row.
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -56,6 +70,10 @@ export const PUSH_TABLES = Object.freeze([
   { name: 'index_meta', pk: ['key'] }
 ]);
 const PAGE_ROWS = 2000;
+// Reconcile: refuse to mark more than this share of a county's active D1 rows removed in one push.
+export const RECONCILE_MAX_SHARE = 0.2;
+const RECONCILE_READ_PAGE = 5000;
+const RECONCILE_UPDATE_IDS = 500;
 const STATE_SQL = `CREATE TABLE IF NOT EXISTS d1_push_state (
   target TEXT NOT NULL, tbl TEXT NOT NULL, pk TEXT NOT NULL, row_hash TEXT NOT NULL, pushed_at TEXT NOT NULL,
   PRIMARY KEY (target, tbl, pk))`;
@@ -145,10 +163,14 @@ export function d1Client({ accountId, databaseId, token, fetchImpl = globalThis.
   }
   return { url, query, stats };
 }
+const results = data => (Array.isArray(data?.result) ? data.result : [data?.result]);
+const resultRows = data => results(data).flatMap(r => (Array.isArray(r?.results) ? r.results : []));
+const rowsReadOf = data => results(data).reduce((s, r) => s + (Number(r?.meta?.rows_read) || 0), 0);
+const changesOf = (data, fallback) => { const c = results(data).map(r => r?.meta?.changes).filter(Number.isFinite); return c.length ? c.reduce((a, b) => a + b, 0) : fallback; };
 const rowsWrittenOf = data => (Array.isArray(data?.result) ? data.result : [data?.result]).reduce((s, r) => s + (Number(r?.meta?.rows_written) || 0), 0);
 
 // The push. db: an open DatabaseSync of the local index (or a file path). Returns the report.
-export async function pushToD1({ db, databaseId = INDEX_D1_DATABASE_ID, accountId, token, dryRun = false, fetchImpl, sleep, backoffMs, maxMinutes, maxRows = Infinity, limits = D1_LIMITS, now = () => new Date().toISOString(), log = line => console.error(line) }) {
+export async function pushToD1({ db, databaseId = INDEX_D1_DATABASE_ID, accountId, token, dryRun = false, fetchImpl, sleep, backoffMs, maxMinutes, maxRows = Infinity, limits = D1_LIMITS, now = () => new Date().toISOString(), log = line => console.error(line), county = null, allowMassRemoval = false, maxRemovalShare = RECONCILE_MAX_SHARE, reconcileReadPage = RECONCILE_READ_PAGE }) {
   const sqlite = typeof db === 'string' ? new DatabaseSync(db) : db;
   const owns = typeof db === 'string';
   if (!dryRun && (!accountId || !token)) throw new Error('CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are needed (or use --dry-run).');
@@ -230,13 +252,89 @@ export async function pushToD1({ db, databaseId = INDEX_D1_DATABASE_ID, accountI
       report.failedRows += t.failed;
       log(`${spec.name}: ${t.changed} changed of ${t.rows} (${t.unchanged} unchanged${t.waitingForParent ? `, ${t.waitingForParent} waiting for their parcel` : ''}), ${t.statements} statements, ~${t.rowsWrittenEstimate} rows written${dryRun ? ' (estimate)' : `, ${t.rowsWritten} reported by D1`}${t.failed ? `, ${t.failed} failed` : ''}`);
     }
+    if (county) {
+      const skip = fatal ? 'the push hit an error' : report.stopped ? `the push stopped (${report.stopped})` : null;
+      report.reconcile = await reconcileRemoved({ sqlite, client, county, dryRun, allowMassRemoval, maxRemovalShare, limits, now, skip, readPage: reconcileReadPage, budgetLeft: maxRows - report.rowsWrittenEstimate, log });
+      const rc = report.reconcile;
+      if (rc.fatal) fatal = rc.fatal;
+      if (!dryRun) { report.rowsWritten += rc.rowsWritten || 0; report.rowsWrittenEstimate += rc.removed || 0; }
+      if (rc.action === 'refused') report.errors.push(`reconcile refused: ${rc.reason}`);
+    }
   } finally {
     if (client) { report.requests = client.stats.requests; report.retries = client.stats.retries; }
     if (owns) sqlite.close();
   }
-  if (fatal) { report.stopped = 'error'; report.errors.unshift(fatal); }
-  report.ok = !fatal && report.failedRows === 0;
+  if (fatal) { report.stopped = report.stopped || 'error'; report.errors.unshift(fatal); }
+  report.ok = !fatal && report.failedRows === 0 && report.reconcile?.action !== 'refused';
   return report;
+}
+
+// Whether the county's latest local run is complete (see the header). -> { complete, runId, activeCount, reason }
+export function removalCheck(sqlite, county) {
+  const run = sqlite.prepare('SELECT run_id, status, mode, shard FROM index_runs WHERE county_key = ? ORDER BY started_at DESC, rowid DESC LIMIT 1').get(county);
+  if (!run) return { complete: false, runId: null, reason: 'no run of this county in the local index' };
+  const out = { complete: false, runId: run.run_id, status: run.status, mode: run.mode };
+  if (run.status !== 'succeeded') return { ...out, reason: `latest run ${run.status}` };
+  if (!['full', 'pull_only'].includes(run.mode)) return { ...out, reason: `latest run mode ${run.mode}` };
+  if (run.shard) return { ...out, reason: `latest run is shard ${run.shard}` };
+  const hasTable = sqlite.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'local_removal_checks'").get();
+  const check = hasTable ? sqlite.prepare('SELECT complete, active_count, reason FROM local_removal_checks WHERE run_id = ? AND county_key = ?').get(run.run_id, county) : null;
+  if (!check) return { ...out, reason: 'latest run has no completeness record (built before the reconcile step)' };
+  if (check.complete !== 1) return { ...out, reason: check.reason || 'latest run incomplete' };
+  return { ...out, complete: true, activeCount: check.active_count, reason: null };
+}
+
+// Mark D1 parcels of one county removed when they are not active in a complete local index.
+export async function reconcileRemoved({ sqlite, client, county, dryRun, allowMassRemoval = false, maxRemovalShare = RECONCILE_MAX_SHARE, limits = D1_LIMITS, now = () => new Date().toISOString(), skip = null, budgetLeft = Infinity, readPage = RECONCILE_READ_PAGE, log = () => {} }) {
+  const check = removalCheck(sqlite, county);
+  const rc = { county, runId: check.runId, action: 'skipped', reason: null, localActive: null, d1Active: null, wouldRemove: null, removed: 0, share: null, maxShare: maxRemovalShare, allowMassRemoval, statements: 0, rowsRead: dryRun ? null : 0, rowsWritten: dryRun ? null : 0 };
+  const done = (action, reason) => { rc.action = action; rc.reason = reason; log(`reconcile ${county}: ${action}${reason ? ` (${reason})` : ''}${rc.wouldRemove != null ? `, ${rc.wouldRemove} of ${rc.d1Active} active D1 rows not active locally` : ''}${rc.removed ? `, ${rc.removed} marked removed` : ''}`); return rc; };
+  if (!check.complete) return done('skipped', check.reason);
+  const local = new Set(sqlite.prepare("SELECT parcel_id FROM parcels WHERE county_key = ? AND index_status = 'active'").all(county).map(r => r.parcel_id));
+  rc.localActive = local.size;
+  if (!local.size) return done('skipped', 'no active parcels in the local index');
+  if (check.activeCount != null && check.activeCount !== local.size) return done('skipped', `local active count ${local.size} differs from the run's ${check.activeCount}`);
+  if (skip) return done('skipped', skip);
+  if (dryRun) return done('planned', 'a dry run does not read D1; the push reports the count');
+
+  // The county's active D1 ids, keyset-paged on the primary key.
+  const d1Active = [];
+  for (let after = '';;) {
+    const r = await client.query(`SELECT parcel_id FROM parcels WHERE county_key = ? AND index_status = 'active' AND parcel_id > ? ORDER BY parcel_id LIMIT ${Math.max(1, Math.floor(readPage))}`, [county, after]);
+    if (!r.ok) { rc.fatal = `reconcile read: ${r.message}`; return done('failed', rc.fatal); }
+    rc.rowsRead += rowsReadOf(r.data);
+    const rows = resultRows(r.data);
+    for (const row of rows) d1Active.push(String(row.parcel_id));
+    if (rows.length < readPage) break;
+    after = d1Active[d1Active.length - 1];
+  }
+  const gone = d1Active.filter(id => !local.has(id));
+  rc.d1Active = d1Active.length; rc.wouldRemove = gone.length;
+  rc.share = d1Active.length ? Number((gone.length / d1Active.length).toFixed(4)) : 0;
+  if (!gone.length) return done('none', null);
+  if (rc.share > maxRemovalShare && !allowMassRemoval) return done('refused', `would mark ${gone.length} of ${d1Active.length} active D1 parcels removed (${(rc.share * 100).toFixed(1)}%, over ${maxRemovalShare * 100}%); re-run with allow_mass_removal to accept`);
+  if (gone.length > budgetLeft) return done('skipped', `max_rows: ${gone.length} removals over the write budget left (${budgetLeft})`);
+
+  const at = now();
+  const head = `UPDATE parcels SET index_status = 'removed', pulled_at = ? WHERE county_key = ? AND index_status = 'active' AND parcel_id IN (`;
+  let ids = [], size = bytes(head) + 1;
+  const flush = async () => {
+    const r = await client.query(head + ids.map(sqlLiteral).join(',') + ')', [at, county]);
+    rc.statements++;
+    ids = []; size = bytes(head) + 1;
+    if (!r.ok) { rc.fatal = `reconcile update: ${r.message}`; return false; }
+    rc.rowsRead += rowsReadOf(r.data);
+    const written = rowsWrittenOf(r.data);
+    rc.rowsWritten += written; rc.removed += changesOf(r.data, written);
+    return true;
+  };
+  for (const id of gone) {
+    const lit = bytes(sqlLiteral(id)) + 1;
+    if (ids.length && (ids.length >= RECONCILE_UPDATE_IDS || size + lit > limits.planBytes)) { if (!(await flush())) return done('failed', rc.fatal); }
+    ids.push(id); size += lit;
+  }
+  if (ids.length && !(await flush())) return done('failed', rc.fatal);
+  return done('removed', null);
 }
 
 export function parseArgs(argv) {
@@ -249,10 +347,13 @@ export function parseArgs(argv) {
     else if (a === '--max-minutes') out.maxMinutes = Number(next());
     else if (a === '--max-rows') out.maxRows = Number(next());
     else if (a === '--summary') out.summary = next();
+    else if (a === '--county') out.county = next();
+    else if (a === '--allow-mass-removal') out.allowMassRemoval = true;
     else throw new Error(`Unknown option ${a}`);
   }
   if (!out.db) throw new Error('--db FILE is required');
   if (!/^[0-9a-f-]{36}$/i.test(out.databaseId || '')) throw new Error('--database-id must be a D1 database id');
+  if ('county' in out && !/^[a-z0-9-]+$/.test(out.county || '')) throw new Error('--county must be a county key');
   return out;
 }
 
@@ -261,6 +362,7 @@ async function main() {
   if (!existsSync(options.db)) throw new Error(`${options.db} does not exist (run pipeline/build-index.mjs first)`);
   const report = await pushToD1({
     db: options.db, databaseId: options.databaseId, dryRun: options.dryRun, maxMinutes: options.maxMinutes, maxRows: options.maxRows ?? Infinity,
+    county: options.county ?? null, allowMassRemoval: Boolean(options.allowMassRemoval),
     accountId: process.env.CLOUDFLARE_ACCOUNT_ID, token: process.env.CLOUDFLARE_API_TOKEN || process.env.CLOUDFLARE_D1_TOKEN
   });
   if (options.summary) { mkdirSync(dirname(options.summary), { recursive: true }); writeFileSync(options.summary, JSON.stringify(report, null, 2)); }
