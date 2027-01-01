@@ -13,7 +13,7 @@
 //               'Other') counts as outside city limits.
 //   public land PAD-US 4.1 Fee polygons (src/services/padus-easements.js's service), Category='Fee'.
 import { SPOKANE_PARCEL_LAYER, SPOKANE_PARCEL_FIELDS, mapSpokaneParcel } from '../../src/counties/spokane-parcels.js';
-import { SPOKANE_ASSESSOR, SPOKANE_ASSESSOR_FIELDS, mapSpokaneAssessorRecord } from '../../src/counties/spokane-assessor.js';
+import { SPOKANE_ASSESSOR, SPOKANE_ASSESSOR_FIELDS, SPOKANE_PERSONAL_EXEMPTION_CODES, mapSpokaneAssessorRecord } from '../../src/counties/spokane-assessor.js';
 import { SPOKANE_JURISDICTIONS, decideJurisdiction } from '../../src/counties/spokane-cities.js';
 import { PADUS_EASEMENTS } from '../../src/services/padus-easements.js';
 import { esriPolygonToGeoJSON } from '../../src/counties/kootenai-parcels.js';
@@ -96,18 +96,63 @@ export const EXCLUDED_USE_CODES = Object.freeze({
   commercial_industrial: Object.freeze(['16', ...range(21, 39), ...range(51, 59), ...range(61, 66), '43', '44', '46']),
   right_of_way: Object.freeze(['41', '42', '45', '47', '48', '49']),
   // 67 governmental services (a WAC code, used on its own).
-  public_land: Object.freeze(['67'])
+  public_land: Object.freeze(['67']),
+  // Institutional and public-use land (2027-01-01, data-checker spot check of Explore: Cheney
+  // school fields, buildings and parking, and the EWU campus were listed as vacant land). WAC:
+  // 68 educational services, 69 miscellaneous services (WAC's home of religious, welfare and
+  // charitable uses), 71 cultural activities and nature exhibitions, 72 public assembly, 76 parks.
+  // 77 is not a WAC code: Spokane uses it for "Churches" (test/fixtures/spokane-assessor.json,
+  // 35204.2729).
+  institutional: Object.freeze(['68', '69', '71', '72', '76', '77'])
 });
+// The county's words for the use code (prop_use_desc), a backstop in case Spokane files a school,
+// church, cemetery or storage/parking yard under a code whose number differs from the WAC's.
+// Only words no home-site class uses (Spokane descriptions seen: Single Unit, Other Residential,
+// Vacant Land, 91 Undeveloped Land, Cur - Use - Ag, Designated Forest Lnd, Mining, Churches).
+export const EXCLUDED_USE_WORDS = Object.freeze([
+  Object.freeze({ reason: 'institutional', pattern: /\b(schools?|educat\w*|colleges?|universit\w*|church\w*|relig\w*|cemeter\w*)\b/i }),
+  Object.freeze({ reason: 'commercial_industrial', pattern: /\b(storage|parking|warehous\w*|material yards?|equipment yards?)\b/i })
+]);
+// Common areas, roads, ponds and tracts: assessor market land value (land_value) at or under this
+// with no building (improved 0). 1,446 of 19,787 Explore parcels (7.3%) had land <= $100 and no
+// improvements on 2027-01-01; 8 of 8 checked on imagery were roads, open space, slivers or tracts.
+export const NOMINAL_LAND_VALUE_MAX = 100;
 // Spokane exmp_code hints (meanings unconfirmed, Q2): public land only together with PAD-US Fee
 // land touching the parcel.
 export const PUBLIC_EXEMPTION_HINTS = Object.freeze(['GOVT', 'WATD', 'CEM']);
+// The inclusion rules of this file, recorded in index_runs.rules_json (pipeline/rules.mjs). Bump
+// version when the exclusions change. Not part of the stored inputs' version: every run applies
+// the rule to every assessor row again, and a complete full run marks the parcels that no longer
+// qualify removed (build-index.mjs), so a change here rescores nothing.
+export const INCLUSION_RULES = Object.freeze({
+  version: 2,
+  nominal_land_value_max: NOMINAL_LAND_VALUE_MAX,
+  institutional_codes: EXCLUDED_USE_CODES.institutional,
+  use_words: EXCLUDED_USE_WORDS.map(w => `${w.reason}:${w.pattern.source}`),
+  tax_exempt: 'taxable_amt 0, assessed_amt > 0, a non-personal exmp_code'
+});
 
 const str = v => String(v ?? '').trim();
 const useCode = v => { const s = str(v); return /^\d$/.test(s) ? `0${s}` : s; };
+const isNum = v => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
 
+// The reason a row is out before any outline is fetched, or null. In order:
+//   1. the use code (EXCLUDED_USE_CODES);
+//   2. the use description (EXCLUDED_USE_WORDS);
+//   3. tax_exempt: fully exempt (taxable 0 of an assessed value > 0) under an exemption code that
+//      says nothing about the owner (not SA/SB/SC; e.g. DOR, GOVT, CEM, WATD): public or
+//      nonprofit land (schools, churches, cemeteries, districts);
+//   4. nominal_land_value: market land value <= NOMINAL_LAND_VALUE_MAX and no building.
+// Rows without values (all zero or missing) are left to the other rules.
 export function codeExclusion(row) {
   const code = useCode(row.propUseCode);
   for (const [reason, codes] of Object.entries(EXCLUDED_USE_CODES)) if (codes.includes(code)) return reason;
+  const words = str(row.assessment?.propertyClassDescription ?? row.propUseDesc);
+  if (words) for (const { reason, pattern } of EXCLUDED_USE_WORDS) if (pattern.test(words)) return reason;
+  const a = row.assessment || {};
+  const exmp = str(row.exmpCode).toUpperCase();
+  if (exmp && !SPOKANE_PERSONAL_EXEMPTION_CODES.includes(exmp) && isNum(a.taxableValue) && Number(a.taxableValue) === 0 && isNum(a.totalValue) && Number(a.totalValue) > 0) return 'tax_exempt';
+  if (row.improved === 0 && isNum(a.marketLandValue) && Number(a.marketLandValue) <= NOMINAL_LAND_VALUE_MAX) return 'nominal_land_value';
   return null;
 }
 export const publicHint = row => PUBLIC_EXEMPTION_HINTS.includes(str(row.exmpCode).toUpperCase());

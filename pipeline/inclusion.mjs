@@ -6,7 +6,7 @@
 //   rural_vacant_small  outside city limits, vacant, MIN_VACANT_ACRES <= acres < min
 //   city_acreage        inside city limits, acres >= min
 // Excluded (counted per reason, not stored): no_id, condo, commercial_industrial, right_of_way,
-// public_land, no_geometry, city_small, vacant_under_min (vacant rural lots under MIN_VACANT_ACRES,
+// public_land, the county's own reasons (Spokane: institutional, tax_exempt, nominal_land_value), no_geometry, city_small, vacant_under_min (vacant rural lots under MIN_VACANT_ACRES,
 // owner decision 2026-12-01), and the small parcels no reason includes:
 // small_improved, small_unknown_improvement (improvement value unknown: "included only by the
 // acreage test"), city_unknown_small (city-limits layer failed: acreage test only).

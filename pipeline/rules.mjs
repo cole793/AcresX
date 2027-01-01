@@ -49,6 +49,9 @@ export function rulesFor(county = 'spokane') {
     ...stateInputs(state),
     include_min_acres: INCLUDE_MIN_ACRES,
     min_vacant_acres: MIN_VACANT_ACRES,
+    // The county's own exclusions (e.g. pipeline/counties/spokane.mjs INCLUSION_RULES), recorded
+    // for the run. Left out of inputsKey: see there.
+    ...(COUNTIES[county]?.INCLUSION_RULES ? { inclusion_rules: COUNTIES[county].INCLUSION_RULES } : {}),
     cache_versions: {
       well_terrain: version(WELL_TERRAIN_CACHE_PREFIX), public_utilities: version(PUBLIC_UTILITIES_CACHE_PREFIX),
       terrain: version(TERRAIN_CACHE_PREFIX), slope_raster: version(SLOPE_RASTER_CACHE_PREFIX),
@@ -65,8 +68,11 @@ export const rulesKey = rules => createHash('sha256').update(JSON.stringify(rule
 // The version of the stored inputs (parcel_inputs.inputs_version): every rule except the score's
 // own. A parcel whose inputs are current but whose score_version is older is rescored from the
 // stored inputs without the network (a "rescore"); any other change fetches its layers again.
+// inclusion_rules is left out too: which parcels qualify changes no included parcel's inputs.
+// Every run applies the rule to the whole pull again; a parcel that no longer qualifies is marked
+// removed by the next complete full run, and one that newly qualifies is scored as new.
 export function inputsKey(rules) {
-  const { score_rules_version, browser_scripts = {}, ...rest } = rules;
+  const { score_rules_version, browser_scripts = {}, inclusion_rules: _inclusion, ...rest } = rules;
   const { 'score-core.js': _core, ...scripts } = browser_scripts;
   return rulesKey({ ...rest, browser_scripts: scripts });
 }
