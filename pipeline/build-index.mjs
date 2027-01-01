@@ -248,6 +248,9 @@ export async function runIndex(options) {
   const api = options.api || makeApi();
   const t0 = Date.now();
   let status = 'succeeded', notes = [], pullIncomplete = false, cityLimitsOk = false;
+  // Whether this run's local active set is the county's whole included set (local_removal_checks;
+  // pipeline/push-d1.mjs reconciles D1 against it). Only set by the removal marking below.
+  let removal = { complete: false, activeCount: null, reason: 'removal marking did not run' };
   // Records the run once (index_runs, meta), restores the runtime and closes what the run opened.
   // Called at the end of the run, or by handleFatal (crash: the error) when the process is about
   // to exit on an uncaught exception, so the parcels written so far and the run row are kept.
@@ -263,6 +266,7 @@ export async function runIndex(options) {
     for (const [host, n] of Object.entries(stats.hosts.refused)) if (!stats.hosts.stopped[host]) notes.push(`${n} requests to ${host} not sent (${NEVER_FETCH_HOSTS.includes(host) ? 'link-only host' : stats.hosts.paused.includes(host) ? 'paused host' : 'request budget'})`);
     const finished = clock();
     try {
+      db.recordRemovalCheck({ runId, county: options.county, now: finished, ...(status === 'succeeded' ? removal : { complete: false, activeCount: null, reason: `run ${status}` }) });
       db.finishRun({ runId, status, finishedAt: finished, pulled: stats.pulled, included: stats.included, scored: stats.scored + stats.rescored, partial: stats.partial, removed: stats.removed, excluded: stats.excluded, layerFailures: stats.layerFailures, notes: notes.join('; ') || null });
       if (status !== 'failed') db.setMeta(`county:${options.county}`, { runId, status, finishedAt: finished, included: stats.included, scored: stats.scored }, finished);
     } catch (error) { log(`could not record the run in index_runs: ${error?.message || error}`); }
@@ -439,11 +443,16 @@ export async function runIndex(options) {
     // Removal marking: only a complete, unsharded full pull, and never after a short pull.
     if (status === 'succeeded' && ['full', 'pull_only'].includes(options.mode) && !pullIncomplete && cityLimitsOk) {
       const previous = db.lastRun(options.county);
-      if (previous?.pulled_count && stats.pulled < 0.9 * previous.pulled_count) notes.push(`pull ${stats.pulled} < 90% of previous ${previous.pulled_count}: nothing marked removed`);
+      if (previous?.pulled_count && stats.pulled < 0.9 * previous.pulled_count) { notes.push(`pull ${stats.pulled} < 90% of previous ${previous.pulled_count}: nothing marked removed`); removal.reason = 'pull under 90% of the previous run'; }
       else {
         const gone = db.activeIds(options.county).filter(id => !includedIds.has(id));
         stats.removed = gone.length;
         if (gone.length) db.markRemoved(options.county, gone, clock());
+        // Complete only when every included parcel is active here (none deferred for budget, and
+        // not a pull_only run over a file that never scored them).
+        const active = new Set(db.activeIds(options.county));
+        const missing = [...includedIds].filter(id => !active.has(id)).length;
+        removal = missing ? { complete: false, activeCount: active.size, reason: `${missing} included parcels not active in the local index` } : { complete: true, activeCount: active.size, reason: null };
       }
     }
   } catch (error) {

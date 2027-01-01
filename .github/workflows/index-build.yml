@@ -19,6 +19,11 @@ name: Build parcel index
 #   run is recorded as 'partial' (id list) and marks nothing removed.
 # Caches not used for 7 days are evicted by GitHub. A lost index SQLite means a full rebuild and a
 # full re-push, which D1 answers without rewriting rows it already holds (reads, not writes).
+# Removals after a rebuild: the rebuilt SQLite never holds the parcels that left the index, so the
+#   push reconciles (push-d1.mjs --county): once the county's latest run is complete, D1 parcels
+#   of the county still active there but not active locally are marked removed. It refuses when
+#   that is over 20% of the county's active D1 rows, unless allow_mass_removal is ticked. The
+#   build job's summary shows whether the next push would reconcile (offline, no D1 read).
 
 on:
   workflow_dispatch:
@@ -48,6 +53,11 @@ on:
         type: string
       push_to_d1:
         description: Push the changed rows to the D1 database acresx-index after the build
+        required: false
+        default: false
+        type: boolean
+      allow_mass_removal:
+        description: Let the push mark more than 20% of the county's active D1 parcels removed (only after a complete run; read the last push summary first)
         required: false
         default: false
         type: boolean
@@ -154,9 +164,23 @@ jobs:
           path: index-db
           key: ${{ steps.keys.outputs.index_key }}
 
+      # Offline: what the push would send and whether it would reconcile removals (no D1 access).
+      - name: Plan the D1 push (offline)
+        if: ${{ always() && hashFiles('index-db/*.sqlite') != '' }}
+        continue-on-error: true
+        run: node pipeline/push-d1.mjs --db "index-db/$COUNTY.sqlite" --dry-run --county "$COUNTY" --summary run-summary/push-plan.json > /dev/null
+
       - name: Add summary
         if: always()
         run: |
+          if [ -s run-summary/push-plan.json ]; then
+            {
+              echo "### D1 push plan (offline): $COUNTY"
+              echo '```json'
+              jq '{rowsSent, rowsWrittenEstimate, reconcile}' run-summary/push-plan.json
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
           if [ -s run-summary/build.json ]; then
             {
               echo "### Parcel index build: $COUNTY"
@@ -220,10 +244,15 @@ jobs:
       - name: Plan the push
         run: |
           mkdir -p run-summary
-          node pipeline/push-d1.mjs --db "index-db/$COUNTY.sqlite" --dry-run --summary run-summary/push-plan.json > /dev/null
+          node pipeline/push-d1.mjs --db "index-db/$COUNTY.sqlite" --dry-run --county "$COUNTY" --summary run-summary/push-plan.json > /dev/null
 
       - name: Push changed rows to acresx-index
-        run: node pipeline/push-d1.mjs --db "index-db/$COUNTY.sqlite" --max-minutes 300 --summary run-summary/push.json > /dev/null
+        env:
+          ALLOW_MASS_REMOVAL: ${{ inputs.allow_mass_removal }}
+        run: |
+          args=(--db "index-db/$COUNTY.sqlite" --max-minutes 300 --county "$COUNTY" --summary run-summary/push.json)
+          if [ "$ALLOW_MASS_REMOVAL" = "true" ]; then args+=(--allow-mass-removal); fi
+          node pipeline/push-d1.mjs "${args[@]}" > /dev/null
 
       - name: Save the local index
         if: always()
@@ -241,7 +270,7 @@ jobs:
               if [ -s "$f" ]; then
                 echo "**$f**"
                 echo '```json'
-                jq '{dryRun, ok, stopped, statements, rowsSent, rowsWrittenEstimate, rowsWritten, failedRows, retries, errors: .errors[:5], tables: (.tables | map_values({changed, unchanged, waitingForParent, statements, rowsWrittenEstimate, rowsWritten, failed}))}' "$f"
+                jq '{dryRun, ok, stopped, statements, rowsSent, rowsWrittenEstimate, rowsWritten, failedRows, retries, errors: .errors[:5], reconcile, tables: (.tables | map_values({changed, unchanged, waitingForParent, statements, rowsWrittenEstimate, rowsWritten, failed}))}' "$f"
                 echo '```'
               fi
             done

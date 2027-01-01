@@ -34,8 +34,18 @@ export function openIndexDb(file) {
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
   db.exec(readFileSync(MIGRATION, 'utf8'));
+  db.exec(REMOVAL_CHECKS_SQL);
   return wrap(db);
 }
+
+// Local-only (not part of the D1 schema, never pushed): per run, whether its result is the
+// county's whole included set, i.e. the removal marking ran and every parcel the run included is
+// active in this file. pipeline/push-d1.mjs reconciles D1 against the local active set only when
+// the county's latest run says complete = 1 (a rebuilt local file never holds the rows that
+// were removed since the last complete run, so it cannot mark them removed in D1 itself).
+export const REMOVAL_CHECKS_SQL = `CREATE TABLE IF NOT EXISTS local_removal_checks (
+  run_id TEXT PRIMARY KEY, county_key TEXT NOT NULL, complete INTEGER NOT NULL, active_count INTEGER,
+  reason TEXT, checked_at TEXT NOT NULL)`;
 
 function wrap(db) {
   const placeholders = n => Array.from({ length: n }, () => '?').join(', ');
@@ -131,6 +141,11 @@ function wrap(db) {
     markRemoved(county, ids, now) {
       const stmt = db.prepare("UPDATE parcels SET index_status = 'removed', pulled_at = ? WHERE county_key = ? AND parcel_id = ?");
       db.exec('BEGIN'); try { for (const id of ids) stmt.run(now, county, id); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
+    },
+    recordRemovalCheck({ runId, county, complete, activeCount = null, reason = null, now }) {
+      db.prepare(`INSERT INTO local_removal_checks (run_id, county_key, complete, active_count, reason, checked_at) VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(run_id) DO UPDATE SET complete = excluded.complete, active_count = excluded.active_count, reason = excluded.reason, checked_at = excluded.checked_at`)
+        .run(runId, county, complete ? 1 : 0, activeCount, reason, now);
     },
     setMeta: (key, value, now) => setMeta.run(key, JSON.stringify(value), now),
     sample(county, n, where = '') {

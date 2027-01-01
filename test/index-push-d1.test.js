@@ -9,7 +9,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { openIndexDb, PARCEL_COLUMNS } from '../pipeline/db.mjs';
-import { pushToD1, statementsFor, tableShape, sqlLiteral, PUSH_TABLES, parseArgs } from '../pipeline/push-d1.mjs';
+import { pushToD1, statementsFor, tableShape, sqlLiteral, PUSH_TABLES, parseArgs, removalCheck, RECONCILE_MAX_SHARE } from '../pipeline/push-d1.mjs';
 import { D1_LIMITS, INDEX_D1_DATABASE_ID, INDEX_D1_DATABASE_NAME } from '../pipeline/config.mjs';
 
 const MIGRATION = readFileSync(new URL('../migrations-index/0001_parcel_index.sql', import.meta.url), 'utf8');
@@ -58,8 +58,12 @@ function fakeD1Api({ refuse, script = [] } = {}) {
     if (scripted) return new Response(JSON.stringify(scripted.body || { success: false, errors: [{ code: 0, message: 'scripted' }] }), { status: scripted.status, headers: scripted.headers || {} });
     if (refuse?.(body.sql)) return new Response(JSON.stringify({ success: false, errors: [{ code: 7500, message: 'CHECK constraint failed' }] }), { status: 400 });
     try {
+      if (/^\s*SELECT/i.test(body.sql)) {
+        const rows = remote.prepare(body.sql).all(...(body.params || []));
+        return Response.json({ success: true, errors: [], result: [{ success: true, results: rows, meta: { rows_read: rows.length, rows_written: 0, changes: 0 } }] });
+      }
       const r = remote.prepare(body.sql).run(...(body.params || []));
-      return Response.json({ success: true, errors: [], result: [{ success: true, results: [], meta: { rows_written: Number(r.changes), changes: Number(r.changes) } }] });
+      return Response.json({ success: true, errors: [], result: [{ success: true, results: [], meta: { rows_read: Number(r.changes), rows_written: Number(r.changes), changes: Number(r.changes) } }] });
     } catch (error) {
       return new Response(JSON.stringify({ success: false, errors: [{ code: 7500, message: error.message }] }), { status: 400 });
     }
@@ -253,7 +257,168 @@ test('max-rows stops before the write budget is passed', async () => {
   assert.ok(r.rowsWrittenEstimate <= 500);
 });
 
+// ---- Reconcile: D1 parcels no longer in a complete (e.g. rebuilt) local index are marked removed
+
+const remoteParcel = (api, county, id, status = 'active') => {
+  const row = parcelRow(id, { county_key: county, index_status: status, state: county === 'spokane' ? 'WA' : 'ID' });
+  api.remote.prepare(`INSERT INTO parcels (${PARCEL_COLUMNS.join(', ')}) VALUES (${PARCEL_COLUMNS.map(() => '?').join(', ')})`).run(...PARCEL_COLUMNS.map(c => row[c]));
+};
+const remoteStatus = (api, county, id) => api.remote.prepare('SELECT index_status FROM parcels WHERE county_key = ? AND parcel_id = ?').get(county, id)?.index_status;
+const remoteActive = (api, county) => api.remote.prepare("SELECT count(*) AS n FROM parcels WHERE county_key = ? AND index_status = 'active'").get(county).n;
+// The rebuilt local index: n parcels from one complete run (the removal check build-index.mjs records).
+function rebuiltLocal(n, { complete = true, status = 'succeeded', mode = 'full', shard = null } = {}) {
+  const db = localIndex(n);
+  db.raw.prepare('UPDATE index_runs SET status = ?, mode = ?, shard = ? WHERE run_id = ?').run(status, mode, shard, 'run-1');
+  db.recordRemovalCheck({ runId: 'run-1', county: 'kootenai', complete, activeCount: n, reason: complete ? null : 'test: incomplete', now: NOW });
+  return db;
+}
+// D1 as an earlier (evicted) local index left it: P00000..P(n-1) active, plus extra old ids.
+function d1WithOld(n, oldIds, { otherCounty = [] } = {}) {
+  const api = fakeD1Api();
+  for (let i = 0; i < n; i++) remoteParcel(api, 'kootenai', `P${String(i).padStart(5, '0')}`);
+  for (const id of oldIds) remoteParcel(api, 'kootenai', id);
+  for (const id of otherCounty) remoteParcel(api, 'spokane', id);
+  return api;
+}
+const reconcileSql = api => api.calls.filter(c => /^UPDATE parcels SET index_status = 'removed'/.test(c.body.sql) || /^SELECT parcel_id FROM parcels/.test(c.body.sql));
+
+test('reconcile after a cache miss: D1 parcels not active in the complete rebuilt index are marked removed, other counties untouched', async () => {
+  const db = rebuiltLocal(20);
+  const old = ['X-OLD-1', "X-O'BRIEN"]; // an id with a quote goes through as an escaped literal
+  const api = d1WithOld(20, old, { otherCounty: ['X-OLD-1', 'S-1', 'S-2'] });
+  api.remote.prepare("UPDATE parcels SET index_status = 'removed' WHERE parcel_id = 'P00000'").run(); // the push re-activates it
+  const r = await push(db, api, { county: 'kootenai', reconcileReadPage: 7 });
+  assert.equal(r.ok, true, JSON.stringify(r.errors));
+  const rc = r.reconcile;
+  assert.equal(rc.action, 'removed');
+  assert.equal(rc.runId, 'run-1');
+  assert.equal(rc.localActive, 20);
+  assert.equal(rc.d1Active, 22);
+  assert.equal(rc.wouldRemove, 2);
+  assert.equal(rc.removed, 2);
+  assert.equal(rc.rowsWritten, 2);
+  assert.ok(rc.rowsRead >= 22, 'the paged read is counted');
+  for (const id of old) assert.equal(remoteStatus(api, 'kootenai', id), 'removed', id);
+  assert.equal(api.remote.prepare("SELECT pulled_at FROM parcels WHERE county_key = 'kootenai' AND parcel_id = 'X-OLD-1'").get().pulled_at, NOW);
+  assert.equal(remoteActive(api, 'kootenai'), 20);
+  assert.equal(remoteStatus(api, 'kootenai', 'P00000'), 'active');
+  assert.equal(remoteActive(api, 'spokane'), 3, 'another county with the same parcel id is not touched');
+  // Keyset paging: 22 ids in pages of 7 -> 4 reads, every read scoped by county.
+  const reads = api.calls.filter(c => /^SELECT parcel_id FROM parcels/.test(c.body.sql));
+  assert.equal(reads.length, 4);
+  for (const c of reads) assert.equal(c.body.params[0], 'kootenai');
+  const updates = api.calls.filter(c => /^UPDATE parcels/.test(c.body.sql));
+  assert.equal(updates.length, 1);
+  assert.deepEqual(updates[0].body.params, [NOW, 'kootenai']);
+  assert.match(updates[0].body.sql, /WHERE county_key = \? AND index_status = 'active' AND parcel_id IN \('X-O''BRIEN','X-OLD-1'\)$/);
+  assert.equal(r.rowsWritten, r.tables.parcels.rowsWritten + r.tables.index_runs.rowsWritten + r.tables.parcel_layers.rowsWritten + r.tables.parcel_shapes.rowsWritten + r.tables.parcel_inputs.rowsWritten + r.tables.index_meta.rowsWritten + 2);
+
+  // Nothing left to do on the next push.
+  const again = await push(db, api, { county: 'kootenai' });
+  assert.equal(again.reconcile.action, 'none');
+  assert.equal(again.reconcile.wouldRemove, 0);
+});
+
+test('reconcile: a local parcel marked removed and pushed is not counted again; a normal cache-hit push removes only what drifted', async () => {
+  const db = rebuiltLocal(10);
+  const api = fakeD1Api();
+  await push(db, api, { county: 'kootenai' });
+  db.markRemoved('kootenai', ['P00003'], NOW);
+  db.recordRemovalCheck({ runId: 'run-1', county: 'kootenai', complete: true, activeCount: 9, now: NOW });
+  const r = await push(db, api, { county: 'kootenai' });
+  assert.equal(r.tables.parcels.changed, 1, 'the removal goes as an upsert');
+  assert.equal(r.reconcile.action, 'none');
+  assert.equal(remoteStatus(api, 'kootenai', 'P00003'), 'removed');
+});
+
+test('reconcile mass-removal guard: refuses over 20% of the active D1 rows unless allowed', async () => {
+  assert.equal(RECONCILE_MAX_SHARE, 0.2);
+  const old = Array.from({ length: 6 }, (_, i) => `X-OLD-${i}`); // 6 of 26 = 23%
+  const db = rebuiltLocal(20);
+  const api = d1WithOld(20, old);
+  const r = await push(db, api, { county: 'kootenai' });
+  assert.equal(r.reconcile.action, 'refused');
+  assert.equal(r.reconcile.wouldRemove, 6);
+  assert.equal(r.reconcile.d1Active, 26);
+  assert.equal(r.reconcile.removed, 0);
+  assert.equal(r.ok, false, 'a refused reconcile fails the push so it is seen');
+  assert.match(r.errors.join(' '), /reconcile refused: would mark 6 of 26 .*allow_mass_removal/);
+  assert.equal(api.calls.filter(c => /^UPDATE parcels/.test(c.body.sql)).length, 0);
+  assert.equal(remoteActive(api, 'kootenai'), 26);
+  assert.equal(r.tables.parcels.changed, 20, 'the upserts still went');
+
+  const allowed = await push(db, api, { county: 'kootenai', allowMassRemoval: true });
+  assert.equal(allowed.ok, true);
+  assert.equal(allowed.reconcile.action, 'removed');
+  assert.equal(allowed.reconcile.removed, 6);
+  assert.equal(remoteActive(api, 'kootenai'), 20);
+
+  // Just under the share: no flag needed (4 of 24 = 16.7%).
+  const db2 = rebuiltLocal(20);
+  const api2 = d1WithOld(20, old.slice(0, 4));
+  const under = await push(db2, api2, { county: 'kootenai' });
+  assert.equal(under.reconcile.action, 'removed');
+  assert.equal(under.reconcile.removed, 4);
+});
+
+test('reconcile does nothing after an incomplete run, without a completeness record, or without --county', async () => {
+  const cases = [
+    [{ status: 'stopped' }, /latest run stopped/],
+    [{ status: 'partial' }, /latest run partial/],
+    [{ mode: 'incremental' }, /mode incremental/],
+    [{ shard: '0/4' }, /shard 0\/4/],
+    [{ complete: false }, /test: incomplete/]
+  ];
+  for (const [opts, why] of cases) {
+    const db = rebuiltLocal(10, opts);
+    const api = d1WithOld(10, ['X-OLD-1']);
+    const r = await push(db, api, { county: 'kootenai' });
+    assert.equal(r.reconcile.action, 'skipped', JSON.stringify(opts));
+    assert.match(r.reconcile.reason, why);
+    assert.equal(reconcileSql(api).length, 0, 'D1 is not even read');
+    assert.equal(remoteStatus(api, 'kootenai', 'X-OLD-1'), 'active');
+  }
+  // A later run that is not complete (an ids-file repair) hides the earlier complete one.
+  const db = rebuiltLocal(10);
+  db.startRun({ runId: 'run-2', county: 'kootenai', shard: null, mode: 'full', startedAt: '2026-12-03T00:00:00.000Z', gitSha: 'abc', scoreVersion: '1', rulesJson: '{}', minAcres: 1 });
+  db.finishRun({ runId: 'run-2', status: 'partial', finishedAt: NOW });
+  assert.equal(removalCheck(db.raw, 'kootenai').complete, false);
+  // A local file from before this change (no local_removal_checks table).
+  const legacy = localIndex(5);
+  legacy.raw.exec('DROP TABLE local_removal_checks');
+  assert.match(removalCheck(legacy.raw, 'kootenai').reason, /no completeness record/);
+  // Another county's run never makes this one complete.
+  assert.match(removalCheck(rebuiltLocal(3).raw, 'spokane').reason, /no run of this county/);
+  // No --county: no reconcile at all.
+  const api = d1WithOld(10, ['X-OLD-1']);
+  const r = await push(rebuiltLocal(10), api);
+  assert.equal(r.reconcile, undefined);
+  assert.equal(reconcileSql(api).length, 0);
+  // A push that hit an error does not reconcile.
+  const failing = d1WithOld(10, ['X-OLD-1']);
+  const f = await push(rebuiltLocal(10), { ...failing, fetch: async () => new Response('{}', { status: 403 }) }, { county: 'kootenai' });
+  assert.equal(f.ok, false);
+  assert.equal(f.reconcile.action, 'skipped');
+  assert.match(f.reconcile.reason, /push hit an error/);
+});
+
+test('reconcile dry run: reports that it would run, reads nothing, writes nothing', async () => {
+  const db = rebuiltLocal(12);
+  let fetched = 0;
+  const r = await pushToD1({ db: db.raw, dryRun: true, county: 'kootenai', fetchImpl: async () => { fetched++; }, log: () => {} });
+  assert.equal(fetched, 0);
+  assert.equal(r.reconcile.action, 'planned');
+  assert.equal(r.reconcile.localActive, 12);
+  assert.equal(r.reconcile.wouldRemove, null);
+  assert.equal(r.reconcile.rowsRead, null);
+  assert.equal(r.ok, true);
+  const incomplete = await pushToD1({ db: rebuiltLocal(3, { status: 'stopped' }).raw, dryRun: true, county: 'kootenai', log: () => {} });
+  assert.equal(incomplete.reconcile.action, 'skipped');
+});
+
 test('push-d1 options', () => {
+  assert.deepEqual(parseArgs(['--db', 'x', '--county', 'spokane', '--allow-mass-removal']), { db: 'x', dryRun: false, databaseId: INDEX_D1_DATABASE_ID, county: 'spokane', allowMassRemoval: true });
+  assert.throws(() => parseArgs(['--db', 'x', '--county', "x'; --"]), /county key/);
   assert.throws(() => parseArgs([]), /--db/);
   assert.deepEqual(parseArgs(['--db', 'x.sqlite', '--dry-run']), { db: 'x.sqlite', dryRun: true, databaseId: INDEX_D1_DATABASE_ID });
   assert.throws(() => parseArgs(['--db', 'x', '--database-id', 'nope']), /database id/);
@@ -312,6 +477,11 @@ test('index-build: by hand only (no schedule), under 6 h, resumable, host guard 
   assert.match(y, /actions\/cache\/save@v4/);
   assert.match(y, /actions\/upload-artifact@v4/);
   assert.match(y, /if: \$\{\{ inputs\.push_to_d1 && github\.ref == 'refs\/heads\/main' \}\}/);
+  assert.match(on, /allow_mass_removal:[\s\S]*?default: false/);
+  assert.match(y, /node pipeline\/push-d1\.mjs --db "index-db\/\$COUNTY\.sqlite" --dry-run --county "\$COUNTY" --summary run-summary\/push-plan\.json/);
+  assert.match(y, /--max-minutes 300 --county "\$COUNTY"/);
+  assert.match(y, /if \[ "\$ALLOW_MASS_REMOVAL" = "true" \]; then args\+=\(--allow-mass-removal\); fi/);
+  assert.match(y, /reconcile, tables/);
   assert.match(y, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_D1_TOKEN \}\}/);
   assert.doesNotMatch(y, /secrets\.CLOUDFLARE_API_TOKEN/);
 });

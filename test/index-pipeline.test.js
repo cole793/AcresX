@@ -504,6 +504,34 @@ test('removal: a parcel gone from the pull is marked removed, but never after a 
   db.close();
 });
 
+test('removal check: only a complete run is recorded complete (what push-d1.mjs reconciles D1 against)', async () => {
+  await loadParcelFeatures();
+  const check = (db, runId) => ({ ...db.raw.prepare('SELECT complete, active_count, reason FROM local_removal_checks WHERE run_id = ?').get(runId) });
+  // A pull_only run over an empty (rebuilt) file marks nothing and holds none of the included parcels.
+  const empty = openIndexDb(':memory:');
+  const pull = await run(empty, { mode: 'pull_only' });
+  assert.equal(pull.status, 'succeeded');
+  assert.equal(check(empty, pull.runId).complete, 0);
+  assert.match(check(empty, pull.runId).reason, /included parcels not active/);
+  empty.close();
+
+  const db = openIndexDb(':memory:');
+  const limited = await run(db, { limit: 2 });
+  assert.deepEqual(check(db, limited.runId), { complete: 0, active_count: null, reason: 'run partial' });
+  const full = await run(db);
+  assert.equal(full.status, 'succeeded');
+  const active = db.activeIds('spokane').length;
+  assert.ok(active > 2);
+  assert.deepEqual(check(db, full.runId), { complete: 1, active_count: active, reason: null });
+  // A short pull (under 90% of the previous one) is not complete.
+  const kept = PARCELS.splice(0, 4);
+  try {
+    const short = await run(db);
+    assert.deepEqual(check(db, short.runId), { complete: 0, active_count: null, reason: 'pull under 90% of the previous run' });
+  } finally { PARCELS.unshift(...kept); }
+  db.close();
+});
+
 test('plan(): the refresh order', () => {
   const base = { source_hash: 'h', score_version: '1', scored_at: ISO, layers_missing: null, index_status: 'active', inclusion_reason: 'rural_acreage' };
   const opts = { sourceHash: 'h', inputsVersion: 'v', scoreVersion: '1', now: ISO };
