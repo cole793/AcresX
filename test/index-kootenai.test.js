@@ -5,7 +5,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as kootenai from '../pipeline/counties/kootenai.mjs';
-import { decide, preExclusion } from '../pipeline/inclusion.mjs';
+import { decide, preExclusion, needsOutline, smallWithoutOutline } from '../pipeline/inclusion.mjs';
+import { sourceHash } from '../pipeline/score-parcel.mjs';
+import { plan } from '../pipeline/build-index.mjs';
+import { createHash } from 'node:crypto';
 import { parcelSamples } from '../pipeline/overlay.mjs';
 import { setPageRetry } from '../pipeline/arcgis.mjs';
 import { sourcesFor } from '../pipeline/store/sources.mjs';
@@ -135,4 +138,84 @@ test('the wells layer names its source by state (IDWR for Kootenai)', async () =
   assert.equal(label('ID'), 'IDWR well database');
   assert.equal(label('WA'), 'WA Ecology well reports');
   assert.equal(label('MT'), 'MBMG GWIC wells');
+});
+
+// ---- Kootenai improved: improvement value, then property_class, then the homeowner exemption
+// (handoff/findings.md 2027-01-01). Rows modelled on the live Assessor_Layers rows the data check
+// found (0296032058AA class 537 with a $90,000 homeowner exemption and $0 improvements, and
+// 51N05W191200 class 534 with a homeowner exemption). Values are synthetic; no owner field.
+const KC_ROW = { PIN: '0296032058AA', PID: '0296032058AA', ApprDist: 3, AssessValue_Date: 20260101, AssessValue_Land: 180000, PclArea_Acres: 2.5 };
+
+test('Kootenai improved: an improved class with $0 improvements is improved', () => {
+  for (const cls of ['534', '537', '541', '546']) {
+    const r = kootenai.attributeRow({ ...KC_ROW, property_class: cls, Property_ClassDescr: `${cls}- x`, AssessValue_Imp: 0, HO_Exemption: 0 }, 7);
+    assert.equal(r.improved, 1, cls); assert.equal(r.improvedSource, 'property_class', cls);
+  }
+  // No improvement value at all: the class still answers.
+  assert.equal(kootenai.attributeRow({ ...KC_ROW, property_class: '537' }).improved, 1);
+});
+
+test('Kootenai improved: a homeowner exemption with $0 improvements is improved', () => {
+  const r = kootenai.attributeRow({ ...KC_ROW, property_class: '512', AssessValue_Imp: 0, HO_Exemption: 90000 });
+  assert.equal(r.improved, 1); assert.equal(r.improvedSource, 'homeowner_exemption');
+  assert.equal(kootenai.attributeRow({ ...KC_ROW, property_class: '520', HO_Exemption: 45000 }).improvedSource, 'homeowner_exemption', 'no improvement value');
+});
+
+test('Kootenai improved: a land-only class with $0 improvements and no exemption is vacant', () => {
+  for (const cls of ['512', '515', '520', '525', '548', '681']) {
+    for (const ho of [0, null, undefined, '']) {
+      const r = kootenai.attributeRow({ ...KC_ROW, property_class: cls, AssessValue_Imp: 0, HO_Exemption: ho });
+      assert.equal(r.improved, 0, `${cls} ${ho}`); assert.equal(r.improvedSource, 'improvement_value');
+    }
+  }
+  const unknown = kootenai.attributeRow({ ...KC_ROW, property_class: '512', HO_Exemption: 0 });
+  assert.equal(unknown.improved, null, 'no value, no class, no exemption: unknown'); assert.equal(unknown.improvedSource, null);
+});
+
+test('Kootenai improved: an improvement value > 0 is improved, from the value', () => {
+  for (const cls of ['512', '537']) {
+    const r = kootenai.attributeRow({ ...KC_ROW, property_class: cls, AssessValue_Imp: 240000, HO_Exemption: 125000 });
+    assert.equal(r.improved, 1); assert.equal(r.improvedSource, 'improvement_value');
+  }
+  const f = fixture('kootenai-assessor-47N03W052200.json').hit.features[0].attributes;
+  assert.equal(kootenai.attributeRow(f, 6).improvedSource, 'improvement_value');
+});
+
+test('Kootenai improved: the index pull already asks for property_class and HO_Exemption, never an owner field', () => {
+  const fields = kootenai.ATTRIBUTE_FIELDS.split(',');
+  for (const f of ['property_class', 'HO_Exemption', 'AssessValue_Imp']) assert.ok(fields.includes(f), f);
+  assert.ok(!fields.some(f => PERSONAL_FIELD.test(f)));
+});
+
+// The stored rows of the last run: hashed before improvedSource existed for Kootenai.
+const GEOMETRY = { type: 'Polygon', coordinates: [[[-116.8, 47.7], [-116.8, 47.71], [-116.79, 47.71], [-116.8, 47.7]]] };
+const hashBefore = r => createHash('sha256').update(JSON.stringify({
+  id: r.pid, acres: r.acreage, outline: { type: GEOMETRY.type, coordinates: GEOMETRY.coordinates },
+  values: ['landValue', 'improvementValue', 'totalValue', 'taxableValue', 'marketLandValue', 'taxYear'].map(k => r.assessment[k] ?? null),
+  propertyClass: r.propUseCode ?? null, exemption: r.exmpCode ?? null
+})).digest('hex').slice(0, 32);
+
+test('Kootenai improved: the next run redoes only the parcels the class or exemption changes', () => {
+  const planFor = attrs => {
+    const r = kootenai.attributeRow(attrs);
+    const stored = { index_status: 'active', source_hash: hashBefore(r), scored_at: '2026-12-30T00:00:00Z', score_version: '7', layers_missing: null };
+    return plan(stored, { inputs_version: 'iv' }, { sourceHash: sourceHash({ pid: r.pid, row: r, geometry: GEOMETRY }), inputsVersion: 'iv', scoreVersion: '7', now: '2027-01-01T00:00:00Z' });
+  };
+  assert.deepEqual(planFor({ ...KC_ROW, property_class: '537', AssessValue_Imp: 0, HO_Exemption: 90000 }), { action: 'score', why: 'source_changed' });
+  assert.deepEqual(planFor({ ...KC_ROW, property_class: '512', AssessValue_Imp: 0, HO_Exemption: 90000 }), { action: 'score', why: 'source_changed' });
+  assert.deepEqual(planFor({ ...KC_ROW, property_class: '534' }), { action: 'score', why: 'source_changed' });
+  // Unchanged: value-derived rows (vacant or improved) and unknown rows keep their stored hash.
+  assert.deepEqual(planFor({ ...KC_ROW, property_class: '512', AssessValue_Imp: 0, HO_Exemption: 0 }), { action: 'skip', why: 'current' });
+  assert.deepEqual(planFor({ ...KC_ROW, property_class: '537', AssessValue_Imp: 300000, HO_Exemption: 90000 }), { action: 'skip', why: 'current' });
+  assert.deepEqual(planFor({ ...KC_ROW, property_class: '512' }), { action: 'skip', why: 'current' });
+});
+
+test('Kootenai improved: a small rural lot that turns improved leaves the index; a big one is rural_improved', () => {
+  const small = kootenai.attributeRow({ ...KC_ROW, PclArea_Acres: 0.6, property_class: '537', AssessValue_Imp: 0 });
+  assert.equal(needsOutline({ acres: small.acreage, improved: small.improved }), false, 'not a candidate: the full run marks it removed');
+  assert.equal(smallWithoutOutline(small), 'small_improved');
+  const big = kootenai.attributeRow({ ...KC_ROW, property_class: '537', AssessValue_Imp: 0 });
+  const go = improved => decide({ id: big.pid, codeReason: kootenai.codeExclusion(big), hasGeometry: true, acres: big.acreage, inCity: 0, improved, publicLand: { coversMost: false, touches: false }, publicHint: kootenai.publicHint(big) });
+  assert.deepEqual(go(big.improved), { included: true, reason: 'rural_improved' });
+  assert.deepEqual(go(0), { included: true, reason: 'rural_acreage' }, 'what the old rule gave');
 });

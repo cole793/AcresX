@@ -10,6 +10,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
 import worker from '../src/index.js';
 import { fakeD1 } from './fake-d1.js';
+import { attributeRow as kootenaiRow } from '../pipeline/counties/kootenai.mjs';
 import { buildSearchQuery, buildPinsQuery, parseSearchParams, MAX_LIMIT, MAX_PINS, LAND_TYPE_SQL } from '../src/services/explore.js';
 
 const ORIGIN = 'https://acresx.test';
@@ -260,6 +261,26 @@ test('search results: fields, no owner data, NULL scores last, bbox finds large 
 });
 
 // ---- Vacant land only, raw / improved land type
+
+test('Kootenai parcels with an improved class or a homeowner exemption and $0 improvements are not listed', async () => {
+  const inner = seed();
+  const base = { AssessValue_Land: 150000, AssessValue_Imp: 0, PclArea_Acres: 5 };
+  const rows = {
+    CLASS537: { property_class: '537', HO_Exemption: 0 },
+    HOMEOWNER: { property_class: '512', HO_Exemption: 90000 },
+    LAND512: { property_class: '512', HO_Exemption: 0 },
+    VALUE: { property_class: '512', AssessValue_Imp: 200000 }
+  };
+  for (const [pin, attrs] of Object.entries(rows)) {
+    const r = kootenaiRow({ PIN: pin, ...base, ...attrs });
+    addParcel(inner, { parcel_id: pin, improved: r.improved, property_class: r.propUseCode, inclusion_reason: r.improved ? 'rural_improved' : 'rural_acreage', score: 8 });
+  }
+  const body = await (await get('/api/explore/search', envWith(recordingDb(inner)))).json();
+  assert.deepEqual(body.results.map(r => r.parcel_id), ['LAND512']);
+  assert.equal(body.total, 1);
+  for (const id of ['CLASS537', 'HOMEOWNER', 'VALUE']) assert.equal((await get(`/api/explore/parcel?county=kootenai&id=${id}`, envWith(recordingDb(inner)))).status, 404, id);
+  assert.equal((await get('/api/explore/parcel?county=kootenai&id=LAND512', envWith(recordingDb(inner)))).status, 200);
+});
 
 test('parcels with a building or an unknown building status are never listed, ranked or counted', async () => {
   const inner = seed();

@@ -2,6 +2,40 @@
 
 Verified facts, decisions and gotchas, each with its source. Newest first.
 
+## 2027-01-01: Kootenai `improved` also from property_class and the homeowner exemption
+
+Builder, branch `claude/kootenai-improved-class`, after a data-checker spot check of the Explore
+index: 339 Explore-listed Kootenai parcels are in an improved class or homeowner-exempt with
+`AssessValue_Imp` 0 (46 in the top 1,000); of 8 checked on imagery about 5 had a house,
+construction or large buildings (0296032058AA class 537 with a $90,000 exemption; 0L7990010040
+class 537 with foundations; 51N05W191200 class 534 with an exemption). 14 read-only statistics
+queries to map.kcgov.us Assessor_Layers 5-11 (no owner fields), 2026-12-31 / 2027-01-01.
+
+- **Class codes** (`property_class` / `Property_ClassDescr`, rows on layers 5-11): 512 Rural
+  residential tract 6,586; 515 Rural residential sub 4,115; 520 Res lot/tract in city 2,996;
+  525 Common areas 1,252; 526 Residential condo 2,928; 527 Commercial condo 1,397; **534 Imp res
+  rural tract 7,953; 537 Imp res rural sub 14,403; 541 Imp res lot/tract in city 43,645; 546 MH
+  personal property 1**; 548 NREV 2,222; 667 Operating property 108; 681 Exempt property 2,721;
+  industrial 314/317/322 land, 336/339/343 "Ind Imp"; commercial 413/416/421 land, 435/438/442
+  "Com Imp", 441 Mixed Use Comm/Ind, 451 Comm-Ind imps leased land. The last two digits follow the
+  Idaho State Tax Commission property categories (12/15/20 land, 34/37/41 the improvements on
+  them, 46 manufactured housing); that reading comes from the descriptions, not from a State Tax
+  Commission document checked here.
+- **Homeowner exemption** (Idaho Code 63-602G) is for an owner-occupied dwelling, so
+  `HO_Exemption` > 0 means a home is there even when the improvement is valued at $0.
+- **Affected rows, county-wide** (`AssessValue_Imp` 0 or null AND (class 534/537/541/546 OR
+  `HO_Exemption` > 0)): 1,509: 541 1,041; 537 227; 534 138; 520 59; 515 23; 512 20; 548 1. Most
+  541 rows are small in-city lots the index never held.
+- **Rule** (`pipeline/counties/kootenai.mjs` `improvedOf`): value > 0 -> 1; else improved class
+  -> 1; else exemption > 0 -> 1; else value 0 -> 0; else NULL. `improvedSource` names the signal.
+- **Re-run.** `sourceHash` (unchanged, `pipeline/score-parcel.mjs`) hashes improved and its
+  source for non-value sources, so only the class/exemption parcels get a new hash: included
+  ones are planned `score:source_changed` and written with `improved = 1` (1 ac and up:
+  `rural_improved` / `city_acreage`); small ones are no longer candidates (`small_improved`) and
+  a complete full run marks them removed. No rules version changes, so nothing else is redone.
+- **Not changed:** the live report's "Assessor lists improvements" notice
+  (`public/coverage-trust.js` `existingStructure`) still reads only the improvement value.
+
 ## 2026-12-09: WA well records: only water-supply wells count (Spokane 53331.9018 "10 ft")
 
 Builder, branch `claude/wa-well-records-filter`. Live queries to Washington Ecology

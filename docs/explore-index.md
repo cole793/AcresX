@@ -111,6 +111,12 @@ Rules:
     row names the signal; `sourceHash` adds `improved` and `improvedSource` only when the
     source is not the improvement value, so only the flag-resolved parcels are rescored once
     (details in `handoff/findings.md`, 2026-12-08).
+  - **Kootenai class and exemption (2027-01-01):** an improved `property_class` (534, 537, 541,
+    546; the improved 3xx/4xx classes are excluded anyway) or `HO_Exemption` > 0 sets
+    `improved = 1` even when `AssessValue_Imp` is 0 or missing (`pipeline/counties/kootenai.mjs`
+    `improvedOf`, `IMPROVED_CLASSES`). `improvedSource` is `property_class` or
+    `homeowner_exemption`, so `sourceHash` changes for those parcels only and the next run
+    redoes them (details in `handoff/findings.md`, 2027-01-01).
 - Owner names are never read for the rule, never stored and never displayed (policy 2026-11-18;
   `CLAUDE.md`). Public land is detected from PAD-US and tax status, not owner name. If the reader
   finds owner-name matching is needed for accuracy ("UNITED STATES", "STATE OF"), it may be used
