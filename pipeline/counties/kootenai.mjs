@@ -88,17 +88,52 @@ export function codeExclusion(row) {
 }
 export const publicHint = row => PUBLIC_CLASS_HINTS.includes(classOf(row.propUseCode));
 
-// Layer attributes -> the row the rule and the index read. improved: assessor improvement value
-// > 0 (the report's /api/property-assessment record, mapKootenaiAssessorRecord).
+// ---- Improved (has a building). Kootenai property_class is the Idaho State Tax Commission
+// category with a leading use digit (3 industrial, 4 commercial, 5 residential/other): land
+// categories 12 / 15 / 20 ("512- Rural residential tract", "515- Rural residential sub",
+// "520- Res lot/tract in city") and their improvement categories 34 / 37 / 41 ("534- Imp res rural
+// tract", "537- Imp res rural sub", "541- Imp res lot/tract in city"); 46 manufactured housing.
+// Codes and descriptions: Property_ClassDescr on Assessor_Layers 5-11, read 2026-12-31
+// (handoff/findings.md 2027-01-01). The county assigns the improved class to a parcel with a
+// building even when AssessValue_Imp is 0 (new construction not yet valued, a house on the roll
+// at $0), and the homeowner exemption (HO_Exemption, Idaho Code 63-602G) is granted only for an
+// owner-occupied dwelling, so either one means a building is there.
+export const IMPROVED_CLASSES = Object.freeze({
+  '534': 'Imp res rural tract', '537': 'Imp res rural sub', '541': 'Imp res lot/tract in city', '546': 'MH personal property',
+  // Excluded anyway as commercial_industrial; listed so improved reads right if that ever changes.
+  '336': 'Ind Imp rural tract', '339': 'Ind Imp rural subdiv', '343': 'Ind Imp lot/tract in city',
+  '435': 'Com Imp rural tracts', '438': 'Com Imp rural subdiv', '442': 'Com Imp lot/tract in city', '451': 'Comm-Ind imps leased land'
+});
+
+// improved, first signal that answers (improvedSource names it; null when none):
+//   1. improvement_value: AssessValue_Imp > 0 (the report's /api/property-assessment record,
+//      mapKootenaiAssessorRecord, and its "Assessor lists improvements" test).
+//   2. property_class: an IMPROVED_CLASSES code, whatever the improvement value.
+//   3. homeowner_exemption: HO_Exemption > 0, whatever the improvement value.
+//   4. improvement_value again: AssessValue_Imp 0 -> vacant (0). No value at all -> null.
+// sourceHash (pipeline/score-parcel.mjs) hashes improved and its source when it is not
+// improvement_value, so the parcels signals 2-3 change get a new hash and the next run redoes
+// only them; every other parcel keeps its stored hash.
+export function improvedOf(attrs = {}, assessment = mapKootenaiAssessorRecord(attrs)) {
+  const imp = assessment.improvementValue;
+  const known = imp != null && Number.isFinite(Number(imp));
+  if (known && Number(imp) > 0) return { improved: 1, improvedSource: 'improvement_value' };
+  if (Object.prototype.hasOwnProperty.call(IMPROVED_CLASSES, classOf(attrs.property_class))) return { improved: 1, improvedSource: 'property_class' };
+  const ho = Number(assessment.homeownerExemption);
+  if (assessment.homeownerExemption != null && Number.isFinite(ho) && ho > 0) return { improved: 1, improvedSource: 'homeowner_exemption' };
+  if (known) return { improved: 0, improvedSource: 'improvement_value' };
+  return { improved: null, improvedSource: null };
+}
+
+// Layer attributes -> the row the rule and the index read.
 export function attributeRow(attrs = {}, layerId = null) {
   const assessment = mapKootenaiAssessorRecord(attrs, layerId);
-  const imp = assessment.improvementValue;
   return {
     pid: str(attrs.PIN).toUpperCase(),
     acreage: assessment.assessorAcres,
     propUseCode: classOf(attrs.property_class) || null,
     exmpCode: null,
-    improved: imp == null || !Number.isFinite(Number(imp)) ? null : Number(imp) > 0 ? 1 : 0,
+    ...improvedOf(attrs, assessment),
     assessment
   };
 }
