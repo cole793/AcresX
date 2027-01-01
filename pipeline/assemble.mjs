@@ -18,10 +18,12 @@ import {
 } from './report-inputs.mjs';
 import { LAYER_RETRIES, LAYER_RETRY_BACKOFF_MS } from './config.mjs';
 import { TERRAIN_FAILED } from './columns.mjs';
+import { INDEX_JOB } from '../src/services/cost-context.js';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const ORIGIN = 'https://acresx.index';
-const ENV = {};
+// INDEX_JOB: lets /api/cost-context measure road access from the parcel outline (index only).
+const ENV = { [INDEX_JOB]: true };
 
 // One in-process call: POST path with a JSON body -> { ok, status, data } (data null when the
 // answer is not JSON, as the page's response.json() would throw).
@@ -73,7 +75,7 @@ export function followupFailed(name, value) {
     case 'zoningDevelopmentPotential': return Boolean(value && value.available === false && value.error);
     case 'powerIntelligence': return Boolean(value && value.available === false && value.error);
     case 'buildableArea': return value?.status === 'unavailable';
-    case 'costContext': return value?.roadAccess?.status === 'source_unavailable';
+    case 'costContext': return value?.roadAccess?.status === 'source_unavailable' || value?.roadAccess?.frontage?.status === 'source_unavailable';
     default: return false;
   }
 }

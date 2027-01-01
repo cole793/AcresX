@@ -740,24 +740,35 @@ vacant land, both raw and improved, that's ranked/listed." (Kootenai: 16,128 `im
   status were left out." The `improved` filter is gone: `improved=no` is accepted as a no-op, any
   other value is a 400. `rural_improved` is no longer an `inclusion_reason` choice (400).
 - **`land_type`** on every result row: `raw` | `improved` | `unknown`, computed in SQL
-  (`LAND_TYPE_SQL`; no new column, no D1 write). Columns used: `power_line_distance_ft`,
-  `road_distance_ft`, `road_public` (filled by `pipeline/columns.mjs` from power intelligence
-  `nearestLine` and cost-context `roadAccess`).
-  - *improved*: `power_line_distance_ft <= 300` AND (`road_distance_ft <= 100` OR
-    `road_public = 1`). If the county has no road data at all (no active row with either road
-    column), the power condition alone decides.
-  - *raw*: measured and not improved (power farther than 300 ft, or power near but the nearest
-    road is private/unmarked and farther than 100 ft).
-  - *unknown*: `power_line_distance_ft` NULL, or power within 300 ft but this row has no road data
-    while the county does.
-  - Caveats: `road_distance_ft` is from the parcel's interior point (assumed homesite) to the
-    nearest mapped road of any kind, and `road_public` describes that nearest road; a NULL power
-    distance covers both "lookup failed" and "no line found", so both read as unknown.
+  (`LAND_TYPE_SQL`; no new column, no D1 write). Columns used: `power_line_distance_ft` and
+  `power_line_source`, `road_distance_ft`, `road_public` (filled by `pipeline/columns.mjs`
+  `indexPowerLine` from power intelligence `nearestLine`, and `indexRoad` from cost-context
+  `roadAccess.frontage`). Rule as of 2027-01 (data-checker spot check: transmission-only
+  distances and interior-point road distances made town parcels "raw"):
+  - *power*: a distance is stored only for a usable distribution-level line
+    (`nearestLine.usableForCost === true` and `lineType === 'distribution'`: a utility's own
+    distribution map, or an OSM distribution feature within 1,000 ft). Otherwise the distance is
+    NULL and `power_line_source` says why: `transmission_only`, `unconfirmed_osm`,
+    `utility_map_none_within` (Avista's map has no line within 1 mile), `no_line_data`. Measured
+    rows say `utility_map` or `osm_mapped`. Rows from before this rule (`"<lineType> · <label>"`)
+    are read through `powerLineSourceCode` / `POWER_FT_SQL` (a transmission or unknown-voltage
+    line reads as NULL) until the next run rewrites them.
+  - *road*: `road_distance_ft` is from the parcel BOUNDARY to the nearest road centerline (0 when
+    it touches or crosses; `src/services/road-access.js` `lookupRoadFrontage`, asked only by the
+    index job, which sends the outline); `road_public = 1` when a public road centerline is within
+    50 ft of the boundary (frontage). The report's driveway distance is unchanged (interior point).
+  - *improved*: usable power within 300 ft AND (`road_distance_ft <= 100` OR `road_public = 1`).
+  - *raw*: a known value fails (usable power farther than 300 ft, or the road lookup answered and
+    no road is within 100 ft and no public road fronts the parcel).
+  - *unknown*: anything else (power or road not measured). The old "county without road data:
+    power alone decides" rule is gone.
+- **Ranking.** `sort=score` breaks ties by `buildable_acres DESC`, then `acres DESC`, then
+  `parcel_id` (many parcels share a top score; ties by id alone listed the lowest ids first).
 - **Filter** `land_type=raw|improved` (comma list; both, the default, is no filter). A specific
   choice never matches an unknown; those are counted in `unknownCounts.land_type`.
 - **Page.** Title "Vacant land in <County> County", status "N vacant parcels match in ...", a
-  land-type chip on each row and popup (tooltip: "Improved land: power within 300 ft and road
-  access; no buildings."), and a "Land type" select with that definition under it in place of the
+  land-type chip on each row and popup (tooltip: the improved-land definition above), the power
+  fact as "Power 120 ft" or "Power: unknown (no line map)" (never a transmission-line distance), and a "Land type" select with that definition under it in place of the
   "Buildings" select. The score is unchanged.
 
 ## 8. Refactors needed for shared scoring (later PRs)

@@ -28,7 +28,9 @@ export function gitSha() {
 // The pipeline's own input rules: bump when the request builders or column mapping change in a way
 // that changes stored inputs in every county. A change for one state goes in stateInputs() below,
 // so the other states' parcels stay current.
-export const PIPELINE_INPUTS_VERSION = 1;
+//   2 (2027-01): power_line_distance_ft only from a usable distribution line (power_line_source
+//     codes), road columns from the parcel boundary (cost-context body carries the outline).
+export const PIPELINE_INPUTS_VERSION = 2;
 
 // The rules that apply to one state's parcels only. Absent for the other states, so adding one
 // leaves their keys (and stored inputs) untouched.

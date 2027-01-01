@@ -250,7 +250,7 @@ test('search results: fields, no owner data, NULL scores last, bbox finds large 
   assert.equal(b2.score_provisional, false); assert.equal(b2.improved, false); assert.equal(b2.land_type, 'unknown'); assert.equal(b2.situs_city, 'Rathdrum');
   assert.equal(b2.state, 'ID'); assert.equal(b2.county, 'Kootenai');
   assert.equal(body.state, 'ID'); assert.equal(body.countyName, 'Kootenai');
-  for (const key of ['land_type', 'parcel_id', 'lat', 'lng', 'acres', 'buildable_acres', 'score', 'score_rating', 'zoning_code', 'flood_share_pct', 'wetlands_category', 'slope_median_pct', 'septic_grade', 'well_depth_ft', 'public_water', 'power_provider', 'power_line_distance_ft', 'inclusion_reason', 'layers_missing']) {
+  for (const key of ['land_type', 'parcel_id', 'lat', 'lng', 'acres', 'buildable_acres', 'score', 'score_rating', 'zoning_code', 'flood_share_pct', 'wetlands_category', 'slope_median_pct', 'septic_grade', 'well_depth_ft', 'public_water', 'power_provider', 'power_line_distance_ft', 'power_line_source', 'inclusion_reason', 'layers_missing']) {
     assert.ok(key in b2, key);
   }
   assert.ok(!Object.keys(b2).some(k => /owner|mail|address|list_price/i.test(k)));
@@ -310,7 +310,10 @@ const LAND_CASES = [
   ['RAW_FAR_POWER_NOROAD', 5000, null, null, 'raw'],  // power far: raw whatever the road data says
   ['RAW_PRIVATE_FAR', 50, 101, 0, 'raw'],             // power near, nearest road private and 101 ft away
   ['UNK_NO_POWER', null, 10, 1, 'unknown'],           // power line distance not measured
-  ['UNK_NO_ROAD', 50, null, null, 'unknown']          // power near, this row has no road data
+  ['UNK_NO_ROAD', 50, null, null, 'unknown'],         // power near, this row has no road data
+  ['RAW_NO_ROAD_NEAR', null, null, 0, 'raw'],         // road lookup answered: no road within the search, no frontage
+  ['RAW_ROAD_FAR_NO_POWER', null, 400, 0, 'raw'],     // power unknown but the road access fails: raw
+  ['UNK_FRONTAGE_NO_POWER', null, 0, 1, 'unknown']    // public frontage, but no usable power line: not raw
 ];
 
 test('land_type: raw, improved or unknown from power line and road access', async () => {
@@ -320,16 +323,67 @@ test('land_type: raw, improved or unknown from power line and road access', asyn
   const got = Object.fromEntries(body.results.map(r => [r.parcel_id, r.land_type]));
   assert.deepEqual(got, Object.fromEntries(LAND_CASES.map(c => [c[0], c[4]])));
 
-  // A county with no road data at all: the power condition alone decides.
+  // No road data: power near is not enough any more (unknown, not improved); power far is raw.
   const noRoads = seed();
   addParcel(noRoads, { parcel_id: 'N1', power_line_distance_ft: 200 });
   addParcel(noRoads, { parcel_id: 'N2', power_line_distance_ft: 400 });
   addParcel(noRoads, { parcel_id: 'N3', power_line_distance_ft: null });
-  addParcel(noRoads, { parcel_id: 'G1', county_key: 'gallatin', state: 'MT', power_line_distance_ft: 200, road_distance_ft: 5000, road_public: 0 });
-  // A removed row with road data does not count as the county having road data.
-  addParcel(noRoads, { parcel_id: 'X1', index_status: 'removed', road_distance_ft: 10, road_public: 1 });
   const nb = await (await get('/api/explore/search', envWith(recordingDb(noRoads)))).json();
-  assert.deepEqual(Object.fromEntries(nb.results.map(r => [r.parcel_id, r.land_type])), { N1: 'improved', N2: 'raw', N3: 'unknown' });
+  assert.deepEqual(Object.fromEntries(nb.results.map(r => [r.parcel_id, r.land_type])), { N1: 'unknown', N2: 'raw', N3: 'unknown' });
+});
+
+test('power line: only a usable distribution distance counts; old transmission rows read as unknown', async () => {
+  const inner = seed();
+  // New rows (pipeline/columns.mjs indexPowerLine): a code, and a distance only for utility_map / osm_mapped.
+  addParcel(inner, { parcel_id: 'NEW-UTIL', power_line_distance_ft: 90, power_line_source: 'utility_map', road_distance_ft: 0, road_public: 1 });
+  addParcel(inner, { parcel_id: 'NEW-TX', power_line_distance_ft: null, power_line_source: 'transmission_only', road_distance_ft: 0, road_public: 1 });
+  addParcel(inner, { parcel_id: 'NEW-NONE', power_line_distance_ft: null, power_line_source: 'no_line_data', road_distance_ft: 0, road_public: 1 });
+  // Rows written before the rule: "<lineType> · <label>" with a distance for any line.
+  addParcel(inner, { parcel_id: 'OLD-TX', power_line_distance_ft: 120, power_line_source: 'transmission · HIFLD', road_distance_ft: 0, road_public: 1 });
+  addParcel(inner, { parcel_id: 'OLD-UNK', power_line_distance_ft: 80, power_line_source: 'unknown · OSM', road_distance_ft: 0, road_public: 1 });
+  addParcel(inner, { parcel_id: 'OLD-AVISTA', power_line_distance_ft: 40, power_line_source: 'distribution · Avista map', road_distance_ft: 0, road_public: 1 });
+  // Old OSM distribution rows: within OSM_COST_MAX_FT (1,000 ft) the report used the distance; farther it was "not confirmed".
+  addParcel(inner, { parcel_id: 'OLD-OSM-NEAR', power_line_distance_ft: 240, power_line_source: 'distribution · OSM', road_distance_ft: 0, road_public: 1 });
+  addParcel(inner, { parcel_id: 'OLD-OSM-FAR', power_line_distance_ft: 4000, power_line_source: 'distribution · OSM', road_distance_ft: 0, road_public: 1 });
+  const body = await (await get('/api/explore/search?limit=500', envWith(recordingDb(inner)))).json();
+  const by = Object.fromEntries(body.results.map(r => [r.parcel_id, r]));
+  assert.deepEqual(Object.fromEntries(Object.entries(by).map(([id, r]) => [id, [r.power_line_distance_ft, r.power_line_source, r.land_type]])), {
+    'NEW-UTIL': [90, 'utility_map', 'improved'],
+    'NEW-TX': [null, 'transmission_only', 'unknown'],
+    'NEW-NONE': [null, 'no_line_data', 'unknown'],
+    'OLD-TX': [null, 'transmission_only', 'unknown'],
+    'OLD-UNK': [null, 'unconfirmed_osm', 'unknown'],
+    'OLD-AVISTA': [40, 'utility_map', 'improved'],
+    'OLD-OSM-NEAR': [240, 'osm_mapped', 'improved'],
+    'OLD-OSM-FAR': [null, 'unconfirmed_osm', 'unknown']
+  });
+  // The power-line filter never matches a transmission distance either; those count as unknown.
+  const near = await (await get('/api/explore/search?max_power_line_ft=500', envWith(recordingDb(inner)))).json();
+  assert.deepEqual(near.results.map(r => r.parcel_id).sort(), ['NEW-UTIL', 'OLD-AVISTA', 'OLD-OSM-NEAR']);
+  assert.equal(near.unknownCounts.power_line, 5);
+  const osmFar = await (await get('/api/explore/parcel?id=OLD-OSM-FAR', envWith(recordingDb(inner)))).json();
+  assert.deepEqual([osmFar.result.power_line_distance_ft, osmFar.result.power_line_source, osmFar.result.land_type], [null, 'unconfirmed_osm', 'unknown']);
+  // The single-parcel card answers the same field.
+  const one = await (await get('/api/explore/parcel?id=OLD-TX', envWith(recordingDb(inner)))).json();
+  assert.deepEqual([one.result.power_line_distance_ft, one.result.power_line_source, one.result.land_type], [null, 'transmission_only', 'unknown']);
+});
+
+test('sort=score: ties go to the larger buildable area, then the larger parcel, then the id', async () => {
+  const inner = seed();
+  addParcel(inner, { parcel_id: 'A1', score: 9.18, buildable_acres: 2, acres: 5 });
+  addParcel(inner, { parcel_id: 'A2', score: 9.18, buildable_acres: 8, acres: 10 });
+  addParcel(inner, { parcel_id: 'A3', score: 9.18, buildable_acres: 8, acres: 20 });
+  addParcel(inner, { parcel_id: 'A4', score: 9.18, buildable_acres: null, acres: 40 });
+  addParcel(inner, { parcel_id: 'A5', score: 9.5, buildable_acres: 1, acres: 1 });
+  addParcel(inner, { parcel_id: 'A0', score: 9.18, buildable_acres: 2, acres: 5 });
+  const db = recordingDb(inner);
+  const body = await (await get('/api/explore/search', envWith(db))).json();
+  assert.deepEqual(body.results.map(r => r.parcel_id), ['A5', 'A3', 'A2', 'A0', 'A1', 'A4']);
+  const list = db.calls.find(c => /ORDER BY/.test(c.sql));
+  assert.match(list.sql, /ORDER BY score DESC, buildable_acres DESC, acres DESC, parcel_id ASC LIMIT \?\d+ OFFSET \?\d+$/);
+  // Other sorts keep the id as their only tie-break.
+  const q = buildSearchQuery(parseSearchParams(new URLSearchParams('sort=acres')), 'kootenai');
+  assert.match(q.listSql, /ORDER BY acres DESC, parcel_id ASC/);
 });
 
 test('land_type filter: one choice matches only that type, unknowns are counted, both is the default', async () => {
@@ -344,17 +398,17 @@ test('land_type filter: one choice matches only that type, unknowns are counted,
   const imp = await (await get('/api/explore/search?land_type=improved&min_acres=1', envWith(recordingDb(inner)))).json();
   assert.deepEqual(ids(imp), want('improved'));
   assert.equal(imp.total, 3);
-  assert.deepEqual(imp.unknownCounts, { improved: 0, land_type: 3 }, 'UNK_NO_POWER, UNK_NO_ROAD, UNK_FLOOD');
+  assert.deepEqual(imp.unknownCounts, { improved: 0, land_type: 4 }, 'UNK_NO_POWER, UNK_NO_ROAD, UNK_FRONTAGE_NO_POWER, UNK_FLOOD');
   assert.ok(imp.results.every(r => r.land_type === 'improved'));
 
   const raw = await (await get('/api/explore/search?land_type=raw&min_acres=1', envWith(recordingDb(inner)))).json();
   assert.deepEqual(ids(raw), want('raw'));
   assert.ok(raw.results.every(r => r.land_type === 'raw'));
-  assert.deepEqual(raw.unknownCounts, { improved: 0, land_type: 3 });
+  assert.deepEqual(raw.unknownCounts, { improved: 0, land_type: 4 });
   // With the flood filter on, UNK_FLOOD fails flood and is no longer a land type unknown.
   const rawFlood = await (await get('/api/explore/search?land_type=RAW&min_acres=1&flood=none', envWith(recordingDb(inner)))).json();
   assert.deepEqual(ids(rawFlood), []);
-  assert.deepEqual(rawFlood.unknownCounts, { improved: 0, flood: 3, land_type: 0 });
+  assert.deepEqual(rawFlood.unknownCounts, { improved: 0, flood: want('raw').length, land_type: 0 });
 
   for (const qs of ['', 'land_type=raw,improved', 'land_type=improved,raw']) {
     const both = await (await get(`/api/explore/search?min_acres=1&limit=500&${qs}`, envWith(recordingDb(inner)))).json();
@@ -555,7 +609,7 @@ test('explore.js links to the report in the deep-link form and words unknown cou
   assert.deepEqual([...ex.unknownMessages({ improved: 84, land_type: 1 })],
     ['84 parcels with unknown building status were left out.', '1 more parcel has an unknown land type (no power line or road data) and was left out.']);
   assert.match(ex.landTypeChip('improved'), /Improved land/);
-  assert.match(ex.landTypeChip('improved'), /title="Improved land: power within 300 ft and road access; no buildings\."/);
+  assert.match(ex.landTypeChip('improved'), /title="Improved land: a mapped distribution power line within 300 ft and road access \(a road within 100 ft of the parcel line, or public road frontage\); no buildings\. Unknown when either is not mapped\."/);
   assert.match(ex.landTypeChip('raw'), /Raw land/);
   assert.match(ex.landTypeChip(null), /Land type unknown/);
   assert.equal(ex.statusText(1234, 'Kootenai'), '1,234 vacant parcels match in Kootenai County.');
@@ -567,7 +621,7 @@ test('the page lists vacant land: no building filter, a land type filter with it
   assert.doesNotMatch(html, /name="improved"/);
   assert.doesNotMatch(html, /rural_improved/);
   assert.match(html, /<select name="land_type"[^>]*><option value="">Raw and improved<\/option><option value="raw">[^<]+<\/option><option value="improved">/);
-  assert.match(html, /Improved land: power within 300 ft and road access; no buildings\./);
+  assert.match(html, /Improved land: a mapped distribution power line within 300 ft and road access \(a road within 100 ft of the parcel line, or public road frontage\); no buildings\./);
   assert.match(html, />Vacant land</);
   assert.match(read('explore.js'), /Vacant land in \$\{state\.countyName\} County/);
 });
@@ -586,10 +640,17 @@ test('explore.js: summary facts say unknown honestly, paging text, compact pins 
     slope_median_pct: 4, slope_max_pct: 18, septic_grade: 'moderate', well_depth_ft: 240, power_line_distance_ft: 120, power_provider: 'Avista Utilities', public_water: 'none', situs_city: 'Rathdrum' }));
   assert.deepEqual({ ...full }, {
     Buildable: '4.26 ac', Zoning: 'AG · Agricultural', Flood: 'Not in a flood zone', Wetlands: 'Nearby, not on the parcel', Slope: '4% typical, 18% steepest',
-    Septic: 'Moderate', 'Well depth': 'about 240 ft', Power: '120 ft to a line · Avista Utilities', 'Public water': 'Not available', 'Nearest city': 'Rathdrum'
+    Septic: 'Moderate', 'Well depth': 'about 240 ft', Power: '120 ft to a distribution line · Avista Utilities', 'Public water': 'Not available', 'Nearest city': 'Rathdrum'
   });
   assert.equal(ex.summaryFacts({ ...blank, flood_share_pct: 12.4 })[2][1], '12% in a flood zone');
   assert.equal(ex.summaryFacts({ ...blank, power_provider: 'Avista Utilities' })[7][1], 'line distance unknown · Avista Utilities');
+  assert.equal(ex.summaryFacts({ ...blank, power_line_source: 'no_line_data', power_provider: 'City of Cheney' })[7][1], 'line distance unknown (no line map) · City of Cheney');
+  assert.equal(ex.summaryFacts({ ...blank, power_line_source: 'transmission_only' })[7][1], 'line distance unknown (only a transmission line mapped)');
+  assert.equal(ex.powerText({ power_line_distance_ft: null, power_line_source: 'no_line_data' }).text, 'Power: unknown (no line map)');
+  assert.equal(ex.powerText({ power_line_distance_ft: null, power_line_source: 'transmission_only' }).text, 'Power: unknown (only a transmission line mapped)');
+  assert.equal(ex.powerText({ power_line_distance_ft: 1234, power_line_source: 'utility_map' }).text, 'Power 1,234 ft');
+  assert.equal(ex.powerText({ power_line_distance_ft: 90, power_line_source: 'osm_mapped' }).text, 'Power 90 ft (OSM)');
+  assert.equal(ex.powerText({ power_line_distance_ft: null, power_line_source: null }).text, null);
   assert.equal(ex.pageText(0, 40, 19783), 'Showing 1–40 of 19,783');
   assert.equal(ex.pageText(19760, 23, 19783), 'Showing 19,761–19,783 of 19,783');
   assert.equal(ex.pageText(0, 0, 0), '');

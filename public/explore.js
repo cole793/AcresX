@@ -51,7 +51,23 @@
   }
 
   const LAND_TYPE_LABELS = { raw: 'Raw land', improved: 'Improved land', unknown: 'Land type unknown' };
-  const LAND_TYPE_HELP = 'Improved land: power within 300 ft and road access; no buildings.';
+  const LAND_TYPE_HELP = 'Improved land: a mapped distribution power line within 300 ft and road access (a road within 100 ft of the parcel line, or public road frontage); no buildings. Unknown when either is not mapped.';
+
+  // Power line, as the index stores it (power_line_source, src/services/explore.js): a distance
+  // only from a usable distribution line map; otherwise why there is none, never a fake distance.
+  const POWER_UNKNOWN_WHY = {
+    no_line_data: 'no line map',
+    transmission_only: 'only a transmission line mapped',
+    unconfirmed_osm: 'mapped line not confirmed',
+    utility_map_none_within: 'no line on the utility map within 1 mile'
+  };
+  // { ft: '120' | null, text: 'Power 120 ft' | 'Power: unknown (no line map)' | null }
+  function powerText(r) {
+    const ft = fmt(r.power_line_distance_ft, 0);
+    if (ft !== null) return { ft, text: `Power ${ft} ft${r.power_line_source === 'osm_mapped' ? ' (OSM)' : ''}` };
+    const why = POWER_UNKNOWN_WHY[r.power_line_source];
+    return { ft: null, text: why ? `Power: unknown (${why})` : null };
+  }
   function landTypeChip(type) {
     const t = LAND_TYPE_LABELS[type] ? type : 'unknown';
     return `<span class="ex-chip ex-chip-${t}" title="${esc(LAND_TYPE_HELP)}">${esc(LAND_TYPE_LABELS[t])}</span>`;
@@ -77,8 +93,10 @@
     const flood = r.flood_share_pct === null || r.flood_share_pct === undefined ? null : Number(r.flood_share_pct) === 0 ? 'Not in a flood zone' : `${fmt(r.flood_share_pct, 0)}% in a flood zone`;
     const slope = [r.slope_median_pct != null ? `${fmt(r.slope_median_pct, 0)}% typical` : null, r.slope_max_pct != null ? `${fmt(r.slope_max_pct, 0)}% steepest` : null].filter(Boolean).join(', ') || null;
     const zoning = [r.zoning_code, r.zoning_name].filter(Boolean).join(' · ') || null;
-    const powerDist = fmt(r.power_line_distance_ft, 0);
-    const power = powerDist === null && !r.power_provider ? null : [powerDist === null ? 'line distance unknown' : `${powerDist} ft to a line`, r.power_provider || null].filter(Boolean).join(' · ');
+    const pw = powerText(r);
+    const why = POWER_UNKNOWN_WHY[r.power_line_source];
+    const line = pw.ft !== null ? `${pw.ft} ft to a distribution line${r.power_line_source === 'osm_mapped' ? ' (OpenStreetMap)' : ''}` : `line distance unknown${why ? ` (${why})` : ''}`;
+    const power = pw.ft === null && !r.power_provider && !why ? null : [line, r.power_provider || null].filter(Boolean).join(' · ');
     const buildable = fmt(r.buildable_acres, 2);
     const well = fmt(r.well_depth_ft, 0);
     return [
@@ -177,7 +195,7 @@
     return out;
   }
 
-  root.AcresXExplore = { reportLink, unknownMessages, badgeHtml, ratingHtml, quickScoreKey, QUICK_SCORES, shortCount, stripMove, esc, landTypeChip, statusText, pageText, summaryFacts, decodePins, labelMode, scoreLabel, placeLabels, PIN_COLOR };
+  root.AcresXExplore = { reportLink, powerText, unknownMessages, badgeHtml, ratingHtml, quickScoreKey, QUICK_SCORES, shortCount, stripMove, esc, landTypeChip, statusText, pageText, summaryFacts, decodePins, labelMode, scoreLabel, placeLabels, PIN_COLOR };
   if (!doc || !root.L || !doc.getElementById('map')) return;
 
   // ---- Page
@@ -376,7 +394,7 @@
     const b = fmt(r.buildable_acres, 1); facts.push(b === null ? `<span>Buildable ${unk}</span>` : `<span>${esc(b)} ac buildable</span>`);
     const slope = fmt(r.slope_max_pct, 0); facts.push(slope === null ? `<span>Slope ${unk}</span>` : `<span>${esc(slope)}% max slope</span>`);
     facts.push(r.flood_share_pct === null ? `<span>Flood ${unk}</span>` : Number(r.flood_share_pct) === 0 ? '<span>No flood zone</span>' : `<span>${esc(fmt(r.flood_share_pct, 0))}% flood zone</span>`);
-    const p = fmt(r.power_line_distance_ft, 0); facts.push(p === null ? `<span>Power ${unk}</span>` : `<span>Power ${esc(p)} ft</span>`);
+    const pw = powerText(r); facts.push(pw.text === null ? `<span>Power ${unk}</span>` : `<span>${esc(pw.text)}</span>`);
     const line = [r.zoning_code ? `Zoning ${esc(r.zoning_code)}` : `Zoning ${unk}`, r.situs_city ? esc(r.situs_city) : null].filter(Boolean).join(' · ');
     return `<li class="ex-card" tabindex="0" data-i="${i}" data-id="${esc(r.parcel_id)}">
       <div class="ex-card-top">${badge(r)}${ratingHtml(r)}<span class="ex-acres">${esc(fmt(r.acres, 2) ?? '?')} ac</span>${landTypeChip(r.land_type)}</div>

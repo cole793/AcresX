@@ -17,6 +17,7 @@
 //   (improved = 1). Rows whose building status is NULL are left out too and counted in
 //   unknownCounts.improved. Each result carries land_type (see LAND_TYPE_SQL).
 import { json } from '../shared/http.js';
+import { OSM_COST_MAX_FT } from './power-intelligence.js';
 
 export const DEFAULT_COUNTY = 'kootenai';
 export const MAX_LIMIT = 500;
@@ -45,29 +46,60 @@ const SORTS = { score: 'score', acres: 'acres', buildable: 'buildable_acres' };
 const RESULT_COLUMNS = [
   'parcel_id', 'lat', 'lng', 'acres', 'buildable_acres', 'score', 'score_rating', 'score_provisional',
   'zoning_code', 'zoning_name', 'flood_share_pct', 'wetlands_category', 'slope_median_pct', 'slope_max_pct',
-  'septic_grade', 'well_depth_ft', 'public_water', 'power_provider', 'power_line_distance_ft', 'improved',
+  'septic_grade', 'well_depth_ft', 'public_water', 'power_provider', 'power_line_distance_ft', 'power_line_source', 'improved',
   'inclusion_reason', 'layers_missing', 'situs_city'
 ];
 
+// power_line_source (pipeline/columns.mjs indexPowerLine): where the stored power line distance
+// comes from, or why there is none. Only the first two carry a distance.
+export const POWER_LINE_SOURCES = Object.freeze(['utility_map', 'osm_mapped', 'utility_map_none_within', 'transmission_only', 'unconfirmed_osm', 'no_line_data']);
+export const POWER_LINE_MEASURED = Object.freeze(['utility_map', 'osm_mapped']);
+// Rows written before the stricter rule stored "<lineType> · <source label>" and a distance for any
+// line (a HIFLD transmission line, an OSM line of unknown voltage, an OSM distribution line too far
+// to trust). Read as the codes above until the next index run rewrites them. An old OSM
+// distribution distance counts only within OSM_COST_MAX_FT (power-intelligence.js), as the report's
+// cost model uses it; a farther one was the report's "distance not confirmed" line.
+const LEGACY_OSM = /\bOSM\b|OpenStreetMap/i;
+export function powerLineSourceCode(value, distanceFt = null) {
+  const v = String(value ?? '').trim();
+  if (!v) return null;
+  if (POWER_LINE_SOURCES.includes(v)) return v;
+  if (/^transmission\b/i.test(v)) return 'transmission_only';
+  if (/^unknown\b/i.test(v)) return 'unconfirmed_osm';
+  if (/^distribution\b/i.test(v)) {
+    if (!LEGACY_OSM.test(v)) return 'utility_map';
+    const ft = distanceFt === null || distanceFt === undefined ? NaN : Number(distanceFt);
+    return Number.isFinite(ft) && ft <= OSM_COST_MAX_FT ? 'osm_mapped' : 'unconfirmed_osm';
+  }
+  return null;
+}
+// The power line distance a search may use: NULL for an old row whose line was a transmission line,
+// of unknown voltage, or an OSM line farther than OSM_COST_MAX_FT (new rows already store NULL).
+export const POWER_FT_SQL = "(CASE WHEN power_line_source LIKE 'transmission%' OR power_line_source LIKE 'unknown%'"
+  + " OR (power_line_source LIKE 'distribution%' AND (power_line_source LIKE '%OSM%' OR power_line_source LIKE '%OpenStreetMap%')"
+  + ` AND (power_line_distance_ft IS NULL OR power_line_distance_ft > ${Number(OSM_COST_MAX_FT)}))`
+  + ' THEN NULL ELSE power_line_distance_ft END)';
+const SELECT_COLUMNS = RESULT_COLUMNS.map(c => (c === 'power_line_distance_ft' ? `${POWER_FT_SQL} AS power_line_distance_ft` : c)).join(', ');
+
 // Land type of a vacant parcel (no building), from columns the pipeline fills
-// (pipeline/columns.mjs layerColumns): power_line_distance_ft, road_distance_ft, road_public.
-//   improved: power line within 300 ft AND road access (nearest mapped road within 100 ft, or the
-//             nearest road is public). When the county has no road data at all (no active row with
-//             road_distance_ft or road_public), the power condition alone decides.
-//   raw:      measured and not improved.
-//   unknown:  power line distance NULL, or power within 300 ft but this row's road data missing
-//             while the county has road data (cannot tell; never counted as raw or improved).
-// Computed in SQL; the thresholds are fixed numbers from this module, never user input. ?1 is the
-// county key, bound first by buildSearchQuery().
+// (pipeline/columns.mjs indexPowerLine / indexRoad): the usable power line distance (POWER_FT_SQL),
+// road_distance_ft (from the parcel boundary) and road_public (a public road fronts the parcel).
+//   improved: usable power line within 300 ft AND road access (a road within 100 ft of the
+//             boundary, or public road frontage).
+//   raw:      a known value fails: the usable power line is over 300 ft away, or the road lookup
+//             answered and no road is within 100 ft and no public road fronts the parcel.
+//   unknown:  anything else (power distance NULL: no usable line map, only a transmission line; or
+//             no road answer). Never counted as raw or improved.
+// Computed in SQL; the thresholds are fixed numbers from this module, never user input.
 export const IMPROVED_LAND_POWER_FT = 300;
 export const IMPROVED_LAND_ROAD_FT = 100;
-const COUNTY_HAS_ROADS = "EXISTS (SELECT 1 FROM parcels AS r WHERE r.county_key = ?1 AND r.index_status = 'active' AND (r.road_distance_ft IS NOT NULL OR r.road_public IS NOT NULL))";
-export const LAND_TYPE_SQL = `(CASE WHEN power_line_distance_ft IS NULL THEN 'unknown'`
-  + ` WHEN power_line_distance_ft > ${Number(IMPROVED_LAND_POWER_FT)} THEN 'raw'`
-  + ` WHEN NOT ${COUNTY_HAS_ROADS} THEN 'improved'`
-  + ` WHEN road_distance_ft <= ${Number(IMPROVED_LAND_ROAD_FT)} OR road_public = 1 THEN 'improved'`
-  + " WHEN road_distance_ft IS NULL AND road_public IS NULL THEN 'unknown'"
-  + " ELSE 'raw' END)";
+const POWER_NEAR = `${POWER_FT_SQL} <= ${Number(IMPROVED_LAND_POWER_FT)}`;
+const POWER_FAR = `${POWER_FT_SQL} > ${Number(IMPROVED_LAND_POWER_FT)}`;
+const ROAD_OK = `(road_distance_ft <= ${Number(IMPROVED_LAND_ROAD_FT)} OR road_public = 1)`;
+const ROAD_FAIL = `(road_public = 0 AND (road_distance_ft IS NULL OR road_distance_ft > ${Number(IMPROVED_LAND_ROAD_FT)}))`;
+export const LAND_TYPE_SQL = `(CASE WHEN ${POWER_NEAR} AND ${ROAD_OK} THEN 'improved'`
+  + ` WHEN ${POWER_FAR} OR ${ROAD_FAIL} THEN 'raw'`
+  + " ELSE 'unknown' END)";
 
 export class ExploreInputError extends Error {}
 const bad = message => { throw new ExploreInputError(message); };
@@ -204,7 +236,7 @@ function buildFilter(f, county) {
     if (v === 'any') continue;
     add(key, v === 'served' ? `${col} = 'served'` : `${col} IN ('served', 'likely')`, `(${col} IS NULL OR ${col} NOT IN ('served', 'likely', 'none'))`);
   }
-  if (f.maxPowerLineFt !== null) add('power_line', `power_line_distance_ft <= ${p(f.maxPowerLineFt)}`, 'power_line_distance_ft IS NULL');
+  if (f.maxPowerLineFt !== null) add('power_line', `${POWER_FT_SQL} <= ${p(f.maxPowerLineFt)}`, `${POWER_FT_SQL} IS NULL`);
 
   return { values, p, where: and(base), allPass: and(layers.map(l => l.pass)), layers };
 }
@@ -219,7 +251,10 @@ export function buildSearchQuery(f, county) {
   const dir = f.dir === 'asc' ? 'ASC' : 'DESC';
   // NULLs sort last both ways (SQLite puts them first in ASC, last in DESC); written without an
   // `IS NULL` term so the (county_key, <sort column>) index can serve the default order.
-  const listSql = `SELECT state, ${RESULT_COLUMNS.join(', ')}, ${LAND_TYPE_SQL} AS land_type FROM parcels WHERE ${where} AND ${allPass} ORDER BY ${sortCol} ${dir}${dir === 'ASC' ? ' NULLS LAST' : ''}, parcel_id ASC LIMIT ${p(f.limit)} OFFSET ${p(f.offset)}`;
+  // Ties on the score (many parcels share a top score) go to the larger buildable area, then the
+  // larger parcel, and only then to the parcel id, so the top of the list is not just the lowest ids.
+  const tieBreak = f.sort === 'score' ? 'buildable_acres DESC, acres DESC, ' : '';
+  const listSql = `SELECT state, ${SELECT_COLUMNS}, ${LAND_TYPE_SQL} AS land_type FROM parcels WHERE ${where} AND ${allPass} ORDER BY ${sortCol} ${dir}${dir === 'ASC' ? ' NULLS LAST' : ''}, ${tieBreak}parcel_id ASC LIMIT ${p(f.limit)} OFFSET ${p(f.offset)}`;
   // limit and offset are the last two values and only the list query uses them.
   return { countSql, listSql, countParams: values.slice(0, -2), params: values, unknownKeys: layers.map(l => l.key) };
 }
@@ -262,6 +297,8 @@ function resultRow(r, state, countyName) {
   row.score_provisional = row.score_provisional === null ? null : Boolean(Number(row.score_provisional));
   row.improved = row.improved === null ? null : Boolean(Number(row.improved));
   row.land_type = ['raw', 'improved'].includes(r.land_type) ? r.land_type : 'unknown';
+  row.power_line_source = powerLineSourceCode(r.power_line_source, r.power_line_distance_ft);
+  if (row.power_line_distance_ft !== null && !POWER_LINE_MEASURED.includes(row.power_line_source) && row.power_line_source !== null) row.power_line_distance_ft = null;
   row.state = state ?? null;
   row.county = countyName;
   return row;
@@ -353,8 +390,7 @@ export async function handleExploreParcel(url, env) {
   if (!id) return apiJson({ error: 'id is required' }, 400);
   if (!PARCEL_ID.test(id)) return apiJson({ error: 'id must be a parcel id' }, 400);
   try {
-    // ?1 is the county key, which LAND_TYPE_SQL also reads.
-    const rows = await all(db, `SELECT state, ${RESULT_COLUMNS.join(', ')}, ${LAND_TYPE_SQL} AS land_type FROM parcels`
+    const rows = await all(db, `SELECT state, ${SELECT_COLUMNS}, ${LAND_TYPE_SQL} AS land_type FROM parcels`
       + " WHERE county_key = ?1 AND parcel_id = ?2 AND index_status = 'active' AND improved = 0 LIMIT 1", [county, id]);
     const r = rows[0];
     if (!r) return apiJson({ error: 'parcel not found in the vacant land index' }, 404);
